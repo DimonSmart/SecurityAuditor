@@ -324,12 +324,13 @@ def save_findings(run: Path, task: dict, findings: list[dict]):
         json_write(path, finding)
 
 
-def context_extend(root: Path, task: dict, requested: list[str], max_chars: int) -> bool:
+def context_extend(root: Path, task: dict, requested: list[str], max_chars: int,
+                   allowed_files: set[str]) -> bool:
     present = {s["path"] for s in task["scope"]}
     extra = []
     capacity = max_chars // 2
     for name in requested:
-        if name in present:
+        if name in present or name not in allowed_files or not eligible(Path(name)):
             continue
         path = safe_path(root, name)
         if path is None or path.stat().st_size > capacity or path.stat().st_size > MAX_FILE_BYTES:
@@ -372,7 +373,10 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
             save_findings(run, task, findings)
             if (result["status"] == "needs_context"
                     and task["continuations"] < MAX_CONTINUATIONS
-                    and context_extend(root, task, requested, read_json(run / "manifest.json")["max_chars"])):
+                    and context_extend(
+                        root, task, requested,
+                        read_json(run / "manifest.json")["max_chars"],
+                        set(read_json(run / "manifest.json")["file_hashes"]))):
                 task["state"] = "pending"
                 task["notes"] = "Extended source context"
             elif result["status"] == "needs_context":

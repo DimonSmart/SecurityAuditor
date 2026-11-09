@@ -32,9 +32,9 @@ python scripts/security_audit.py verify --repo /path/to/target --run /path/to/ta
 python scripts/security_audit.py report --repo /path/to/target --run /path/to/target/.security-audit/runs/<run-id>
 ```
 
-Use `--provider cloud --model <model-name>` to run via regular Codex instead of Ollama. Budget applies to the current invocation; re-running with `--run` continues unfinished tasks, not an expired clock. Use `--max-chars 12000` and `--task-seconds 180` to tune the worker context and per-job timeout.
+Use `--provider cloud --model <model-name>` to run via regular Codex instead of Ollama. Budget applies to the current invocation; re-running with `--run` continues unfinished tasks, not an expired clock. The CLI prints each dispatched job and its status. Pressing Ctrl+C leaves completed task states intact; run `scan --run ...` to resume. The Markdown summary is regenerated periodically and on interruption rather than after every task. Use `--max-chars 12000` and `--task-seconds 180` to tune the worker context and per-job timeout.
 
-Run output defaults to `<target>/.security-audit/runs/<UTC-id>/` and includes `manifest.json`, `tasks.json`, `findings/*.json`, `coverage.json`, `report.md`. Add `.security-audit/` to the target repository's `.gitignore` before scanning. The tool itself does not edit the target Git ignore file.
+Run output defaults to `<target>/.security-audit/runs/<UTC-id>/` and includes `manifest.json`, `tasks.sqlite3`, `findings/*.json`, `coverage.json`, `report.md`. Task status is stored transactionally in SQLite, one row per job. When resuming runs created by older versions, `tasks.json` is automatically imported and preserved as `tasks.legacy.json`. Add `.security-audit/` to the target repository's `.gitignore` before scanning. The tool itself does not edit the target Git ignore file.
 
 ## Install as Codex plugin / skill
 
@@ -58,3 +58,13 @@ python -m unittest discover -s tests -v
 - More precise applicability rules, explicit N/A rationales, and measured coverage of excluded files.
 - Gold-set evals for local models; track recall, precision and budget per check.
 - Parallel workers with independent resource limits and schema-failure recovery.
+
+## macOS example
+
+From `/Users/Dmitrii_Dorogoi/source/repos/SecurityAuditor`:
+
+```bash
+python3 scripts/security_audit.py scan --repo /Users/Dmitrii_Dorogoi/source/repos/CSharpGit/ --minutes 60 --model gpt-oss:20b
+```
+
+If a prior audit was interrupted, pass `--run /Users/Dmitrii_Dorogoi/source/repos/CSharpGit/.security-audit/runs/<existing-run-id>` to resume instead of starting over. Existing `tasks.json` queues will migrate on first use.

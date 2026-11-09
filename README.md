@@ -68,3 +68,7 @@ python3 scripts/security_audit.py scan --repo /Users/Dmitrii_Dorogoi/source/repo
 ```
 
 If a prior audit was interrupted, pass `--run /Users/Dmitrii_Dorogoi/source/repos/CSharpGit/.security-audit/runs/<existing-run-id>` to resume instead of starting over. Existing `tasks.json` queues will migrate on first use.
+
+## Worker failures (fail-fast)
+
+The scanner **stops on the first failed worker call**, prints a sanitized Codex/Ollama diagnostic, saves `last-error.json` alongside `report.md`, and exits with status 1. It does not retry failed tasks automatically within a run. Use `scan --run <existing-run-id>` after fixing the cause: the failed task is retried once in that invocation, and previous completed tasks remain completed. Missing or malformed JSON, schema mismatches, Codex nonzero exits and timeouts all stop the scan. A valid `needs_context` response is not a failure and can continue with bounded context. Do not paste full unredacted terminal logs if they may contain secrets.

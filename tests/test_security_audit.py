@@ -128,17 +128,51 @@ class SecurityAuditTests(unittest.TestCase):
         audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
         self.assertEqual(self.tasks(run)[0]["state"], "completed")
 
-    def test_failed_worker_retries_then_is_reported(self):
+    def test_failed_worker_stops_immediately_and_preserves_diagnostic(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
         tasks = self.tasks(run)
-        self.replace_tasks(run, [tasks[0]])
-        with patch.object(audit, "codex", side_effect=RuntimeError("secret connection data")) as fake:
+        self.replace_tasks(run, [tasks[0], tasks[1]])
+        with patch.object(audit, "codex", side_effect=RuntimeError(
+                "Codex exited with status 1.\nerror: unsupported --output-schema")) as fake:
+            with self.assertRaisesRegex(audit.AuditFailed, "unsupported --output-schema"):
+                audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
+            self.assertEqual(fake.call_count, 1)
+        first, second = self.tasks(run)
+        self.assertEqual(first["state"], "failed")
+        self.assertEqual(first["attempts"], 1)
+        self.assertEqual(second["state"], "pending")
+        diagnostic = audit.read_json(run / "last-error.json")
+        self.assertEqual(diagnostic["task_index"], 1)
+        self.assertEqual(diagnostic["error_type"], "RuntimeError")
+        self.assertIn("unsupported --output-schema", diagnostic["message"])
+        self.assertIn("Last worker error", (run / "report.md").read_text())
+
+        with patch.object(audit, "codex", return_value={
+                "status": "completed", "findings": [], "requested_files": []}) as fake:
             audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
             self.assertEqual(fake.call_count, 2)
-        one = self.tasks(run)[0]
-        self.assertEqual(one["state"], "failed")
-        self.assertEqual(one["attempts"], 2)
-        self.assertNotIn("secret connection data", json.dumps(self.tasks(run)))
+        self.assertTrue(all(task["state"] == "completed" for task in self.tasks(run)))
+        self.assertFalse((run / "last-error.json").exists())
+
+    def test_codex_process_failure_includes_redacted_stderr(self):
+        from types import SimpleNamespace
+        with patch.object(audit.subprocess, "run", return_value=SimpleNamespace(
+                returncode=2,
+                stderr="error: unrecognized option --output-schema\n"
+                       "Authorization: Bearer abc-secret-token-123\n"
+                       "api_key: secret_value")):
+            with self.assertRaises(RuntimeError) as caught:
+                audit.codex(self.root, "scan", audit.SCHEMA, "mock", "ollama", 10)
+        error = str(caught.exception)
+        self.assertIn("unrecognized option", error)
+        self.assertIn("exited with status 2", error)
+        self.assertNotIn("abc-secret-token-123", error)
+        self.assertNotIn("secret_value", error)
+
+    def test_timeout_failure_message(self):
+        import subprocess
+        exc = subprocess.TimeoutExpired(cmd=["codex", "exec"], timeout=30)
+        self.assertIn("30 seconds", audit.failure_reason(exc))
 
     def test_sqlite_plan_replaces_monolithic_json(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")

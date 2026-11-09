@@ -1,17 +1,9 @@
 {
   "name": "security-auditor",
-  "version": "0.1.0",
-  "description": "Local, resumable agent-based source-code security auditing using 74 security checks and small Codex/Ollama workers.",
-  "author": {
-    "name": "DimonSmart"
-  },
+  "version": "0.2.0",
+  "description": "Declarative security audit skill for native Codex Finder, Investigator and Verifier agents (74 checks).",
+  "author": {"name": "DimonSmart"},
   "repository": "https://github.com/DimonSmart/SecurityAuditor",
   "skills": "./skills/",
-  "requires_local_executor": true,
-  "keywords": [
-    "security",
-    "code-audit",
-    "codex",
-    "ollama"
-  ]
+  "keywords": ["security", "code-audit", "codex", "native-subagents"]
 }

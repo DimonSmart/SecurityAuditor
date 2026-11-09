@@ -5,16 +5,25 @@ on:
   pull_request:
 
 jobs:
-  tests:
+  agent-contract:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Test native-agent architecture
-        run: python -m unittest discover -s tests -v
-      - name: Syntax validation
-        run: python -m compileall -q scripts
+      - name: Verify declarative Codex assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f AGENTS.md
+          test -f rules/security-code-audit-checklist.md
+          test -f skills/security-audit/SKILL.md
+          test -f .agents/skills/security-audit/SKILL.md
+          test -f .codex/config.toml
+          count="$(find .codex/agents -maxdepth 1 -name 'security_*.toml' -type f | wc -l)"
+          test "$count" -ge 14
+          for i in $(seq -w 1 74); do
+            grep -q "SEC-$i" rules/security-code-audit-checklist.md
+          done
+          ! grep -REq "audit_records.py|security_audit.py|repo_outline.py" AGENTS.md skills/security-audit/SKILL.md README.md
+          git diff --check HEAD^ HEAD || true

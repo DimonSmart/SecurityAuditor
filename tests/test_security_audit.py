@@ -166,6 +166,24 @@ class NativeAuditTests(unittest.TestCase):
             self.assertIn("sandbox_permissions", instructions)
             self.assertIn("NEVER request require_escalated", instructions)
 
+    def test_slow_local_model_has_longer_mode_specific_budgets(self):
+        import argparse
+        from unittest.mock import patch
+        with patch.object(sys, "argv", ["audit", "scan", "--repo", str(self.target), "--mode", "discovery"]):
+            _, args = launcher.arguments()
+        self.assertIsNone(args.minutes)
+        self.assertEqual(launcher.default_minutes("discovery"), 120)
+        self.assertEqual(launcher.default_minutes("full"), 180)
+
+    def test_bounded_outline_in_root_prompt(self):
+        outline = {"projects_total": 1, "source_files": 300,
+                   "projects": ["src/Api/Api.csproj"], "areas": [{"path": "src/Api"}]}
+        prompt = launcher.build_prompt(self.target, self.run, 120, "discovery", outline)
+        self.assertIn("src/Api/Api.csproj", prompt)
+        self.assertIn("Do NOT start with 'rg --files'", prompt)
+        self.assertIn("at most 25 paths", prompt)
+        self.assertIn("persist its result BEFORE", prompt)
+
     def test_launcher_has_no_grid_scheduler(self):
         path = ROOT / "scripts" / "security_audit.py"
         source = path.read_text()

@@ -67,3 +67,12 @@ Unit tests validate persistence, bounded records, legacy-run rejection, agent TO
 ## Native-agent permission errors on macOS
 
 Codex executes with approval Never. Do not request elevation for rg/find/ls/sed source reads. Root Skill explicitly prohibits passing justification or sandbox_permissions to shell calls and prohibits require_escalated. If the sandbox really cannot read a source path, report the limitation instead of bypassing it. Discovery mode no longer tells the model to dispatch investigators. The launcher sets model_reasoning_effort to medium rather than inheriting xhigh.
+
+
+## Slow local LLMs and bounded repository output
+
+A 15-minute discovery command was cutting off Codex before the first persisted Finder wave. New default wall-clock budgets are **120 minutes for discovery** and **180 minutes for full audit**; explicit --minutes still overrides the default (so --minutes 15 remains 15). There are no separate per-agent subprocess timeouts in this native-agent mode. To use a different limit, pass --minutes 120 (or more).
+
+Before launching the model, Python now saves a small filename-only outline to the run directory (outline.json) with project names, bounded areas and counts. No source code is examined by this outline. The root agent gets this outline in its prompt and is forbidden to dump an uncapped rg --files/ls -R result. Native Finders must select an area and bound tool outputs. Persist the first wave promptly, so a long audit produces useful partial results.
+
+The outline is only for navigation: it cannot establish whether any file or vulnerability was assessed. A native subagent must still perform model-based discovery. All saved discovery findings remain unverified until investigated.

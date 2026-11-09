@@ -1,3 +1,60 @@
 # SecurityAuditor
 
-Agentic code security audit tool (initialization).
+Resumable code-security review for large repositories, using narrow LLM workers and an external deterministic orchestrator. Codex can run against local Ollama models. The **74 original checks** (SEC-001–SEC-074) are preserved verbatim in [the checklist](rules/security-code-audit-checklist.md); [ten specialists](agents/) are divided by its ten sections.
+
+## Design
+
+`Codex Skill → Python coordinator → bounded tasks (1–2 checks × nearby source snippets) → persistent findings → independent verifier → top findings + coverage report`.
+
+The deterministic coordinator handles repository inventory, task planning, time limits, persistence, retries and reporting. Each Codex invocation begins with a fresh context. No recursive model-controlled folder traversal. Evidence is scoped to actual files and line numbers. No check silently becomes **passed** when there are no findings; incomplete scope remains visible.
+
+## Requirements
+
+- Python 3.10+ (standard library, no pip dependencies).
+- Codex CLI on `PATH` for LLM execution; `codex exec --help` should show `--output-schema` and `--output-last-message`.
+- Ollama running with a model capable of following instructions and returning JSON, e.g. `ollama pull gpt-oss:20b`. Use another `--model` as appropriate. Ollama/Codex compatibility is version-dependent.
+- A Git repository to scan is recommended (non-Git directories also work).
+
+## Usage
+
+From this cloned plugin repository:
+
+```bash
+python scripts/security_audit.py plan --repo /path/to/target
+python scripts/security_audit.py scan --repo /path/to/target --minutes 60 --model gpt-oss:20b
+```
+
+The first command only creates a plan; the second creates and executes a new plan. To **execute the previously planned run**, pass its path to `--run`:
+
+```bash
+python scripts/security_audit.py scan --repo /path/to/target --run /path/to/target/.security-audit/runs/<run-id> --minutes 60
+python scripts/security_audit.py verify --repo /path/to/target --run /path/to/target/.security-audit/runs/<run-id> --minutes 20
+python scripts/security_audit.py report --repo /path/to/target --run /path/to/target/.security-audit/runs/<run-id>
+```
+
+Use `--provider cloud --model <model-name>` to run via regular Codex instead of Ollama. Budget applies to the current invocation; re-running with `--run` continues unfinished tasks, not an expired clock. Use `--max-chars 12000` and `--task-seconds 180` to tune the worker context and per-job timeout.
+
+Run output defaults to `<target>/.security-audit/runs/<UTC-id>/` and includes `manifest.json`, `tasks.json`, `findings/*.json`, `coverage.json`, `report.md`. Add `.security-audit/` to the target repository's `.gitignore` before scanning. The tool itself does not edit the target Git ignore file.
+
+## Install as Codex plugin / skill
+
+The Codex package manifest is [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json) and exposes the `security-audit` Skill. Install the cloned directory as a local plugin using your supported Codex client, or use the Skill manually from this checkout. The Python orchestrator and all ten specialist instructions must remain alongside the Skill; copying `SKILL.md` by itself is insufficient. The CLI also runs independently of plugin installation.
+
+## Safety and accuracy
+
+This is a **source-review assistant, not a proof of secure software**. Routing is conservative but heuristic; no candidate tasks means **not_assessed**, not N/A. A completed task only covers the assigned snippet and check. Findings begin `needs_verification`. The verifier may confirm, reject or retain uncertainty. A snapshot hash blocks resume when checked files change. Files above 512 KiB, non-source formats, symlinks, ignored and generated files are not scanned; inventory coverage is not equivalent to whole-program analysis. Cross-file cases can request additional files (maximum two follow-ups, bounded size). For deeper whole-application analysis, enrich the inventory with symbol and call graph resolution.
+
+The scanner never executes source code and invokes workers with a read-only sandbox. Codex may still read project agent instructions; run it only in repositories you trust to be opened in Codex. Treat all generated findings as sensitive and store outputs securely. Avoid sending literal secrets and use an isolated environment when scanning unknown repositories. Do not run a scanned repository's scripts or tests as part of this workflow.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Roadmap
+
+- Roslyn-powered cross-file call-chain inventory and better endpoint grouping.
+- More precise applicability rules, explicit N/A rationales, and measured coverage of excluded files.
+- Gold-set evals for local models; track recall, precision and budget per check.
+- Parallel workers with independent resource limits and schema-failure recovery.

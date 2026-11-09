@@ -158,6 +158,14 @@ class NativeAuditTests(unittest.TestCase):
         self.assertIn("independently verify", prompt)
         self.assertNotIn("DISCOVERY ONLY", prompt)
 
+    def test_native_agents_never_request_escalated_shell_calls(self):
+        for path in (ROOT / ".codex" / "agents").glob("security_*.toml"):
+            cfg = tomllib.loads(path.read_text(encoding="utf-8"))
+            instructions = cfg["developer_instructions"]
+            self.assertIn("justification", instructions)
+            self.assertIn("sandbox_permissions", instructions)
+            self.assertIn("NEVER request require_escalated", instructions)
+
     def test_launcher_has_no_grid_scheduler(self):
         path = ROOT / "scripts" / "security_audit.py"
         source = path.read_text()

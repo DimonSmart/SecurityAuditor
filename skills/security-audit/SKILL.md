@@ -27,7 +27,7 @@ Use an optional `security_map` scout to choose 1–2 logical areas, then native 
 
 ### `full`: follow the candidate through the application
 
-Finder → candidate → one fresh `security_investigator` → if still suspected, independent `security_verifier`. Use `security_inspector` only for one specific cross-file question. Keep each task bounded and include file:line evidence, uncertainty and unfinished scopes. Report top findings only after independent verification. A candidate is not a confirmed vulnerability.
+Finder → candidate → one fresh `security_investigator` → if still suspected, independent `security_verifier`. Use `security_inspector` only for one specific cross-file question. Verify the real entry point, input provenance, actor control, sink behavior and concrete impact before marking `confirmed`; if any material link is unknown, use `needs_verification`. A dangerous helper alone is insufficient. Keep work bounded, cite file:line evidence and report unexamined scope.
 
 ## Tool-call safety
 

@@ -26,6 +26,21 @@ class SecurityAuditTests(unittest.TestCase):
             "public class OrderRepository { public object GetById(int id) => null; }\n",
             encoding="utf-8")
 
+    def tasks(self, run):
+        return list(audit.iter_tasks(run))
+
+    def replace_tasks(self, run, tasks):
+        conn = audit.task_store(run)
+        try:
+            with conn:
+                conn.execute("DELETE FROM tasks")
+                conn.executemany(
+                    "INSERT INTO tasks(seq, state, payload) VALUES (?, ?, ?)",
+                    ((n, task["state"], json.dumps(task)) for n, task in enumerate(tasks, 1))
+                )
+        finally:
+            conn.close()
+
     def test_catalog_is_exact_and_complete(self):
         checks = audit.catalog()
         self.assertEqual(len(checks), 74)
@@ -54,7 +69,7 @@ class SecurityAuditTests(unittest.TestCase):
 
     def test_planning_and_coverage_include_all_checks(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
-        tasks = audit.read_json(run / "tasks.json")
+        tasks = self.tasks(run)
         self.assertTrue(tasks)
         self.assertTrue(all(1 <= len(t["checks"]) <= 2 for t in tasks))
         self.assertTrue(all(t["state"] == "pending" for t in tasks))
@@ -96,9 +111,9 @@ class SecurityAuditTests(unittest.TestCase):
 
     def test_mocked_run_resume_and_context_request(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
-        tasks = audit.read_json(run / "tasks.json")
+        tasks = self.tasks(run)
         task = next(t for t in tasks if t["category"] == 1)
-        audit.json_write(run / "tasks.json", [task])
+        self.replace_tasks(run, [task])
         replies = iter([
             {"status": "needs_context", "requested_files": ["Services/OrderRepository.cs"], "findings": []},
             {"status": "completed", "requested_files": [], "findings": []},
@@ -106,24 +121,71 @@ class SecurityAuditTests(unittest.TestCase):
         with patch.object(audit, "codex", side_effect=lambda *a: next(replies)) as fake:
             audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
             self.assertEqual(fake.call_count, 2)
-        completed = audit.read_json(run / "tasks.json")[0]
+        completed = self.tasks(run)[0]
         self.assertEqual(completed["state"], "completed")
         self.assertEqual(completed["continuations"], 1)
         self.assertEqual(completed["attempts"], 2)
         audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
-        self.assertEqual(audit.read_json(run / "tasks.json")[0]["state"], "completed")
+        self.assertEqual(self.tasks(run)[0]["state"], "completed")
 
     def test_failed_worker_retries_then_is_reported(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
-        tasks = audit.read_json(run / "tasks.json")
-        audit.json_write(run / "tasks.json", [tasks[0]])
+        tasks = self.tasks(run)
+        self.replace_tasks(run, [tasks[0]])
         with patch.object(audit, "codex", side_effect=RuntimeError("secret connection data")) as fake:
             audit.run_scan(run, self.root, minutes=1, model="mock", provider="cloud", task_seconds=5)
             self.assertEqual(fake.call_count, 2)
-        one = audit.read_json(run / "tasks.json")[0]
+        one = self.tasks(run)[0]
         self.assertEqual(one["state"], "failed")
         self.assertEqual(one["attempts"], 2)
-        self.assertNotIn("secret connection data", (run / "tasks.json").read_text())
+        self.assertNotIn("secret connection data", json.dumps(self.tasks(run)))
+
+    def test_sqlite_plan_replaces_monolithic_json(self):
+        run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
+        self.assertTrue((run / "tasks.sqlite3").exists())
+        self.assertFalse((run / "tasks.json").exists())
+        self.assertGreater(audit.task_count(run), 0)
+
+    def test_legacy_migration_preserves_partial_progress(self):
+        run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
+        legacy = self.tasks(run)
+        legacy[0]["state"] = "completed"
+        legacy[0]["attempts"] = 1
+        (run / "tasks.sqlite3").unlink()
+        audit.json_write(run / "tasks.json", legacy)
+        migrated = self.tasks(run)
+        self.assertEqual(migrated[0]["state"], "completed")
+        self.assertEqual(migrated[0]["attempts"], 1)
+        self.assertTrue((run / "tasks.legacy.json").is_file())
+        self.assertFalse((run / "tasks.json").exists())
+        self.assertEqual(self.tasks(run), migrated)
+
+    def test_migration_keeps_inconsistent_legacy_untouched(self):
+        run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
+        (run / "tasks.sqlite3").unlink()
+        audit.json_write(run / "tasks.json", self.tasks_from_original_manifest(run))
+        with self.assertRaisesRegex(ValueError, "disagrees with manifest"):
+            self.tasks(run)
+        self.assertTrue((run / "tasks.json").is_file())
+
+    def tasks_from_original_manifest(self, run):
+        return [{"id": "missing", "state": "pending"}]
+
+    def test_single_task_checkpoint_does_not_modify_other_rows(self):
+        run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")
+        original = self.tasks(run)
+        self.assertGreater(len(original), 1)
+        conn = audit.task_store(run)
+        try:
+            task = dict(original[0])
+            task["state"] = "running"
+            task["attempts"] = 1
+            audit.update_task(conn, 1, task)
+        finally:
+            conn.close()
+        current = self.tasks(run)
+        self.assertEqual(current[0]["state"], "running")
+        self.assertEqual(current[1:], original[1:])
 
     def test_save_finding_deduplicates(self):
         run = audit.make_plan(self.root, self.root / ".security-audit" / "runs")

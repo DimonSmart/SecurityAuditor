@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run unittest
+        run: python -m unittest discover -s tests -v
+      - name: Validate checklist
+        run: python -c "import importlib.util; s=importlib.util.spec_from_file_location('a','scripts/security_audit.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert len(m.catalog()) == 74"

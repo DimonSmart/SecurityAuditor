@@ -352,8 +352,12 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
     tasks = read_json(run / "tasks.json")
     checks = catalog()
     deadline = time.monotonic() + minutes * 60
-    for task in tasks:
-        if task["state"] not in ("pending", "running"):
+    index = 0
+    while index < len(tasks):
+        task = tasks[index]
+        if task["state"] not in ("pending", "running") and not (
+                task["state"] == "failed" and task["attempts"] < 2):
+            index += 1
             continue
         remaining = int(deadline - time.monotonic())
         if remaining < 5:
@@ -383,6 +387,10 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
         finally:
             json_write(run / "tasks.json", tasks)
             report(run)
+        if task["state"] == "pending" or (
+                task["state"] == "failed" and task["attempts"] < 2):
+            continue  # bounded follow-up / one retry under the same wall-clock budget
+        index += 1
     report(run)
 
 

@@ -65,8 +65,11 @@ def safe_diagnostic(raw: str, limit: int = 2400) -> str:
         r"\s*[:=]\s*)([^\s,;]+)",
         r"\1[REDACTED]", text)
     lines = [line.strip()[:400] for line in text.splitlines() if line.strip()]
-    # The beginning usually contains the actual CLI error; trim any later echo of the prompt.
-    return "\n".join(lines[:12])[:limit] or "No diagnostic output from Codex."
+    # CLI startup details appear first, but the actionable failure often appears
+    # after a long Ollama model download. Always retain the tail of the log.
+    if len(lines) > 12:
+        lines = lines[:2] + [f"... {len(lines) - 12} earlier diagnostic lines omitted ..."] + lines[-10:]
+    return "\n".join(lines)[-limit:] or "No diagnostic output from Codex."
 
 
 def failure_reason(exc: Exception) -> str:

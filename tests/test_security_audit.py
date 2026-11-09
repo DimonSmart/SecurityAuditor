@@ -169,6 +169,15 @@ class SecurityAuditTests(unittest.TestCase):
         self.assertNotIn("abc-secret-token-123", error)
         self.assertNotIn("secret_value", error)
 
+    def test_diagnostic_keeps_terminal_error_after_long_model_pull(self):
+        raw = "Codex started\n" + "\n".join(
+            f"pulling layer {n}: 100%" for n in range(100)) + "\nError: model download failed: disk full"
+        result = audit.safe_diagnostic(raw)
+        self.assertIn("model download failed: disk full", result)
+        self.assertIn("Codex started", result)
+        self.assertIn("omitted", result)
+        self.assertNotIn("pulling layer 50", result)
+
     def test_timeout_failure_message(self):
         import subprocess
         exc = subprocess.TimeoutExpired(cmd=["codex", "exec"], timeout=30)

@@ -72,3 +72,5 @@ If a prior audit was interrupted, pass `--run /Users/Dmitrii_Dorogoi/source/repo
 ## Worker failures (fail-fast)
 
 The scanner **stops on the first failed worker call**, prints a sanitized Codex/Ollama diagnostic, saves `last-error.json` alongside `report.md`, and exits with status 1. It does not retry failed tasks automatically within a run. Use `scan --run <existing-run-id>` after fixing the cause: the failed task is retried once in that invocation, and previous completed tasks remain completed. Missing or malformed JSON, schema mismatches, Codex nonzero exits and timeouts all stop the scan. A valid `needs_context` response is not a failure and can continue with bounded context. Do not paste full unredacted terminal logs if they may contain secrets.
+
+Codex startup output can be long (for example while pulling a multi-GB Ollama model). Error diagnostics retain both initial CLI context and the **last 10 lines**, where the final failure reason is usually printed.

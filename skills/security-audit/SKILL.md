@@ -15,6 +15,17 @@ This skill deliberately does NOT use the old file-chunk-by-SEC grid scheduler. N
 - Never include literal passwords, keys, tokens or personal information in saved records or answers.
 - If native subagent spawning is unavailable on this model/client, report that clearly and stop. Do not replace it with thousands of manual or subprocess Codex invocations.
 
+
+
+## Shell tool invocation and permissions
+
+Codex is launched with approval policy Never in a sandbox. Read-only source inspection does not require privilege escalation.
+
+- For EVERY exec_command (or equivalent shell) call: OMIT the optional fields justification and sandbox_permissions completely. NEVER supply require_escalated, and never ask for approval. The approval policy Never makes escalation impossible.
+- Use ordinary read-only commands with default sandbox permissions, such as rg --files /absolute/target, rg -n 'Controller|MapGet' /absolute/target, sed -n '1,120p' /absolute/file, and ls. Pass only the standard command and working-directory fields required by the tool.
+- If the router reports a validation error about justification or sandbox_permissions, retry ONCE with both optional fields removed. If the sandbox denies a normal read, stop the affected wave and report the inaccessible path. Do not escalate or mark that scope as reviewed.
+- To persist Finder output, write only to the provided run directory, then invoke python3 scripts/audit_records.py record with normal sandbox permissions. No target source writes, builds, or test execution are allowed.
+
 ## Architecture
 
 Root Codex (YOU) -> security_map (one bounded map) -> security_<domain> Finder (a limited search wave) -> candidate records -> security_investigator (one candidate) -> optional security_inspector (only when needed) -> security_verifier -> report.

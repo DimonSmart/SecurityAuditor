@@ -145,6 +145,19 @@ class NativeAuditTests(unittest.TestCase):
         self.assertIn(candidate_id, text)
         self.assertIn("Not investigated: 1", text)
 
+    def test_discovery_prompt_has_no_investigator_dispatch(self):
+        prompt = launcher.build_prompt(self.target, self.run, 15, "discovery")
+        self.assertIn("DISCOVERY ONLY", prompt)
+        self.assertIn("Do NOT dispatch investigator", prompt)
+        self.assertNotIn("investigate candidate paths", prompt)
+        self.assertIn("NEVER supply justification or sandbox_permissions", prompt)
+
+    def test_full_prompt_includes_verification(self):
+        prompt = launcher.build_prompt(self.target, self.run, 60, "full")
+        self.assertIn("MODE: FULL", prompt)
+        self.assertIn("independently verify", prompt)
+        self.assertNotIn("DISCOVERY ONLY", prompt)
+
     def test_launcher_has_no_grid_scheduler(self):
         path = ROOT / "scripts" / "security_audit.py"
         source = path.read_text()

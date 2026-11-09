@@ -62,3 +62,8 @@ No external tool or MCP server implements delegation. Codex spawns agents native
     python3 -m unittest discover -s tests -v
 
 Unit tests validate persistence, bounded records, legacy-run rejection, agent TOML files, Skill discovery and report generation. They do **not** simulate a real local Codex/Ollama multi-agent execution.
+
+
+## Native-agent permission errors on macOS
+
+Codex executes with approval Never. Do not request elevation for rg/find/ls/sed source reads. Root Skill explicitly prohibits passing justification or sandbox_permissions to shell calls and prohibits require_escalated. If the sandbox really cannot read a source path, report the limitation instead of bypassing it. Discovery mode no longer tells the model to dispatch investigators. The launcher sets model_reasoning_effort to medium rather than inheriting xhigh.

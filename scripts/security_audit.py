@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -191,6 +192,7 @@ def make_plan(root: Path, out: Path, max_chars: int = 12000):
         raise ValueError(f"No such repository: {root}")
     checks = catalog()
     units, hashes = collect(root, max_chars)
+    skipped = [name for name in tracked_files(root) if name not in hashes]
     tasks = []
     for unit in units:
         for cat in categories_for(root, unit):
@@ -211,7 +213,7 @@ def make_plan(root: Path, out: Path, max_chars: int = 12000):
     manifest = {"version": 1, "repo": str(root), "git_sha": git.stdout.strip() if git.returncode == 0 else None,
                 "created_at": stamp(), "file_hashes": hashes,
                 "units": len(units), "max_chars": max_chars,
-                "task_count": len(tasks)}
+                "task_count": len(tasks), "skipped_files": skipped}
     json_write(run / "manifest.json", manifest)
     json_write(run / "tasks.json", tasks)
     (run / "findings").mkdir()
@@ -223,6 +225,10 @@ def ensure_snapshot(run: Path, root: Path) -> None:
     meta = read_json(run / "manifest.json")
     if root.resolve() != Path(meta["repo"]).resolve():
         raise ValueError("Resume target repository differs from original")
+    current_inventory = set(tracked_files(root))
+    expected_inventory = set(meta["file_hashes"]) | set(meta.get("skipped_files", []))
+    if current_inventory != expected_inventory:
+        raise ValueError("Repository inventory changed since planning. Start a new audit.")
     for rel, expected in meta["file_hashes"].items():
         path = safe_path(root, rel)
         if path is None or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
@@ -239,13 +245,14 @@ def codex(root: Path, prompt: str, output_schema: Path, model: str,
           provider: str, seconds: int) -> dict:
     with tempfile.TemporaryDirectory(prefix="security-auditor-") as tmp:
         answer = Path(tmp) / "answer.json"
-        args = ["codex", "exec"]
+        args = [shutil.which("codex") or "codex", "exec"]
         if provider == "ollama":
             args += ["--oss", "--local-provider", "ollama"]
         args += ["--model", model, "--sandbox", "read-only",
                  "--output-schema", str(output_schema),
                  "--output-last-message", str(answer), "-"]
-        proc = subprocess.run(args, input=prompt, text=True, cwd=root, capture_output=True,
+        proc = subprocess.run(args, input=prompt, text=True, encoding="utf-8",
+                              errors="replace", cwd=root, capture_output=True,
                               timeout=max(1, seconds), check=False)
         if proc.returncode != 0 or not answer.is_file():
             raise RuntimeError("Codex failed (exit " + str(proc.returncode) + "); no valid result")
@@ -287,7 +294,9 @@ def validate_scan(result: dict, task: dict, root: Path) -> tuple[list[dict], lis
     if not isinstance(result.get("findings"), list) or not isinstance(result.get("requested_files"), list):
         raise ValueError("Invalid response arrays")
     validated = []
-    for raw in result["findings"][:25]:
+    if len(result["findings"]) > 25 or len(result["requested_files"]) > 8:
+        raise ValueError("Too many findings or requested files; narrow the task")
+    for raw in result["findings"]:
         if not isinstance(raw, dict) or raw.get("check_id") not in task["checks"]:
             raise ValueError("Invalid finding check ID")
         if raw.get("severity") not in ("critical", "high", "medium", "low"):
@@ -303,10 +312,14 @@ def validate_scan(result: dict, task: dict, root: Path) -> tuple[list[dict], lis
             raise ValueError("Invalid finding line")
         if line > len((root / name).read_text(encoding="utf-8", errors="replace").splitlines()):
             raise ValueError("Finding line is out of range")
+        if any(len(raw[field]) > limit for field, limit in (
+                ("title", 200), ("evidence", 3000),
+                ("impact", 1000), ("remediation", 1000))):
+            raise ValueError("Finding text exceeds safe limits")
         validated.append({k: raw[k] for k in (
             "check_id", "title", "severity", "file", "line", "evidence", "impact", "remediation")})
     requested = []
-    for name in result["requested_files"][:8]:
+    for name in result["requested_files"]:
         if safe_path(root, name) is not None and name not in requested:
             requested.append(name)
     return validated, requested
@@ -448,6 +461,10 @@ def report(run: Path, top: int = 10) -> None:
                      "|---|---|---|"]
     report_lines += [
         f"| {r['check_id']} | {r['status']} | {r['completed']} / {r['tasks']} |" for r in rows]
+    skipped = read_json(run / "manifest.json").get("skipped_files", [])
+    report_lines += ["", "## Inventory omissions", "",
+                     f"Eligible source files omitted due to size, encoding or unreadability: {len(skipped)}.", ""]
+    report_lines += [f"- {name}" for name in skipped]
     report_lines += ["", "## Unfinished and uncertain work", "",
                      "No finding is proof of safety. 'Completed' describes only the assigned scope.",
                      "No applicable check is marked N/A automatically; missing routes remain not_assessed.",

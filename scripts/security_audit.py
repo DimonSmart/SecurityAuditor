@@ -25,9 +25,9 @@ SOURCE_SUFFIXES = {
     ".sql", ".html", ".vue", ".svelte", ".sh", ".ps1", ".psm1",
     ".json", ".yaml", ".yml", ".toml", ".xml", ".config", ".env",
     ".csproj", ".fsproj", ".props", ".targets", ".gradle", ".tf",
-    ".dockerfile", ".htaccess",
+    ".dockerfile", ".htaccess", ".sln", ".slnx",
 }
-SPECIAL_NAMES = {"Dockerfile", "Makefile", ".gitignore", ".env.example", "NuGet.Config"}
+SPECIAL_NAMES = {"Dockerfile", "Makefile", ".gitignore", ".env.example", "NuGet.Config", "AGENTS.md", "SKILL.md"}
 SKIP_DIRS = {".git", ".security-audit", "bin", "obj", "node_modules", "vendor",
              "dist", "build", "coverage", ".venv", "__pycache__", ".next"}
 # Recall is deliberately favoured over selectivity; these filters are only a routing hint.
@@ -105,6 +105,9 @@ def eligible(relative: Path) -> bool:
         return False
     if relative.name.startswith(".env") and relative.name != ".env.example":
         return False  # never transmit local environment secrets to a model
+    if relative.suffix.lower() == ".md":
+        return relative.name in SPECIAL_NAMES or bool(re.search(
+            r"prompt|instruction|agent|skill|system", relative.as_posix(), re.I))
     return relative.suffix.lower() in SOURCE_SUFFIXES or relative.name in SPECIAL_NAMES
 
 
@@ -418,6 +421,7 @@ def findings_in(run: Path) -> list[dict]:
 def coverage(run: Path) -> list[dict]:
     tasks = read_json(run / "tasks.json")
     checks = catalog()
+    total_units = read_json(run / "manifest.json")["units"]
     result = []
     for key, check in checks.items():
         rows = [t for t in tasks if key in t["checks"]]
@@ -426,8 +430,10 @@ def coverage(run: Path) -> list[dict]:
         result.append({"check_id": key, "title": check["title"],
                        "category": check["category_name"], "tasks": len(rows),
                        "completed": complete, "remaining": incomplete,
+                       "unrouted_units": max(0, total_units - len(rows)),
+                       "total_units": total_units,
                        "status": "not_assessed" if not rows else
-                                 "completed" if not incomplete else
+                                 "reviewed_candidates" if not incomplete else
                                  "pending" if not complete else "partial"})
     return result
 
@@ -457,17 +463,18 @@ def report(run: Path, top: int = 10) -> None:
                          f"- Evidence: {item['evidence']}",
                          f"- Impact: {item['impact']}",
                          f"- Remediation: {item['remediation']}", ""]
-    report_lines += ["## Coverage", "", "| Check | Status | Completed / Planned |",
-                     "|---|---|---|"]
+    report_lines += ["## Coverage", "", "| Check | Status | Reviewed / Routed tasks | Unrouted source units |",
+                     "|---|---|---|---|"]
     report_lines += [
-        f"| {r['check_id']} | {r['status']} | {r['completed']} / {r['tasks']} |" for r in rows]
+        f"| {r['check_id']} | {r['status']} | {r['completed']} / {r['tasks']} | "
+        f"{r['unrouted_units']} / {r['total_units']} |" for r in rows]
     skipped = read_json(run / "manifest.json").get("skipped_files", [])
     report_lines += ["", "## Inventory omissions", "",
                      f"Eligible source files omitted due to size, encoding or unreadability: {len(skipped)}.", ""]
     report_lines += [f"- {name}" for name in skipped]
     report_lines += ["", "## Unfinished and uncertain work", "",
-                     "No finding is proof of safety. 'Completed' describes only the assigned scope.",
-                     "No applicable check is marked N/A automatically; missing routes remain not_assessed.",
+                     "No finding is proof of safety. reviewed_candidates means only heuristic routes were reviewed.",
+                     "Unrouted units were not verified to be inapplicable. No check is marked passed or N/A automatically.",
                      ""]
     report_lines += [
         f"- {t['id']} {','.join(t['checks'])} {t['state']} {t.get('notes','')}"

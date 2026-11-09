@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -68,6 +69,90 @@ def json_write(path: Path, obj: object) -> None:
 
 def read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+TASK_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tasks (
+  seq INTEGER PRIMARY KEY,
+  state TEXT NOT NULL,
+  payload TEXT NOT NULL
+)
+"""
+
+
+def task_store(run: Path) -> sqlite3.Connection:
+    """Open durable task store; upgrade pre-SQLite runs without discarding progress."""
+    path = run / "tasks.sqlite3"
+    legacy = run / "tasks.json"
+    if not path.exists() and not legacy.exists():
+        raise ValueError(f"No task store found in {run}")
+    conn = sqlite3.connect(path, timeout=30)
+    conn.execute(TASK_SCHEMA)
+    if legacy.exists():
+        count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+        expected = read_json(run / "manifest.json")["task_count"]
+        if count == 0:
+            rows = read_json(legacy)
+            if len(rows) != expected:
+                conn.close()
+                raise ValueError("Legacy task count disagrees with manifest; no migration was performed.")
+            with conn:
+                conn.executemany(
+                    "INSERT INTO tasks(seq, state, payload) VALUES (?, ?, ?)",
+                    ((n, t["state"], json.dumps(t, ensure_ascii=False, separators=(",", ":")))
+                     for n, t in enumerate(rows, start=1))
+                )
+            count = len(rows)
+        if count != expected:
+            conn.close()
+            raise ValueError("Incomplete task database; legacy tasks.json kept intact.")
+        destination = run / "tasks.legacy.json"
+        if destination.exists():
+            conn.close()
+            raise ValueError("Migration backup already exists; refusing to overwrite it.")
+        legacy.rename(destination)
+    return conn
+
+
+def create_tasks(run: Path, tasks: list[dict]) -> None:
+    conn = sqlite3.connect(run / "tasks.sqlite3", timeout=30)
+    try:
+        conn.execute(TASK_SCHEMA)
+        with conn:
+            conn.executemany(
+                "INSERT INTO tasks(seq, state, payload) VALUES (?, ?, ?)",
+                ((n, t["state"], json.dumps(t, ensure_ascii=False, separators=(",", ":")))
+                 for n, t in enumerate(tasks, start=1))
+            )
+    finally:
+        conn.close()
+
+
+def iter_tasks(run: Path):
+    conn = task_store(run)
+    try:
+        for (payload,) in conn.execute("SELECT payload FROM tasks ORDER BY seq"):
+            yield json.loads(payload)
+    finally:
+        conn.close()
+
+
+def task_count(run: Path) -> int:
+    conn = task_store(run)
+    try:
+        return conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def update_task(conn: sqlite3.Connection, seq: int, task: dict) -> None:
+    with conn:
+        conn.execute(
+            "UPDATE tasks SET state=?, payload=? WHERE seq=?",
+            (task["state"], json.dumps(task, ensure_ascii=False, separators=(",", ":")), seq)
+        )
+
+
 
 
 def catalog():
@@ -218,7 +303,7 @@ def make_plan(root: Path, out: Path, max_chars: int = 12000):
                 "units": len(units), "max_chars": max_chars,
                 "task_count": len(tasks), "skipped_files": skipped}
     json_write(run / "manifest.json", manifest)
-    json_write(run / "tasks.json", tasks)
+    create_tasks(run, tasks)
     (run / "findings").mkdir()
     report(run)
     return run
@@ -366,77 +451,95 @@ def context_extend(root: Path, task: dict, requested: list[str], max_chars: int,
 def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
              task_seconds: int) -> None:
     ensure_snapshot(run, root)
-    tasks = read_json(run / "tasks.json")
     checks = catalog()
+    manifest = read_json(run / "manifest.json")
+    allowed_files = set(manifest["file_hashes"])
     deadline = time.monotonic() + minutes * 60
-    index = 0
-    while index < len(tasks):
-        task = tasks[index]
-        if task["state"] not in ("pending", "running") and not (
-                task["state"] == "failed" and task["attempts"] < 2):
-            index += 1
-            continue
-        remaining = int(deadline - time.monotonic())
-        if remaining < 5:
-            break
-        task["state"] = "running"
-        task["attempts"] += 1
-        json_write(run / "tasks.json", tasks)
-        try:
-            result = codex(root, scan_prompt(task, root, checks), SCHEMA,
-                           model, provider, min(task_seconds, remaining))
-            findings, requested = validate_scan(result, task, root)
-            save_findings(run, task, findings)
-            if (result["status"] == "needs_context"
-                    and task["continuations"] < MAX_CONTINUATIONS
-                    and context_extend(
-                        root, task, requested,
-                        read_json(run / "manifest.json")["max_chars"],
-                        set(read_json(run / "manifest.json")["file_hashes"]))):
-                task["state"] = "pending"
-                task["notes"] = "Extended source context"
-            elif result["status"] == "needs_context":
-                task["state"] = "partial"
-                task["notes"] = "Context unresolved"
-            else:
-                task["state"] = "completed"
-                task.pop("notes", None)
-        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
-            task["state"] = "failed"
-            task["notes"] = type(exc).__name__  # never store raw model output / secrets
-        finally:
-            json_write(run / "tasks.json", tasks)
-            report(run)
-        if task["state"] == "pending" or (
-                task["state"] == "failed" and task["attempts"] < 2):
-            continue  # bounded follow-up / one retry under the same wall-clock budget
-        index += 1
-    report(run)
-
+    total = task_count(run)
+    print(f"SecurityAuditor: {total} tasks, up to {minutes} minutes. "
+          f"Run directory: {run}", flush=True)
+    conn = task_store(run)
+    completed_since_report = 0
+    last_report = time.monotonic()
+    try:
+        # Numeric sequence avoids materializing the queue, even for huge repositories.
+        for seq in range(1, total + 1):
+            row = conn.execute("SELECT payload FROM tasks WHERE seq=?", (seq,)).fetchone()
+            if row is None:
+                raise ValueError(f"Missing planned task {seq}")
+            task = json.loads(row[0])
+            while task["state"] in ("pending", "running") or (
+                    task["state"] == "failed" and task["attempts"] < 2):
+                remaining = int(deadline - time.monotonic())
+                if remaining < 5:
+                    print("Time budget exhausted; unfinished tasks saved.", flush=True)
+                    return
+                task["state"] = "running"
+                task["attempts"] += 1
+                update_task(conn, seq, task)
+                print(f"[{seq}/{total}] {','.join(task['checks'])} "
+                      f"(attempt {task['attempts']})", flush=True)
+                try:
+                    result = codex(root, scan_prompt(task, root, checks), SCHEMA,
+                                   model, provider, min(task_seconds, remaining))
+                    findings, requested = validate_scan(result, task, root)
+                    save_findings(run, task, findings)
+                    if (result["status"] == "needs_context"
+                            and task["continuations"] < MAX_CONTINUATIONS
+                            and context_extend(root, task, requested,
+                                               manifest["max_chars"], allowed_files)):
+                        task["state"] = "pending"
+                        task["notes"] = "Extended source context"
+                    elif result["status"] == "needs_context":
+                        task["state"] = "partial"
+                        task["notes"] = "Context unresolved"
+                    else:
+                        task["state"] = "completed"
+                        task.pop("notes", None)
+                except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired,
+                        json.JSONDecodeError) as exc:
+                    task["state"] = "failed"
+                    task["notes"] = type(exc).__name__
+                finally:
+                    # One small transaction, not a rewrite of the entire task queue.
+                    update_task(conn, seq, task)
+                print(f"  -> {task['state']}", flush=True)
+                completed_since_report += 1
+                if completed_since_report >= 25 or time.monotonic() - last_report >= 60:
+                    report(run)
+                    completed_since_report = 0
+                    last_report = time.monotonic()
+    finally:
+        conn.close()
+        report(run)
 
 def findings_in(run: Path) -> list[dict]:
     return [read_json(p) for p in sorted((run / "findings").glob("F-*.json"))]
 
 
 def coverage(run: Path) -> list[dict]:
-    tasks = read_json(run / "tasks.json")
     checks = catalog()
     total_units = read_json(run / "manifest.json")["units"]
+    totals = {key: {"tasks": 0, "completed": 0} for key in checks}
+    # One linear pass instead of repeatedly scanning the full queue for 74 checks.
+    for task in iter_tasks(run):
+        for key in task["checks"]:
+            if key in totals:
+                totals[key]["tasks"] += 1
+                totals[key]["completed"] += task["state"] == "completed"
     result = []
     for key, check in checks.items():
-        rows = [t for t in tasks if key in t["checks"]]
-        complete = sum(t["state"] == "completed" for t in rows)
-        incomplete = len(rows) - complete
+        counts = totals[key]
+        planned, complete = counts["tasks"], counts["completed"]
         result.append({"check_id": key, "title": check["title"],
-                       "category": check["category_name"], "tasks": len(rows),
-                       "completed": complete, "remaining": incomplete,
-                       "unrouted_units": max(0, total_units - len(rows)),
+                       "category": check["category_name"], "tasks": planned,
+                       "completed": complete, "remaining": planned - complete,
+                       "unrouted_units": max(0, total_units - planned),
                        "total_units": total_units,
-                       "status": "not_assessed" if not rows else
-                                 "reviewed_candidates" if not incomplete else
+                       "status": "not_assessed" if not planned else
+                                 "reviewed_candidates" if complete == planned else
                                  "pending" if not complete else "partial"})
     return result
-
 
 def report(run: Path, top: int = 10) -> None:
     rows = coverage(run)
@@ -445,14 +548,25 @@ def report(run: Path, top: int = 10) -> None:
     verified = {"confirmed": 0, "needs_verification": 1, "false_positive": 2}
     found.sort(key=lambda f: (verified.get(f.get("verification"), 1),
                               severity.get(f["severity"], 4), f["id"]))
-    tasks = read_json(run / "tasks.json")
+    states = {}
+    unfinished = []
+    unfinished_count = 0
+    for task in iter_tasks(run):
+        state = task["state"]
+        states[state] = states.get(state, 0) + 1
+        if state != "completed":
+            unfinished_count += 1
+            if len(unfinished) < 100:
+                unfinished.append(
+                    f"- {task['id']} {','.join(task['checks'])} {state} {task.get('notes','')}")
+    total = sum(states.values())
     report_lines = [
         "# Security audit report", "",
         f"Run: {run.name}", "",
         f"Source commit: {read_json(run / 'manifest.json').get('git_sha') or 'unknown'}", "",
-        f"Tasks: {len(tasks)} total; {sum(t['state']=='completed' for t in tasks)} completed; "
-        f"{sum(t['state']=='failed' for t in tasks)} failed; "
-        f"{sum(t['state'] in ('pending','running','partial') for t in tasks)} unfinished.", "",
+        f"Tasks: {total} total; {states.get('completed', 0)} completed; "
+        f"{states.get('failed', 0)} failed; "
+        f"{unfinished_count} unfinished.", "",
         f"Findings: {len(found)} ({sum(f.get('verification')=='confirmed' for f in found)} confirmed).", "",
         "## Top findings", "",
     ]
@@ -476,10 +590,9 @@ def report(run: Path, top: int = 10) -> None:
                      "No finding is proof of safety. reviewed_candidates means only heuristic routes were reviewed.",
                      "Unrouted units were not verified to be inapplicable. No check is marked passed or N/A automatically.",
                      ""]
-    report_lines += [
-        f"- {t['id']} {','.join(t['checks'])} {t['state']} {t.get('notes','')}"
-        for t in tasks if t["state"] != "completed"
-    ]
+    report_lines += unfinished
+    if unfinished_count > len(unfinished):
+        report_lines.append(f"... and {unfinished_count - len(unfinished)} more unfinished tasks.")
     json_write(run / "coverage.json", rows)
     (run / "report.md").write_text("\n".join(report_lines) + "\n", encoding="utf-8")
 
@@ -561,7 +674,16 @@ def main():
             report(run)
         print(run)
         print("Report:", run / "report.md")
-    except (ValueError, AssertionError, OSError) as exc:
+    except KeyboardInterrupt:
+        print("\nInterrupted: completed task states are saved. "
+              "Resume using --run <run-directory>.", file=sys.stderr, flush=True)
+        if 'run' in locals() and (run / "manifest.json").exists():
+            try:
+                report(run)
+            except (OSError, ValueError, sqlite3.Error):
+                pass
+        raise SystemExit(130)
+    except (ValueError, AssertionError, OSError, sqlite3.Error) as exc:
         parser.error(str(exc))
 
 

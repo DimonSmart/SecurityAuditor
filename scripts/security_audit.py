@@ -20,6 +20,7 @@ def arguments():
     scan.add_argument("--repo", type=Path, required=True)
     scan.add_argument("--run", type=Path)
     scan.add_argument("--minutes", type=int, default=60)
+    scan.add_argument("--mode", choices=("full", "discovery"), default="full")
     scan.add_argument("--model", default="gpt-oss")
     scan.add_argument("--provider", choices=("ollama", "cloud"), default="ollama")
     for action in ("report", "status"):
@@ -58,6 +59,7 @@ def main():
         parser.error("codex CLI not found on PATH; run codex --version")
     prompt = (
         "Use the $security-audit skill in this SecurityAuditor project. "
+        f"MODE: {args.mode}. In discovery mode, only spawn Finder agents, record candidates, and report; DO NOT spawn investigators or verifiers. "
         "Follow the NATIVE-AGENT discovery -> investigation -> verification workflow. "
         "Spawn custom security_* finder subagents; dispatch focused investigations and independent verification. "
         "Use the lightweight audit_records.py helper to persist every completed discovery and finding. "
@@ -77,6 +79,7 @@ def main():
             "-m", args.model, "--sandbox", "workspace-write", "-"]
     print(f"Native security audit: {target}", flush=True)
     print(f"Run: {run}", flush=True)
+    print(f"Mode: {args.mode}", flush=True)
     print(f"Model: {args.model} ({args.provider}); budget {args.minutes} minutes", flush=True)
     process = None
     try:

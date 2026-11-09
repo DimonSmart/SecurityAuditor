@@ -368,7 +368,11 @@ def codex(root: Path, prompt: str, output_schema: Path, model: str,
         answer = Path(tmp) / "answer.json"
         args = [shutil.which("codex") or "codex", "exec"]
         if provider == "ollama":
-            args += ["--oss", "--local-provider", "ollama"]
+            # Explicitly select the model provider as well as the OSS backend.
+            # Without this, some Codex configs retain model_provider=openai and
+            # fail with modelProviderMismatch even with --local-provider ollama.
+            args += ["--oss", "--local-provider", "ollama",
+                     "-c", 'model_provider="ollama"']
         args += ["--model", model, "--sandbox", "read-only",
                  "--output-schema", str(output_schema),
                  "--output-last-message", str(answer), "-"]

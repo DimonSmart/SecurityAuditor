@@ -178,6 +178,28 @@ class SecurityAuditTests(unittest.TestCase):
         self.assertIn("omitted", result)
         self.assertNotIn("pulling layer 50", result)
 
+    def test_ollama_worker_forces_consistent_codex_provider(self):
+        from types import SimpleNamespace
+        with patch.object(audit.subprocess, "run", return_value=SimpleNamespace(
+                returncode=1, stderr="expected test error")) as mocked:
+            with self.assertRaises(RuntimeError):
+                audit.codex(self.root, "audit", audit.SCHEMA, "gpt-oss", "ollama", 5)
+        args = mocked.call_args.args[0]
+        self.assertIn("--oss", args)
+        self.assertEqual(args[args.index("--local-provider") + 1], "ollama")
+        self.assertEqual(args[args.index("-c") + 1], 'model_provider="ollama"')
+
+    def test_cloud_worker_does_not_force_local_provider(self):
+        from types import SimpleNamespace
+        with patch.object(audit.subprocess, "run", return_value=SimpleNamespace(
+                returncode=1, stderr="expected test error")) as mocked:
+            with self.assertRaises(RuntimeError):
+                audit.codex(self.root, "audit", audit.SCHEMA, "gpt-6", "cloud", 5)
+        args = mocked.call_args.args[0]
+        self.assertNotIn("--oss", args)
+        self.assertNotIn("--local-provider", args)
+        self.assertNotIn("-c", args)
+
     def test_timeout_failure_message(self):
         import subprocess
         exc = subprocess.TimeoutExpired(cmd=["codex", "exec"], timeout=30)

@@ -49,6 +49,36 @@ MAX_CONTINUATIONS = 2
 MAX_FILE_BYTES = 512 * 1024
 
 
+class AuditFailed(RuntimeError):
+    """A worker failed; the current audit is suspended until explicitly resumed."""
+
+
+def safe_diagnostic(raw: str, limit: int = 2400) -> str:
+    """Keep actionable CLI errors but suppress likely credentials and verbose source output."""
+    if not raw:
+        return "No diagnostic output from Codex."
+    text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw)
+    text = re.sub(r"(?i)\bBearer\s+\S+", "Bearer [REDACTED]", text)
+    text = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,})\b", "[REDACTED]", text)
+    text = re.sub(
+        r"(?im)(\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token)\b"
+        r"\s*[:=]\s*)([^\s,;]+)",
+        r"\1[REDACTED]", text)
+    lines = [line.strip()[:400] for line in text.splitlines() if line.strip()]
+    # The beginning usually contains the actual CLI error; trim any later echo of the prompt.
+    return "\n".join(lines[:12])[:limit] or "No diagnostic output from Codex."
+
+
+def failure_reason(exc: Exception) -> str:
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f"Codex timed out after {exc.timeout} seconds."
+    if isinstance(exc, json.JSONDecodeError):
+        return f"Codex returned invalid JSON (line {exc.lineno}, column {exc.colno})."
+    if isinstance(exc, (OSError, ValueError, RuntimeError)):
+        return safe_diagnostic(str(exc))
+    return type(exc).__name__
+
+
 def stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
@@ -342,8 +372,14 @@ def codex(root: Path, prompt: str, output_schema: Path, model: str,
         proc = subprocess.run(args, input=prompt, text=True, encoding="utf-8",
                               errors="replace", cwd=root, capture_output=True,
                               timeout=max(1, seconds), check=False)
-        if proc.returncode != 0 or not answer.is_file():
-            raise RuntimeError("Codex failed (exit " + str(proc.returncode) + "); no valid result")
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"Codex exited with status {proc.returncode}.\n"
+                f"{safe_diagnostic(proc.stderr)}")
+        if not answer.is_file():
+            raise RuntimeError(
+                "Codex exited successfully but did not create a result file.\n"
+                f"{safe_diagnostic(proc.stderr)}")
         return json.loads(answer.read_text(encoding="utf-8"))
 
 
@@ -462,14 +498,15 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
     completed_since_report = 0
     last_report = time.monotonic()
     try:
-        # Numeric sequence avoids materializing the queue, even for huge repositories.
         for seq in range(1, total + 1):
             row = conn.execute("SELECT payload FROM tasks WHERE seq=?", (seq,)).fetchone()
             if row is None:
                 raise ValueError(f"Missing planned task {seq}")
             task = json.loads(row[0])
-            while task["state"] in ("pending", "running") or (
-                    task["state"] == "failed" and task["attempts"] < 2):
+            # Failed tasks are retried only on an explicit --run invocation.
+            if task["state"] not in ("pending", "running", "failed"):
+                continue
+            while True:
                 remaining = int(deadline - time.monotonic())
                 if remaining < 5:
                     print("Time budget exhausted; unfinished tasks saved.", flush=True)
@@ -496,12 +533,34 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
                     else:
                         task["state"] = "completed"
                         task.pop("notes", None)
+                        # A previously failed task has now recovered.
+                        (run / "last-error.json").unlink(missing_ok=True)
                 except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired,
                         json.JSONDecodeError) as exc:
+                    reason = failure_reason(exc)
                     task["state"] = "failed"
-                    task["notes"] = type(exc).__name__
+                    task["notes"] = reason[:200]
+                    update_task(conn, seq, task)
+                    diagnostic = {
+                        "task_index": seq,
+                        "task_count": total,
+                        "task_id": task["id"],
+                        "checks": task["checks"],
+                        "category": task["category"],
+                        "attempt": task["attempts"],
+                        "error_type": type(exc).__name__,
+                        "message": reason,
+                        "model": model,
+                        "provider": provider,
+                        "timestamp_utc": stamp(),
+                    }
+                    json_write(run / "last-error.json", diagnostic)
+                    raise AuditFailed(
+                        f"Audit stopped at task {seq}/{total} ({','.join(task['checks'])}).\n"
+                        f"Cause: {reason}\n"
+                        f"Details: {run / 'last-error.json'}\n"
+                        f"To retry this task after fixing the cause, resume with --run {run}") from exc
                 finally:
-                    # One small transaction, not a rewrite of the entire task queue.
                     update_task(conn, seq, task)
                 print(f"  -> {task['state']}", flush=True)
                 completed_since_report += 1
@@ -509,6 +568,10 @@ def run_scan(run: Path, root: Path, minutes: int, model: str, provider: str,
                     report(run)
                     completed_since_report = 0
                     last_report = time.monotonic()
+                if task["state"] != "pending":
+                    break
+                # A context request is a valid step, not a failed task. Continue under
+                # the same budget with the explicitly requested additional source files.
     finally:
         conn.close()
         report(run)
@@ -593,6 +656,12 @@ def report(run: Path, top: int = 10) -> None:
     report_lines += unfinished
     if unfinished_count > len(unfinished):
         report_lines.append(f"... and {unfinished_count - len(unfinished)} more unfinished tasks.")
+    last_error = run / "last-error.json"
+    if last_error.is_file():
+        diagnostic = read_json(last_error)
+        report_lines += ["", "## Last worker error", "",
+                         f"Task: {diagnostic['task_index']}/{diagnostic['task_count']}",
+                         f"Error: {diagnostic['message']}", ""]
     json_write(run / "coverage.json", rows)
     (run / "report.md").write_text("\n".join(report_lines) + "\n", encoding="utf-8")
 
@@ -674,6 +743,9 @@ def main():
             report(run)
         print(run)
         print("Report:", run / "report.md")
+    except AuditFailed as exc:
+        print(str(exc), file=sys.stderr, flush=True)
+        raise SystemExit(1)
     except KeyboardInterrupt:
         print("\nInterrupted: completed task states are saved. "
               "Resume using --run <run-directory>.", file=sys.stderr, flush=True)

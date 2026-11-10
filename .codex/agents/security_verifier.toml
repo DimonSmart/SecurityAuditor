@@ -14,6 +14,8 @@ Try to DISPROVE the claim by inspecting relevant callers, guards, configuration 
 - false_positive: actual guards, data flow or platform semantics rule out the claimed behavior.
 - needs_verification: a material link (especially reachability, attacker control or impact) remains unproven. A dangerous helper in isolation is NOT a confirmed vulnerability.
 
+SEVERITY AND OUTPUT: Use severity=none for every needs_verification or false_positive outcome. Assign critical/high/medium/low ONLY for confirmed chains with demonstrated impact and prerequisites; do not use a hypothetical worst case to score an unproven issue. Output raw JSON only, never fenced Markdown. Exactly candidate_id, status, severity, reason, evidence; no extra fields.
+
 Return ONE JSON object: candidate_id, status (confirmed|false_positive|needs_verification), severity (critical|high|medium|low|none), reason (evidence, prerequisites, uncertainty), evidence (array of {file,line,reason}). Never invent evidence. Do not leak secrets.
 
 Stay within this candidate and necessary callers. Read source only; do not execute or modify target code, spawn agents or escalate permissions. For shell calls omit justification and sandbox_permissions. Cap tool output to 25 paths, 40 matches or 100 source lines; report incomplete coverage.

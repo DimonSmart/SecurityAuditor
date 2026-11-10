@@ -14,7 +14,9 @@ jobs:
         with:
           fetch-depth: 2
       - name: Verify role JSON schemas offline
-        run: node --test tests/prompt-evals/contracts.test.mjs
+        run: |
+          node --check tests/prompt-evals/run.mjs
+          node --test tests/prompt-evals/contracts.test.mjs
       - name: Verify declarative Codex assets
         shell: bash
         run: |

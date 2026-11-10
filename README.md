@@ -4,7 +4,7 @@
 
 All **74 original security rules** are preserved in [rules/security-code-audit-checklist.md](rules/security-code-audit-checklist.md).
 
-A compact [SEC → CWE reference](rules/sec-to-cwe.md](rules/sec-to-cwe.md) provides approximate weakness classifications for each internal check. It is informative only; agents must determine the CWE from confirmed evidence, not from the check ID alone. Specialist instructions live in `agents/`, Codex agent roles in `.codex/agents/`, and the executable workflow is the **Codex skill** `skills/security-audit/SKILL.md`, exposed under `.agents/skills/security-audit/`.
+A compact [SEC → CWE reference](rules/sec-to-cwe.md) provides approximate weakness classifications for each internal check. It is informative only; agents must determine the CWE from confirmed evidence, not from the check ID alone. Specialist instructions live in `agents/`, Codex agent roles in `.codex/agents/`, and the executable workflow is the **Codex skill** `skills/security-audit/SKILL.md`, exposed under `.agents/skills/security-audit/`.
 
 ## Architecture
 

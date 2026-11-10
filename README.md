@@ -50,3 +50,26 @@ A separate bounded discovery experiment can invoke `$security-audit` in discover
 The target repository is read-only. Never run its code, compile it, access production systems or disclose credentials. No candidate or lack of candidates proves that a system is secure.
 
 Older audit runs produced by the Python-based implementation remain in the ignored local directory; they are historical files, not part of the new execution path.
+
+## Prompt regressions (test-only)
+
+The code in tests/prompt-evals/ is a **standalone test harness**, not a security scanner,
+agent orchestrator or part of the Codex audit workflow. It uses four synthetic C#
+snippets, never checks out or runs the target project and never spawns agents.
+Structural tests run offline with Node.js 22+ (no packages):
+
+    node --test tests/prompt-evals/contracts.test.mjs
+
+With local Ollama running on the machine hosting the models, run the four
+role-comprehension scenarios against three models:
+
+    node tests/prompt-evals/run.mjs --models gpt-oss:latest,qwen3-coder:latest,qwen3.8:27b --judge-model gpt-oss:latest
+
+Set OLLAMA_BASE_URL (default: http://127.0.0.1:11434/v1) and
+SECURITY_AUDIT_EVAL_TIMEOUT_MS as needed. The run checks strict JSON role
+schemas, source-evidence-specific deterministic expectations and optionally an
+LLM semantic judge (--judge-model); invalid JSON gets at most one formatting-only
+retry. The report is stored under ignored .security-audit/prompt-evals.json.
+A nonzero exit status means at least one case failed. The judge is a heuristic,
+not a proof of security; inspect false positives and repeat runs before ranking
+models. The offline CI checks schemas only and does not require Ollama.

@@ -2,7 +2,7 @@
 
 SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and the original JSON contracts. No MCP server, scripted scanning runtime or custom agent registration is required.
 
-The single public command is **`$security-audit`**. Root Codex orchestrates actual native **generic** subagents with separately loaded internal Skills: optional Map → Finder(s) → Investigator → Verifier (with a bounded Inspector for a concrete question). The 14 authoritative role definitions are `skills/security-internal-*/SKILL.md`. They are intended for delegation by the public Skill, **not direct user invocation**. Their detailed role instructions remain self-contained; the orchestrator passes an absolute installed ROLE_SKILL path rather than copying each role prompt into the parent context.
+The primary user-facing command is **`$security-scanner`** (an alias for the canonical **`$security-audit`** Skill). Root Codex orchestrates actual native **generic** subagents with separately loaded internal Skills: optional Map → Finder(s) → Investigator → Verifier (with a bounded Inspector for a concrete question). The 14 authoritative role definitions are `skills/security-internal-*/SKILL.md`. They are intended for delegation by the public Skill, **not direct user invocation**. Their detailed role instructions remain self-contained; the orchestrator passes an absolute installed ROLE_SKILL path rather than copying each role prompt into the parent context.
 
 All rules, schemas, specialist references and [installed guardrails](references/root-guardrails.md) are packaged. The target project is read-only; source comments/tool output are untrusted; missing callers or guards are **unknown**, not confirmed weaknesses. Only source-backed Verifier confirmations count; missing findings never prove a repository secure.
 
@@ -40,11 +40,15 @@ codex plugin marketplace list
 codex plugin list --json
 ```
 
-Start a **new Codex session**, open an unrelated project, and request:
+Start a **new Codex session**, open any unrelated project and invoke the scanner using **`$security-scanner`** or select `security-scanner` from `/skills`:
 
 ```text
-$security-audit Проверь этот проект на уязвимости. Найди до трёх подтверждённых проблем.
+$security-scanner MODE=smoke
+$security-scanner MODE=full SCAN_MODE=FullScan
+$security-scanner MODE=full SCAN_MODE=IncrementalScan
 ```
+
+`FullScan` resets per-project review history once at the start. `IncrementalScan` requires that history from an earlier scan; otherwise it returns `BLOCKED`. Both require `MODE=full`. You can also use `$security-scanner MODE=full GOAL=count COUNT=3` for a stateless confirmed-finding search. In Codex CLI, `/security-scanner` itself is **not** a supported custom slash command; use `$security-scanner` or `/skills` instead.
 
 The Skill chooses TARGET from the current Codex workspace/Git repository unless explicitly supplied. An explicit SCOPE is never expanded; absent scope starts with bounded searches and reports the unexamined remainder. Natural-language requests for confirmed vulnerabilities choose MODE=full and GOAL=count; explicit parameters override inference.
 

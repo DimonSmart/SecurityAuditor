@@ -56,12 +56,16 @@ function Assert-Package([string]$path) {
     }
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
-    foreach ($file in @('skills/security-audit/SKILL.md','references/root-guardrails.md',
+    foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
         'schemas/threat-model.schema.json','schemas/scan-result.schema.json',
         'schemas/investigation.schema.json','schemas/verification.schema.json',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
+    }
+    foreach ($publicSkill in @('security-audit','security-scanner')) {
+        $skillText = Get-Content -LiteralPath (Join-Path $path "skills/$publicSkill/SKILL.md") -Raw
+        if (-not ($skillText -match "(?m)^name: $publicSkill\r?$")) { throw "Invalid public Skill $publicSkill" }
     }
     foreach ($role in $roles) {
         $file = Join-Path $path "skills/security-internal-$role/SKILL.md"
@@ -103,6 +107,21 @@ function Get-Installed {
     }
     return $null
 }
+function Test-OwnMarketplaceRegistration {
+    $catalog = Invoke-Codex -CommandArgs @('plugin','marketplace','list','--json') | ConvertFrom-Json
+    foreach ($entry in @($catalog.marketplaces)) {
+        if ($null -eq $entry -or $entry.name -cne 'security-auditor-local') { continue }
+        if (-not $entry.root) { throw 'Marketplace registration has no root; refusing to modify it.' }
+        $actual = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath([string]$entry.root))
+        $expected = [IO.Path]::TrimEndingDirectorySeparator($InstallRoot)
+        $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+        if (-not [string]::Equals($actual,$expected,$comparison)) {
+            throw "Marketplace name collision: security-auditor-local belongs to $actual, not $expected"
+        }
+        return $true
+    }
+    return $false
+}
 function Write-Marketplace {
     $entry = [ordered]@{
         name = 'security-auditor-local'
@@ -133,7 +152,8 @@ if ($Mode -eq 'Status') {
     $command = Get-Command codex -ErrorAction SilentlyContinue
     if (-not $command) { Write-Output 'BLOCKED: Codex CLI not found.'; return }
     $script:codex = $command.Source
-    [pscustomobject]@{PluginId=$pluginId;PackagePresent=$packageExists;InstalledInCodex=($null -ne (Get-Installed));InstallRoot=$InstallRoot}
+    $installed = Get-Installed
+    [pscustomobject]@{PluginId=$pluginId;PackagePresent=$packageExists;InstalledInCodex=($null -ne $installed);PluginEnabled=($null -ne $installed -and $installed.enabled -eq $true);MarketplaceRegistered=(Test-OwnMarketplaceRegistration);InstallRoot=$InstallRoot}
     Warn-OldRoles
     return
 }
@@ -143,8 +163,9 @@ if ($Mode -eq 'Uninstall') {
     $command = Get-Command codex -ErrorAction SilentlyContinue
     if (-not $command) { throw 'Codex CLI required for safe deregistration.' }
     $script:codex = $command.Source
+    $registered = Test-OwnMarketplaceRegistration
     if (Get-Installed) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
-    $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json')
+    if ($registered) { $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json') }
     foreach ($path in @($bundle,$marketFile,$marker)) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
@@ -169,13 +190,19 @@ if ($DryRun) {
 $command = Get-Command codex -ErrorAction SilentlyContinue
 if (-not $command) { throw 'Codex CLI not found. Install a version with plugin marketplace/add/list support.' }
 $script:codex = $command.Source
-$wasInstalled = $null -ne (Get-Installed)
-if ($same -and $wasInstalled) { Write-Output "Already installed: $pluginId"; Warn-OldRoles; return }
+$marketplaceWasRegistered = Test-OwnMarketplaceRegistration
+$installedBefore = Get-Installed
+$wasInstalled = $null -ne $installedBefore
+if ($same -and $wasInstalled) {
+    if ($installedBefore.enabled -eq $false) { throw "Plugin $pluginId is installed but disabled; enable it through Codex /plugins." }
+    Write-Output "Already installed: $pluginId"; Warn-OldRoles; return
+}
 $stage = Join-Path $InstallRoot ('.stage-' + [guid]::NewGuid().ToString('N'))
 $backup = Join-Path $InstallRoot ('.backup-' + [guid]::NewGuid().ToString('N'))
 $hadMarket = Test-Path -LiteralPath $marketFile
 $movedOld = $false
 $installedNew = $false
+$registeredByRun = $false
 try {
     New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
     Assert-NoLinks $InstallRoot
@@ -190,18 +217,22 @@ try {
     Move-Item -LiteralPath $stage -Destination $bundle
     Write-Marketplace
     $null = Invoke-Codex -CommandArgs @('plugin','marketplace','add',$InstallRoot,'--json')
+    $registeredByRun = -not $marketplaceWasRegistered
     if ($wasInstalled) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
     $added = Invoke-Codex -CommandArgs @('plugin','add',$pluginId,'--json') | ConvertFrom-Json
     $installedNew=$true
-    if (-not (Get-Installed)) { throw 'Plugin missing from codex plugin list --json after install.' }
-    if ($added.installedPath) {
-        $loaded = Join-Path ([string]$added.installedPath) 'skills/security-audit/SKILL.md'
+    $installedAfter = Get-Installed
+    if (-not $installedAfter) { throw 'Plugin missing from codex plugin list --json after install.' }
+    if ($installedAfter.enabled -eq $false) { throw 'Codex reports this plugin as disabled; enable it through /plugins.' }
+    if (-not $added.installedPath) { throw 'Codex did not report an installedPath; cannot verify the installed package.' }
+    foreach ($publicSkill in @('security-audit','security-scanner')) {
+        $loaded = Join-Path ([string]$added.installedPath) "skills/$publicSkill/SKILL.md"
         if (-not (Test-Path -LiteralPath $loaded -PathType Leaf)) { throw "Missing installed Skill at $loaded" }
     }
     if ($movedOld) { Remove-Item -LiteralPath $backup -Recurse -Force }
     Write-Output "Verified Codex installation: $pluginId"
     Write-Output "Marketplace: $InstallRoot"
-    Write-Output 'Restart Codex or open a new session to use $security-audit.'
+    Write-Output 'Restart Codex or open a new session to use $security-scanner (or $security-audit).'
     Warn-OldRoles
 } catch {
     $reason = $_.Exception.Message
@@ -210,7 +241,7 @@ try {
         if (Test-Path -LiteralPath $bundle) { Remove-Item -LiteralPath $bundle -Recurse -Force }
         if ($movedOld) { Move-Item -LiteralPath $backup -Destination $bundle }
         if (-not $hadMarket -and (Test-Path -LiteralPath $marketFile)) {
-            $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json')
+            if ($registeredByRun) { $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json') }
             Remove-Item -LiteralPath $marketFile
         }
         if ($wasInstalled -and $movedOld) {

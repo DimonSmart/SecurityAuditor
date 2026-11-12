@@ -5,7 +5,7 @@ description: Security review using only native Codex agents: one scoped Finder f
 
 # Portable Codex security audit
 
-This is the only public Skill. The 14 role protocols live exclusively in the installed `skills/security-internal-*/SKILL.md` files. Use genuine **generic** native Codex subagents with fresh contexts; never require registered `security_*` agent types, copy complete role prompts into the parent, or implement a scripted agent runtime.
+This is the canonical audit Skill, also invoked by the lightweight public `security-scanner` alias. The 14 role protocols live exclusively in the installed `skills/security-internal-*/SKILL.md` files. Use genuine **generic** native Codex subagents with fresh contexts; never require registered `security_*` agent types, copy complete role prompts into the parent, or implement a scripted agent runtime.
 
 ## Bootstrap and safe delegation
 

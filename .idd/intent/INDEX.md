@@ -21,8 +21,6 @@ Implementation-only durable constraints belong in the optional
 
 ## Current documents
 
-No current `IDD-NNNN` documents have been created yet.
-
 The `Document` column contains stable `IDD-NNNN` identifiers only. Do not put
 filenames, file paths, or Markdown links in this column. Resolve an identifier to
 the unique current `.idd/intent/IDD-NNNN.*.md` file when the document must be
@@ -30,3 +28,8 @@ opened.
 
 | Document | Role | Area | Notes |
 | --- | --- | --- | --- |
+| IDD-0001 | Spec | Audit purpose and modes | Cross-cutting entry points and outcomes |
+| IDD-0002 | Spec | Agent coordination and small LLMs | Delegation, coordination ownership, and model flexibility |
+| IDD-0003 | Spec | Finding evidence and verification | Candidate lifecycle and confirmed results |
+| IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
+| IDD-0005 | Spec | Scan history | Optional history for full audits |

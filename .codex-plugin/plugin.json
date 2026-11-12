@@ -1,9 +1,16 @@
 {
   "name": "security-auditor",
-  "version": "0.2.0",
-  "description": "Declarative security audit skill for native Codex Finder, Investigator and Verifier agents (74 checks).",
-  "author": {"name": "DimonSmart"},
+  "version": "0.3.0",
+  "description": "Portable SecurityAuditor Codex plugin with 14 internal role Skills and 74 SEC checks",
+  "author": {
+    "name": "DimonSmart"
+  },
   "repository": "https://github.com/DimonSmart/SecurityAuditor",
   "skills": "./skills/",
-  "keywords": ["security", "code-audit", "codex", "native-subagents"]
+  "keywords": [
+    "security",
+    "code-audit",
+    "codex",
+    "native-subagents"
+  ]
 }

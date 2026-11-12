@@ -1,193 +1,222 @@
 [CmdletBinding()]
-param()
-
+param(
+    [ValidateSet('Install','Update','Uninstall','Status')][string]$Mode = 'Install',
+    [switch]$DryRun,
+    [string]$InstallRoot
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7+ is required.' }
 
-if ($PSVersionTable.PSVersion.Major -lt 7) {
-    throw 'PowerShell 7 or newer is required. Run this file with pwsh.'
-}
+$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$homeDir = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+if (-not $InstallRoot) { $InstallRoot = Join-Path $homeDir '.codex/security-auditor-local' }
+$InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
+$marker = Join-Path $InstallRoot '.security-auditor-owned.json'
+$bundle = Join-Path $InstallRoot 'plugins/security-auditor'
+$marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
+$pluginId = 'security-auditor@security-auditor-local'
+$dirs = @('.codex-plugin','skills','rules','schemas','agents','references')
+$roles = @('map','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
-$pluginName = 'security-auditor'
-$marketplaceName = 'security-auditor-local'
-$marketplaceDisplayName = 'SecurityAuditor Local Dev'
-$relativePluginPath = './.codex/plugins/security-auditor'
-$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$sourceManifestPath = Join-Path $repoRoot '.codex-plugin\plugin.json'
-$sourcePackageDirectories = @(
-    (Join-Path $repoRoot '.codex-plugin'),
-    (Join-Path $repoRoot 'skills')
-)
-
-if (-not (Test-Path -LiteralPath $sourceManifestPath -PathType Leaf)) {
-    throw "Plugin manifest not found: $sourceManifestPath"
-}
-if (-not (Test-Path -LiteralPath $sourcePackageDirectories[1] -PathType Container)) {
-    throw "Plugin skills directory not found: $($sourcePackageDirectories[1])"
-}
-
-$pluginManifest = Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json
-if ($pluginManifest.name -cne $pluginName -or $pluginManifest.skills -cne './skills/') {
-    throw "The local manifest must name '$pluginName' and package './skills/'."
-}
-
-function Assert-PathIsWithin {
-    param(
-        [Parameter(Mandatory)] [string] $Path,
-        [Parameter(Mandatory)] [string] $Parent
-    )
-
-    $fullPath = [System.IO.Path]::GetFullPath($Path).TrimEnd([char[]]@('\', '/'))
-    $parentPrefix = [System.IO.Path]::GetFullPath($Parent).TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
-    if (-not $fullPath.StartsWith($parentPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to use a path outside the local marketplace: $fullPath"
+function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
+    $cur = [IO.Path]::GetFullPath($Path)
+    while ($cur) {
+        if (Test-Path -LiteralPath $cur) {
+            $item = Get-Item -LiteralPath $cur -Force
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked path forbidden: $cur" }
+        }
+        $next = [IO.Path]::GetDirectoryName($cur)
+        if (-not $next -or $next -eq $cur) { break }
+        $cur = $next
     }
-}
-
-function Assert-NoReparsePoint {
-    param([Parameter(Mandatory)] [string] $Path)
-
-    if (Test-Path -LiteralPath $Path) {
-        $item = Get-Item -LiteralPath $Path -Force
-        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "Refusing to use a link in the local install path: $Path"
+    if ($Recurse -and (Test-Path -LiteralPath $Path -PathType Container)) {
+        foreach ($item in (Get-ChildItem -LiteralPath $Path -Recurse -Force)) {
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked asset forbidden: $($item.FullName)" }
         }
     }
 }
-
-foreach ($sourceDirectory in $sourcePackageDirectories) {
-    Assert-NoReparsePoint -Path $sourceDirectory
-    $sourceLink = Get-ChildItem -LiteralPath $sourceDirectory -Force -Recurse | Where-Object {
-        ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
-    } | Select-Object -First 1
-    if ($null -ne $sourceLink) {
-        throw "The plugin package contains a link and cannot be copied safely: $($sourceLink.FullName)"
+function Assert-Owned {
+    if (Test-Path -LiteralPath $InstallRoot) {
+        Assert-NoLinks $InstallRoot $true
+        if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw "Unowned InstallRoot; refusing collision: $InstallRoot"
+        }
+        $data = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
+        if ($data.name -cne 'security-auditor' -or $data.marketplace -cne 'security-auditor-local') {
+            throw "Ownership mismatch: $marker"
+        }
+    } else { Assert-NoLinks $InstallRoot }
+}
+function Assert-Package([string]$path) {
+    Assert-NoLinks $path $true
+    foreach ($dir in $dirs) {
+        if (-not (Test-Path -LiteralPath (Join-Path $path $dir) -PathType Container)) { throw "Missing package directory $dir" }
+    }
+    $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
+    if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
+    foreach ($file in @('skills/security-audit/SKILL.md','references/root-guardrails.md',
+        'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
+        'schemas/threat-model.schema.json','schemas/scan-result.schema.json',
+        'schemas/investigation.schema.json','schemas/verification.schema.json',
+        'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
+    }
+    foreach ($role in $roles) {
+        $file = Join-Path $path "skills/security-internal-$role/SKILL.md"
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing internal Skill $role" }
+        $content = Get-Content -LiteralPath $file -Raw
+        if (-not ($content -match "(?m)^name: security-internal-$role$") -or
+            -not ($content -match '(?m)^description:') -or
+            -not $content.Contains('Original role protocol')) { throw "Incomplete internal Skill $role" }
+    }
+    foreach ($name in @('threat-model','scan-result','investigation','verification')) {
+        $null = Get-Content -LiteralPath (Join-Path $path "schemas/$name.schema.json") -Raw | ConvertFrom-Json
     }
 }
-
-$profileRoot = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::UserProfile)
-if ([string]::IsNullOrWhiteSpace($profileRoot)) {
-    throw 'The current user profile directory could not be resolved.'
-}
-
-$agentsRoot = Join-Path $profileRoot '.agents'
-Assert-NoReparsePoint -Path $agentsRoot
-$marketplaceRoot = Join-Path $agentsRoot 'plugins'
-$marketplaceFile = Join-Path $marketplaceRoot 'marketplace.json'
-$pluginsRoot = Join-Path $marketplaceRoot '.codex\plugins'
-$pluginInstallPath = Join-Path $pluginsRoot $pluginName
-Assert-PathIsWithin -Path $pluginInstallPath -Parent $marketplaceRoot
-
-New-Item -ItemType Directory -Force -Path $marketplaceRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $pluginsRoot | Out-Null
-foreach ($managedDirectory in @($agentsRoot, $marketplaceRoot, $pluginsRoot)) {
-    Assert-NoReparsePoint -Path $managedDirectory
-}
-Assert-NoReparsePoint -Path $marketplaceFile
-
-$marketplace = [ordered]@{
-    name = $marketplaceName
-    interface = [ordered]@{ displayName = $marketplaceDisplayName }
-    plugins = @()
-}
-
-if (Test-Path -LiteralPath $marketplaceFile) {
-    if (-not (Test-Path -LiteralPath $marketplaceFile -PathType Leaf)) {
-        throw "The marketplace path is not a file: $marketplaceFile"
-    }
-
-    $marketplace = Get-Content -LiteralPath $marketplaceFile -Raw | ConvertFrom-Json -AsHashtable
-    if ([string]::IsNullOrWhiteSpace($marketplace['name'])) {
-        throw "The existing marketplace has no top-level name: $marketplaceFile"
-    }
-
-    foreach ($existingPlugin in @($marketplace['plugins'])) {
-        if ($null -eq $existingPlugin -or $existingPlugin['name'] -cne $pluginName) {
-            continue
-        }
-
-        $existingSource = $existingPlugin['source']
-        if ($existingSource -is [System.Collections.IDictionary]) {
-            $existingSourceType = $existingSource['source']
-            $existingSourcePath = $existingSource['path']
-        }
-        else {
-            $existingSourceType = 'local'
-            $existingSourcePath = [string]$existingSource
-        }
-        if (($existingSourceType -and $existingSourceType -cne 'local') -or $existingSourcePath -cne $relativePluginPath) {
-            throw "A different source already uses '$pluginName' in the personal marketplace."
+function Get-PackageFingerprint([string]$path) {
+    if (-not (Test-Path -LiteralPath $path -PathType Container)) { return '' }
+    $items = [Collections.Generic.List[string]]::new()
+    foreach ($dir in $dirs) {
+        $root = Join-Path $path $dir
+        foreach ($item in (Get-ChildItem -LiteralPath $root -Recurse -File -Force | Sort-Object FullName)) {
+            $name = $item.FullName.Substring($path.Length).Replace('\','/')
+            $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
+            $items.Add("$name $hash")
         }
     }
+    return ($items -join [Environment]::NewLine)
 }
-
-$pluginEntry = [ordered]@{
-    name = $pluginName
-    source = [ordered]@{
-        source = 'local'
-        path = $relativePluginPath
-    }
-    policy = [ordered]@{
-        installation = 'INSTALLED_BY_DEFAULT'
-        authentication = 'ON_INSTALL'
-    }
-    category = 'Productivity'
+function Invoke-Codex([string[]]$Args) {
+    $out = & $script:codex @Args 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "codex $($Args -join ' ') failed: $($out | Out-String)" }
+    return (($out | Out-String).Trim())
 }
-
-$updatedPlugins = [System.Collections.Generic.List[object]]::new()
-foreach ($existingPlugin in @($marketplace['plugins'])) {
-    if ($null -ne $existingPlugin -and $existingPlugin['name'] -cne $pluginName) {
-        $updatedPlugins.Add($existingPlugin)
-    }
-}
-$updatedPlugins.Add($pluginEntry)
-$marketplace['plugins'] = @($updatedPlugins.ToArray())
-
-if (Test-Path -LiteralPath $pluginInstallPath) {
-    $installedItem = Get-Item -LiteralPath $pluginInstallPath -Force
-    if (($installedItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or -not $installedItem.PSIsContainer) {
-        throw "The plugin destination is not a regular directory: $pluginInstallPath"
-    }
-    $installedLink = Get-ChildItem -LiteralPath $pluginInstallPath -Force -Recurse | Where-Object {
-        ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
-    } | Select-Object -First 1
-    if ($null -ne $installedLink) {
-        throw "The plugin destination contains a link: $($installedLink.FullName)"
-    }
-    $installedManifestPath = Join-Path $pluginInstallPath '.codex-plugin\plugin.json'
-    if (-not (Test-Path -LiteralPath $installedManifestPath -PathType Leaf)) {
-        throw "The plugin destination already exists but has no SecurityAuditor manifest: $pluginInstallPath"
-    }
-    $installedManifest = Get-Content -LiteralPath $installedManifestPath -Raw | ConvertFrom-Json
-    if ($installedManifest.name -cne $pluginName) {
-        throw "The plugin destination belongs to another plugin: $pluginInstallPath"
-    }
-}
-
-New-Item -ItemType Directory -Force -Path $pluginInstallPath | Out-Null
-foreach ($sourceDirectory in $sourcePackageDirectories) {
-    $packageDirectoryName = Split-Path -Leaf $sourceDirectory
-    $destinationDirectory = Join-Path $pluginInstallPath $packageDirectoryName
-    Assert-PathIsWithin -Path $destinationDirectory -Parent $pluginInstallPath
-    if (Test-Path -LiteralPath $destinationDirectory) {
-        $destinationItem = Get-Item -LiteralPath $destinationDirectory -Force
-        if (-not $destinationItem.PSIsContainer -or ($destinationItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "The managed package path is not a regular directory: $destinationDirectory"
+function Get-Installed {
+    $obj = Invoke-Codex @('plugin','list','--json') | ConvertFrom-Json
+    foreach ($item in @($obj.installed)) {
+        if ($item.pluginId -ceq $pluginId -or
+            ($item.name -ceq 'security-auditor' -and $item.marketplaceName -ceq 'security-auditor-local')) {
+            return $item
         }
-        Remove-Item -LiteralPath $destinationDirectory -Recurse -Force
     }
-    New-Item -ItemType Directory -Force -Path $destinationDirectory | Out-Null
-    Get-ChildItem -LiteralPath $sourceDirectory -Force | Copy-Item -Destination $destinationDirectory -Recurse -Force
+    return $null
 }
-
-$marketplaceJson = ConvertTo-Json -InputObject $marketplace -Depth 20
-$marketplaceTempFile = "$marketplaceFile.$([guid]::NewGuid().ToString('N')).tmp"
-Assert-PathIsWithin -Path $marketplaceTempFile -Parent $marketplaceRoot
-[System.IO.File]::WriteAllText($marketplaceTempFile, $marketplaceJson + [System.Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
-Move-Item -LiteralPath $marketplaceTempFile -Destination $marketplaceFile -Force
-
-Write-Host "Installed local plugin source at: $pluginInstallPath"
-Write-Host "Personal marketplace: $($marketplace['name'])"
-Write-Host 'Restart Codex to load the refreshed local plugin.'
-Write-Host 'If it is not installed automatically, install security-auditor from the personal marketplace in Plugins.'
-Write-Host 'Open the SecurityAuditor repository as the workspace so its project-level .codex/agents roles are available.'
+function Write-Marketplace {
+    $entry = [ordered]@{
+        name = 'security-auditor-local'
+        interface = @{displayName = 'SecurityAuditor Local'}
+        plugins = @(@{
+            name = 'security-auditor'
+            source = @{source='local';path='./plugins/security-auditor'}
+            policy = @{installation='AVAILABLE';authentication='ON_INSTALL'}
+            category = 'Productivity'
+        })
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $marketFile -Parent) | Out-Null
+    [IO.File]::WriteAllText($marketFile, (($entry | ConvertTo-Json -Depth 12) + [Environment]::NewLine),
+        [Text.UTF8Encoding]::new($false))
+}
+function Warn-OldRoles {
+    $old = Join-Path $homeDir '.codex/agents'
+    if (Test-Path -LiteralPath $old -PathType Container) {
+        $legacy = @(Get-ChildItem -LiteralPath $old -Filter 'security_*.toml' -File)
+        if ($legacy.Count -gt 0) { Write-Warning "Legacy roles remain in $old; remove manually if no longer needed." }
+    }
+}
+Assert-Owned
+$packageExists = Test-Path -LiteralPath (Join-Path $bundle '.codex-plugin/plugin.json') -PathType Leaf
+if ((Test-Path -LiteralPath $bundle) -and -not $packageExists) { throw "Conflicting/incomplete package path: $bundle" }
+if ($packageExists) { Assert-Package $bundle }
+if ($Mode -eq 'Status') {
+    $command = Get-Command codex -ErrorAction SilentlyContinue
+    if (-not $command) { Write-Output 'BLOCKED: Codex CLI not found.'; return }
+    $script:codex = $command.Source
+    [pscustomobject]@{PluginId=$pluginId;PackagePresent=$packageExists;InstalledInCodex=($null -ne (Get-Installed));InstallRoot=$InstallRoot}
+    Warn-OldRoles
+    return
+}
+if ($Mode -eq 'Uninstall') {
+    if (-not (Test-Path -LiteralPath $InstallRoot)) { Write-Output 'Not installed.'; return }
+    if ($DryRun) { Write-Output "DryRun: unregister $pluginId; remove owned paths inside $InstallRoot"; return }
+    $command = Get-Command codex -ErrorAction SilentlyContinue
+    if (-not $command) { throw 'Codex CLI required for safe deregistration.' }
+    $script:codex = $command.Source
+    if (Get-Installed) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
+    $null = Invoke-Codex @('plugin','marketplace','remove','security-auditor-local','--json')
+    foreach ($path in @($bundle,$marketFile,$marker)) {
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+    }
+    foreach ($dir in @((Join-Path $InstallRoot 'plugins'),(Join-Path $InstallRoot '.agents/plugins'),
+        (Join-Path $InstallRoot '.agents'),$InstallRoot)) {
+        if ((Test-Path -LiteralPath $dir -PathType Container) -and
+            @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) { Remove-Item -LiteralPath $dir }
+    }
+    Write-Output 'SecurityAuditor uninstalled. Other plugins and legacy agents unchanged.'
+    return
+}
+Assert-Package $repo
+if ($Mode -eq 'Update' -and -not $packageExists) { throw 'Nothing to update; use -Mode Install.' }
+$same = $packageExists -and ((Get-PackageFingerprint $bundle) -ceq (Get-PackageFingerprint $repo))
+if ($Mode -eq 'Install' -and $packageExists -and -not $same) {
+    throw 'Different installed version exists; use -Mode Update.'
+}
+if ($DryRun) {
+    Write-Output "DryRun: $Mode from $repo to $bundle via local marketplace, native Codex CLI, verified installed Skill."
+    return
+}
+$command = Get-Command codex -ErrorAction SilentlyContinue
+if (-not $command) { throw 'Codex CLI not found. Install a version with plugin marketplace/add/list support.' }
+$script:codex = $command.Source
+$wasInstalled = $null -ne (Get-Installed)
+if ($same -and $wasInstalled) { Write-Output "Already installed: $pluginId"; Warn-OldRoles; return }
+$stage = Join-Path $InstallRoot ('.stage-' + [guid]::NewGuid().ToString('N'))
+$backup = Join-Path $InstallRoot ('.backup-' + [guid]::NewGuid().ToString('N'))
+$hadMarket = Test-Path -LiteralPath $marketFile
+$movedOld = $false
+$installedNew = $false
+try {
+    New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
+    Assert-NoLinks $InstallRoot
+    if (-not (Test-Path -LiteralPath $marker)) {
+        [IO.File]::WriteAllText($marker, '{"name":"security-auditor","marketplace":"security-auditor-local"}')
+    }
+    New-Item -ItemType Directory -Path $stage | Out-Null
+    foreach ($dir in $dirs) { Copy-Item -LiteralPath (Join-Path $repo $dir) -Destination $stage -Recurse }
+    Assert-Package $stage
+    if ($packageExists) { Move-Item -LiteralPath $bundle -Destination $backup; $movedOld=$true }
+    New-Item -ItemType Directory -Force -Path (Split-Path $bundle -Parent) | Out-Null
+    Move-Item -LiteralPath $stage -Destination $bundle
+    Write-Marketplace
+    $null = Invoke-Codex @('plugin','marketplace','add',$InstallRoot,'--json')
+    if ($wasInstalled) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
+    $added = Invoke-Codex @('plugin','add',$pluginId,'--json') | ConvertFrom-Json
+    $installedNew=$true
+    if (-not (Get-Installed)) { throw 'Plugin missing from codex plugin list --json after install.' }
+    if ($added.installedPath) {
+        $loaded = Join-Path ([string]$added.installedPath) 'skills/security-audit/SKILL.md'
+        if (-not (Test-Path -LiteralPath $loaded -PathType Leaf)) { throw "Missing installed Skill at $loaded" }
+    }
+    if ($movedOld) { Remove-Item -LiteralPath $backup -Recurse -Force }
+    Write-Output "Verified Codex installation: $pluginId"
+    Write-Output "Marketplace: $InstallRoot"
+    Write-Output 'Restart Codex or open a new session to use $security-audit.'
+    Warn-OldRoles
+} catch {
+    $reason = $_.Exception.Message
+    try {
+        if ($installedNew) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
+        if (Test-Path -LiteralPath $bundle) { Remove-Item -LiteralPath $bundle -Recurse -Force }
+        if ($movedOld) { Move-Item -LiteralPath $backup -Destination $bundle }
+        if (-not $hadMarket -and (Test-Path -LiteralPath $marketFile)) { Remove-Item -LiteralPath $marketFile }
+        if ($wasInstalled -and $movedOld) {
+            $null = Invoke-Codex @('plugin','marketplace','add',$InstallRoot,'--json')
+            $null = Invoke-Codex @('plugin','add',$pluginId,'--json')
+        }
+    } catch {
+        throw "Install failure: $reason; rollback failed: $($_.Exception.Message); backup $backup"
+    } finally {
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    }
+    throw "Install/Update BLOCKED (old package restored if present): $reason"
+}

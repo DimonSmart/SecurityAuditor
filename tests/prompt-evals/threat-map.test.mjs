@@ -38,9 +38,9 @@ test("parent checks source paths and trust of priority hints", async () => {
 });
 
 test("mapper, Finders and validators have explicit untrusted map boundaries", async () => {
-  const map = await read(".codex/agents/security_map.toml");
+  const map = await read("skills/security-internal-map/SKILL.md");
   const skill = await read("skills/security-audit/SKILL.md");
-  const root = await read("AGENTS.md");
+  const root = await read("references/root-guardrails.md");
   assert.match(map,/Output exactly ONE raw JSON object/i);
   assert.match(map,/150-400 tokens/);
   assert.match(map,/do not assert that a control is absent/i);
@@ -50,14 +50,14 @@ test("mapper, Finders and validators have explicit untrusted map boundaries", as
   assert.match(skill,/GOAL=type/);
   assert.match(skill,/threat_context/);
   assert.match(skill,/Investigator and independently spawned Verifier/);
-  assert.match(root,/map is an unverified hypothesis/);
+  assert.match(root,/map priorities as unverified/i);
   for (const role of ["authentication","injection","xss","files","network","configuration","mobile","ai","privacy","resilience"]) {
-    const instructions = await read(".codex/agents/security_" + role + ".toml");
+    const instructions = await read("skills/security-internal-" + role + "/SKILL.md");
     assert.match(instructions,/THREAT MAP CONTEXT:/);
     assert.match(instructions,/User GOAL.type.allowed_check_ids.hypothesis constraints take precedence/);
   }
   for (const role of ["investigator","verifier"]) {
-    const instructions = await read(".codex/agents/security_" + role + ".toml");
+    const instructions = await read("skills/security-internal-" + role + "/SKILL.md");
     assert.match(instructions,/THREAT MODEL INPUT:/);
     assert.match(instructions,/UNVERIFIED (?:hypothesis|source-anchored Finder priority hint)|UNTRUSTED CONTEXT/);
   }

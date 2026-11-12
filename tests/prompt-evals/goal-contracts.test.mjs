@@ -8,7 +8,7 @@ const roles = ["authentication","injection","xss","files","network",
 
 test("goal modes retain bounded native-only verified auditing", async () => {
   const skill = await read("skills/security-audit/SKILL.md");
-  const root = await read("AGENTS.md");
+  const root = await read("references/root-guardrails.md");
   for (const term of ["GOAL=count", "GOAL=type", "GOAL=hypothesis",
     "MAX_WAVES=4", "MAX_INVESTIGATIONS=12", "confirmed_count",
     "hypothesis_refuted", "budget_exhausted", "invalid_goal"]) {
@@ -16,13 +16,13 @@ test("goal modes retain bounded native-only verified auditing", async () => {
   }
   assert.match(skill, /status=confirmed/);
   assert.match(skill, /Deduplicat/i);
-  assert.match(root, /parent Codex[\s\S]*?deduplication/i);
-  assert.match(root, /security_verifier/);
+  assert.match(root, /Root[\s\S]*?deduplicat/i);
+  assert.match(root, /Verifier/);
 });
 
 test("all ten Finders honor precise types, allowed IDs and no quota padding", async () => {
   for (const role of roles) {
-    const prompt = await read(".codex/agents/security_" + role + ".toml");
+    const prompt = await read("skills/security-internal-" + role + "/SKILL.md");
     for (const term of ["FOCUSED GOAL FILTER:", "allowed_check_ids",
       "vulnerability_focus", "hypothesis_location", "candidates: []",
       "Never include adjacent checks", "not a Finder quota"]) {

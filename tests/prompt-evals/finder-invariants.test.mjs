@@ -12,10 +12,28 @@ const read = path => readFile(path,"utf8");
 test("all native Finders remain standalone, bounded and strictly evidence-driven", async () => {
   let totalChars = 0;
   for (const [role,first,last] of roles) {
-    const prompt = await read(`.codex/agents/security_${role}.toml`);
+    const prompt = await read(`skills/security-internal-${role}/SKILL.md`);
+    const roleBody = prompt.split('## Original role protocol (authoritative)')[1];
+    assert.ok(roleBody,role + ' missing protocol body');
+    totalChars += roleBody.length;
+    assert.match(prompt,new RegExp(`^name: security-internal-${role}import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+
+const roles = [
+  ["authentication",1,13], ["injection",14,21], ["xss",22,28],
+  ["files",29,35], ["network",36,42], ["configuration",43,50],
+  ["mobile",51,58], ["ai",59,64], ["privacy",65,69], ["resilience",70,74]
+];
+const read = path => readFile(path,"utf8");
+
+test("all native Finders remain standalone, bounded and strictly evidence-driven", async () => {
+  let totalChars = 0;
+  for (const [role,first,last] of roles) {
+    const prompt = await read(`skills/security-internal-${role}/SKILL.md`);
     totalChars += prompt.length;
-    assert.match(prompt,new RegExp(`^name = "security_${role}"`));
-    assert.ok(prompt.includes('developer_instructions = """') && prompt.trimEnd().endsWith('"""'));
+    ,"m"));
+    assert.ok(prompt.startsWith("---\n") && prompt.includes("## Original role protocol (authoritative)"));
     assert.ok(prompt.includes("Read the original rules from rules/security-code-audit-checklist.md"));
     assert.ok(prompt.includes("specialist reference agents/"));
     const checks = prompt.split("CHECK-ID CONTRACT:")[1]?.split("FOCUSED GOAL FILTER:")[0] || "";
@@ -40,16 +58,16 @@ test("all native Finders remain standalone, bounded and strictly evidence-driven
       "25 paths, 40 matches or 100 source lines"
     ]) assert.ok(prompt.includes(keyword),role + " missing guardrail: "+keyword);
     assert.ok(!prompt.includes("all six fields") && !prompt.includes("SEC check_ids") && !prompt.includes("category (exactly"));
-    assert.ok(prompt.length < (role==="authentication"?5600:4500),
-      role+" prompt unusually large: "+prompt.length);
+    assert.ok(roleBody.length < (role==="authentication"?5600:4500),
+      role+" prompt unusually large: "+roleBody.length);
   }
   assert.ok(totalChars < 42000,"Finder prompt budget exceeded: "+totalChars);
 });
 
 test("role-specific security triage survives compression", async () => {
-  const auth = await read(".codex/agents/security_authentication.toml");
-  const files = await read(".codex/agents/security_files.toml");
-  const injection = await read(".codex/agents/security_injection.toml");
+  const auth = await read("skills/security-internal-authentication/SKILL.md");
+  const files = await read("skills/security-internal-files/SKILL.md");
+  const injection = await read("skills/security-internal-injection/SKILL.md");
   for (const marker of ["AUTHENTICATION TRIAGE:","IDOR TRIAGE:","FallbackPolicy",
     "SEC-004","SEC-006"]) assert.ok(auth.includes(marker),"auth: "+marker);
   for (const marker of ["unsafe file UPLOAD","SEC-031=path traversal",
@@ -65,7 +83,7 @@ test("compression does not alter other roles or the Finder schema", async () => 
   assert.deepEqual(schema.properties.candidates.items.required,["file","line","check_id","reason"]);
   assert.equal(schema.properties.candidates.maxItems,12);
   for (const role of ["map","investigator","verifier"]) {
-    const prompt = await read(`.codex/agents/security_${role}.toml`);
+    const prompt = await read(`skills/security-internal-${role}/SKILL.md`);
     assert.match(prompt,/unverified|UNVERIFIED|UNTRUSTED|unknown|UNKNOWN/i);
   }
 });

@@ -116,11 +116,14 @@ for (const model of models) {
   for (const scenario of scenarios) {
     const record = {model, id:scenario.id, pass:false, errors:[], formatting_retries:0};
     try {
-      const promptText = await readFile(join(".codex", "agents", scenario.role + ".toml"), "utf8");
-      const match = /developer_instructions\s*=\s*"""([\s\S]*?)"""/.exec(promptText);
-      if (!match) throw Error("Role prompt not found: " + scenario.role);
+      const roleName = scenario.role.replace(/^security_/, "");
+      const promptText = await readFile(join("skills", "security-internal-" + roleName, "SKILL.md"), "utf8");
+      const boundary = "## Original role protocol (authoritative)";
+      if (!promptText.includes(boundary)) throw Error("Role protocol not found: " + scenario.role);
+      // Prompt regression evaluates the authoritative role body; host bootstrap is tested separately.
+      const roleProtocol = promptText.split(boundary)[1].trim();
       const schema = JSON.parse(await readFile(join("schemas",scenario.schema),"utf8"));
-      const messages = [{role:"system",content:match[1]}, {role:"user",content:scenario.message}];
+      const messages = [{role:"system",content:roleProtocol}, {role:"user",content:scenario.message}];
       let response = await completion(model,messages);
       let json = null;
       let validationErrors = [];

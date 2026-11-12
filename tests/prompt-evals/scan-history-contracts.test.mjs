@@ -58,7 +58,7 @@ test("T9: count only unique, new Verifier confirmations", async () => {
 
 test("T10: omitted SCAN_MODE, smoke and discovery stay stateless", async () => {
   const skill = await read("skills/security-audit/SKILL.md");
-  const agents = await read("AGENTS.md");
+  const agents = await read("references/root-guardrails.md");
   assert.match(skill, /If `SCAN_MODE` is \*\*omitted\*\*, keep the original \*\*stateless\*\* workflow/);
   assert.match(skill, /`smoke` and `discovery` are unchanged/);
   assert.match(skill, /Reject unknown `SCAN_MODE`, its use without `MODE=full`/);
@@ -70,7 +70,7 @@ test("history path guardrails, report fields and documented limitations", async 
   const skill = await read("skills/security-audit/SKILL.md");
   const readme = await read("README.md");
   for (const s of [
-    "FINDINGS_FILE=.security-audit/findings.txt", "symlink escapes",
+    "FINDINGS_FILE=~/.security-auditor/findings/<project-key>/findings.txt", "symlink escapes",
     "FINDINGS_FILE` aliasing `OUTPUT", "stop_reason=blocked",
     "previous_findings", "known_candidates_skipped", "new_reviewed_findings",
     "new_confirmed", "new_false_positives", "new_not_issues", "history_total",
@@ -78,7 +78,7 @@ test("history path guardrails, report fields and documented limitations", async 
   ]) assert.ok(skill.includes(s), "Missing guardrail/report: " + s);
   for (const s of ["SCAN_MODE=FullScan", "SCAN_MODE=IncrementalScan",
     "src/FileService.cs:40 SEC-031", "Intentional v1 limitations",
-    "different `FINDINGS_FILE` per project"
+    "per-project"
   ]) assert.ok(readme.includes(s), "Missing documentation: " + s);
 });
 

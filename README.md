@@ -48,7 +48,7 @@ $security-scanner MODE=full SCAN_MODE=FullScan
 $security-scanner MODE=full SCAN_MODE=IncrementalScan
 ```
 
-`FullScan` resets per-project review history once at the start. `IncrementalScan` requires that history from an earlier scan; otherwise it returns `BLOCKED`. Both require `MODE=full`. You can also use `$security-scanner MODE=full GOAL=count COUNT=3` for a stateless confirmed-finding search. In Codex CLI, `/security-scanner` itself is **not** a supported custom slash command; use `$security-scanner` or `/skills` instead.
+`FullScan` resets per-project review history once at the start. `IncrementalScan` requires that history from an earlier scan; otherwise it returns `BLOCKED`. Both require `MODE=full`. You can also use `$security-scanner MODE=full GOAL=count COUNT=3` to run the **ordinary full audit** with an additional stop condition after three distinct confirmed findings. `GOAL=count` does not prioritize, filter, shorten or otherwise alter scanning before that stop. It does not disable the independent wave/investigation budgets. In Codex CLI, `/security-scanner` itself is **not** a supported custom slash command; use `$security-scanner` or `/skills` instead.
 
 The Skill chooses TARGET from the current Codex workspace/Git repository unless explicitly supplied. An explicit SCOPE is never expanded; absent scope starts with bounded searches and reports the unexamined remainder. Natural-language requests for confirmed vulnerabilities choose MODE=full and GOAL=count; explicit parameters override inference.
 
@@ -56,7 +56,7 @@ The Skill chooses TARGET from the current Codex workspace/Git repository unless 
 
 `MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, JSON handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map first. JSON contracts live in [schemas](schemas/).
 
-For full scans, `GOAL=count COUNT=3` stops at **up to** three unique Verifier confirmations; `GOAL=type TYPE="SQL Injection" COUNT=1` applies an exact subtype/SEC filter; `GOAL=hypothesis HYPOTHESIS="..." ` evaluates just one concrete suspected flow. Limits default to `MAX_WAVES=4` (up to two Finders per wave) and `MAX_INVESTIGATIONS=12`. Explicit positive overrides are respected, but the goal does not expand scope or budgets automatically.
+For full scans, `GOAL=count COUNT=3` adds **only** an early stop after three unique Verifier confirmations; without it, the same full-audit search continues under its normal limits. `GOAL=type TYPE="SQL Injection" COUNT=1` applies an exact subtype/SEC filter; `GOAL=hypothesis HYPOTHESIS="..."` evaluates just one concrete suspected flow. Limits default to `MAX_WAVES=4` (up to two Finders per wave) and `MAX_INVESTIGATIONS=12`. Explicit positive overrides are respected. These budgets can end a run before COUNT is reached: an incomplete result is reported as partial, not safe.
 
 Example:
 

@@ -94,7 +94,7 @@ test("installed-but-disabled plugin is not reported as ready", {skip:!pwsh}, asy
   const state=JSON.parse(await readFile(f.state,"utf8"));state.enabled=false;
   await writeFile(f.state,JSON.stringify(state));
   const status=f.run("Status");assert.equal(status.status,0,status.stderr);
-  assert.match(status.stdout,/PluginEnabled\s*:\s*False/);
+  assert.match(status.stdout.replace(/\x1b\[[0-9;]*m/g,""),/PluginEnabled\s*:\s*False/);
   const reinstall=f.run("Install");assert.notEqual(reinstall.status,0);
   assert.match(reinstall.stderr+reinstall.stdout,/disabled/);
  } finally {await f.close();}

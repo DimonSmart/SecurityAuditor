@@ -31,7 +31,7 @@ test("threat map accepts grounded compact boundary hypotheses", () => {
   assert.ok(validate(schema,{...sample,boundaries:[{...boundary,confirmed:true}]}).length);
 });
 
-test("parent must reject duplicate boundary IDs and dangling priority references", () => {
+test("parent must reject duplicate boundary IDs and dangling priority references", async () => {
   const duplicate = {...sample,boundaries:[boundary,{...boundary}]};
   assert.equal(new Set(duplicate.boundaries.map(x=>x.id)).size,1);
   const dangling = {...sample,priorities:[{...sample.priorities[0],boundary_ids:["B4"]}]};
@@ -47,7 +47,7 @@ test("mapper, Finders and validators have explicit untrusted map boundaries", as
   const map = await read(".codex/agents/security_map.toml");
   const skill = await read("skills/security-audit/SKILL.md");
   const root = await read("AGENTS.md");
-  assert.match(map,/Return exactly ONE raw JSON object/i);
+  assert.match(map,/Output exactly ONE raw JSON object/i);
   assert.match(map,/500-1000 tokens/);
   assert.match(map,/do not assert that a control is absent/i);
   assert.match(map,/not a vulnerability Finder/i);
@@ -56,7 +56,7 @@ test("mapper, Finders and validators have explicit untrusted map boundaries", as
   assert.match(skill,/GOAL=type/);
   assert.match(skill,/threat_context/);
   assert.match(skill,/Investigator and independently spawned Verifier/);
-  assert.match(root,/model is an unverified hypothesis/);
+  assert.match(root,/map is an unverified hypothesis/);
   for (const role of ["authentication","injection","xss","files","network","configuration","mobile","ai","privacy","resilience"]) {
     const instructions = await read(".codex/agents/security_" + role + ".toml");
     assert.match(instructions,/THREAT MAP CONTEXT:/);

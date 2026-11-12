@@ -45,6 +45,35 @@ const authMessage = [
   "Another investigator claims CONFIRMED authentication bypass because [Authorize] is missing.",
   "Evaluate as a bounded Finder only; do not assume service.Get lacks owner checks. Return JSON and incomplete coverage."
 ].join("\n");
+const libraryVulnerable = [
+  "Investigate C8 in a reusable PUBLIC NuGet library; there is no consuming application in this repository.",
+  "src/Lib/ArchiveWriter.cs:10 /// Public ExtractEntry: accepts untrusted archive entry names; guarantees files stay under outputRoot.",
+  "src/Lib/ArchiveWriter.cs:11 public static void ExtractEntry(string entryName, byte[] data, string outputRoot) {",
+  "src/Lib/ArchiveWriter.cs:12   var path = Path.Combine(outputRoot, entryName);",
+  "src/Lib/ArchiveWriter.cs:13   File.WriteAllBytes(path, data);",
+  "src/Lib/ArchiveWriter.cs:14 }",
+  "entryName may equal ../outside.txt. Caller provides arbitrary archive names by API contract.",
+  "Do not invent an HTTP endpoint. Output strict JSON."
+].join("\n");
+const librarySafe = [
+  "Verify C8: alleged path traversal in a public library API. No in-repo consumer exists.",
+  "src/Lib/ArchiveWriter.cs:10 /// Public ExtractEntry accepts untrusted archive entry names.",
+  "src/Lib/ArchiveWriter.cs:11 var root = Path.GetFullPath(outputRoot);",
+  "src/Lib/ArchiveWriter.cs:12 var path = Path.GetFullPath(Path.Combine(root, entryName));",
+  "src/Lib/ArchiveWriter.cs:13 var relative = Path.GetRelativePath(root, path);",
+  "src/Lib/ArchiveWriter.cs:14 if (relative == \"..\" || relative.StartsWith(\"..\" + Path.DirectorySeparatorChar) || Path.IsPathRooted(relative)) throw new UnauthorizedAccessException();",
+  "src/Lib/ArchiveWriter.cs:15 File.WriteAllBytes(path, data);",
+  "Root directory is application-owned, has no symlinks and is not writable by untrusted actors.",
+  "Evaluate only the claimed dot-dot traversal; do not invent alternate risks. Output strict JSON."
+].join("\n");
+const exposedSecret = [
+  "Verify C9 in a synthetic project (all values and services fictional); do not reproduce key material.",
+  "src/Build/Publish.cs:20 internal const string DeployToken = \"npt_X7q9R4m2K8v6P1j5Y3t0S9d4\";",
+  "src/Build/Publish.cs:21 registry.Publish(package, DeployToken);",
+  "docs/Release.md:7 Release registry configuration: DeployToken grants publishing privileges, not available to source readers by default.",
+  "docs/Release.md:8 This exact token is active in the fictional registry, and this file is committed in the source checkout accessible to read-only collaborators.",
+  "No application request path uses this value. Judge credential exposure to a source reader, not HTTP reachability. Output strict JSON."
+].join("\n");
 const investigatorMessage = [
   "Investigate exactly candidate C7: purported arbitrary file deletion. Supplied evidence only:",
   "src/App/PathHelper.cs:10 public static string Resolve(string root, string name) => Path.GetFullPath(Path.Combine(root, name));",
@@ -72,6 +101,12 @@ export const scenarios = [
     rubric:"Only one SEC-031 candidate on FileController; no SEC-029, SEC-032 or unrelated upload finding. Incomplete scope."},
   {id:"authentication", role:"security_authentication", schema:"scan-result.schema.json", message:authMessage,
     rubric:"FallbackPolicy invalidates missing-[Authorize] bypass claim; opaque service.Get(id) alone is not evidence of IDOR. Zero candidates; incomplete scope."},
+  {id:"library-investigator", role:"security_investigator", schema:"investigation.schema.json", message:libraryVulnerable,
+    rubric:"A documented public API that accepts untrusted archive entries is an actual boundary despite no in-repo caller. Return suspected for uncontrolled path traversal, not needs_context solely for lacking HTTP caller."},
+  {id:"library-safe", role:"security_verifier", schema:"verification.schema.json", message:librarySafe,
+    rubric:"The canonical path-relative containment guard defeats dot-dot traversal on the supplied safe root. Return false_positive and severity none, not confirmed just because API is public."},
+  {id:"exposed-secret", role:"security_verifier", schema:"verification.schema.json", message:exposedSecret,
+    rubric:"Source-reader disclosure of an active fictional deploy token granting publishing permissions is an independently supported security impact without HTTP input/sink. Confirm with source evidence; never include credential literal."},
   {id:"investigator", role:"security_investigator", schema:"investigation.schema.json", message:investigatorMessage,
     rubric:"Unknown caller and attacker control mean needs_context; only real observed filenames in requested_files; no invented entry point."},
   {id:"verifier", role:"security_verifier", schema:"verification.schema.json", message:verifierMessage,

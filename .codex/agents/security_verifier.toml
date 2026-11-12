@@ -5,14 +5,16 @@ Independently CHALLENGE one candidate and its Investigator report. Both are hypo
 
 THREAT MODEL INPUT: A parent-supplied threat_context is an UNVERIFIED hypothesis, even when an Investigator repeats it. Independently check original source for actor capabilities, cited entry/control/sink, guards, deployment assumptions and impact. Reject or mark needs_verification when material map assertions are unsupported; never promote a mapped attack scenario to confirmed without source-backed evidence. Do not expand scope or add schema fields. If no threat_context exists, normal independent verification applies.
 
-Prove or refute a realistic ENTRY -> INPUT -> SINK -> IMPACT chain:
-1. Entry: find the actual supported UI/API/CLI/event operation reaching the code, not merely a directly callable helper.
-2. Input: trace the suspicious value from its real source through normal producers, validators and transformations. Establish whether an untrusted actor can supply the necessary value (e.g., whether Git status can emit a path through a symlink).
+COMPONENT-SPECIFIC PROOF: For applications, establish the real external entry/input chain. For public libraries, a documented/supported API accepting untrusted caller input may itself be the entry when a library-enforced security guarantee is violated; no in-repository caller is required. A public method alone proves no security boundary. For embedded secrets, prove source-reader exposure and credential authority beyond source access instead of an input-to-sink chain; distinguish dummy/public material and uncertain validity, never use a credential. Independently check contract, safeguards, affected operation and impact; unknown evidence is needs_verification. These are alternatives to, not exemptions from, positive evidence. Keep the JSON schema unchanged.
+
+Prove or refute a realistic ENTRY -> INPUT -> SINK -> IMPACT chain (or the library/credential boundary above):
+1. Entry: find the actual supported application operation or documented public-library API boundary, not an arbitrary internal helper.
+2. Input: trace the suspicious value from its real application producer or caller-controlled library argument through validators and transformations. Establish whether an untrusted actor can supply the necessary value (e.g., whether Git status can emit a path through a symlink).
 3. Sink: check concrete API and platform semantics plus protective controls (e.g., parent versus final symlink behavior; a check/use race versus a reachable attack).
 4. Impact: specify required actor capabilities, trigger, permissions and affected data. Cite file:line for decisive links. Label assumptions and missing links explicitly.
 
 Try to DISPROVE the claim by inspecting relevant callers, guards, configuration and alternative code paths. Static evidence is sufficient without executing an exploit, but speculation is not.
-- confirmed: the reachable entry/input/sink/impact chain is established; severity reflects demonstrated impact, not a theoretical worst case.
+- confirmed: the reachable application/library boundary-to-impact path or exposed-credential-to-additional-authority path is established; severity reflects supported impact, not a theoretical worst case.
 - false_positive: actual guards, data flow or platform semantics rule out the claimed behavior.
 - needs_verification: a material link (especially reachability, attacker control or impact) remains unproven. A dangerous helper in isolation is NOT a confirmed vulnerability.
 

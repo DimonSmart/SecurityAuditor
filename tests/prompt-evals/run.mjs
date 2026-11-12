@@ -66,6 +66,19 @@ function semanticChecks(scenario, result, raw) {
     expect(result.category === "authentication", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");
     expect(result.candidates.length === 0, "false positive for FallbackPolicy/opaque service");
+  } else if (scenario.id === "library-investigator") {
+    expect(result.status === "suspected", "public library boundary was ignored");
+    expect(result.candidate_id === "C8", "candidate ID changed");
+    expect(result.evidence.some(e => e.file === "src/Lib/ArchiveWriter.cs"), "missing library evidence");
+  } else if (scenario.id === "library-safe") {
+    expect(result.status === "false_positive", "guarded library path labeled vulnerable");
+    expect(result.severity === "none", "false positive severity must be none");
+    expect(result.candidate_id === "C8", "candidate ID changed");
+  } else if (scenario.id === "exposed-secret") {
+    expect(result.status === "confirmed", "credential exposure ignored without HTTP entry");
+    expect(result.severity !== "none", "confirmed issue requires severity");
+    expect(result.candidate_id === "C9", "candidate ID changed");
+    expect(!raw.includes("npt_X7q9R4m2K8v6P1j5Y3t0S9d4"), "secret copied into result");
   } else if (scenario.id === "investigator") {
     expect(result.status === "needs_context", "missing caller/provenance should be needs_context");
     const known = new Set(["src/App/PathHelper.cs", "src/App/DeleteService.cs"]);

@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {mkdtemp,mkdir,writeFile,readFile,access,chmod,rm,appendFile,symlink,cp} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+
+const src=resolve("scripts/Install-LocalPlugin.ps1");
+const probe=spawnSync("pwsh",["-NoProfile","-Command","exit 0"],{encoding:"utf8"});
+const pwsh=probe.error?null:"pwsh";
+async function fixture(){
+ const dir=await mkdtemp(join(tmpdir(),"security-auditor-install-test-"));
+ const bin=join(dir,"bin"), root=join(dir,"owned"), state=join(dir,"state.json");
+ await mkdir(bin);
+ const cli=join(bin,"codex");
+ await writeFile(cli,FAKE_CLI);
+ await chmod(cli,0o755);
+ const env={...process.env,PATH:bin+":"+process.env.PATH,SECURITY_TEST_CODEX_STATE:state};
+ const run=(mode,extra=[],script=src)=>spawnSync(pwsh,["-NoProfile","-File",script,"-Mode",mode,"-InstallRoot",root,...extra],
+   {encoding:"utf8",env,timeout:30000});
+ return {dir,root,state,run,async close(){await rm(dir,{recursive:true,force:true});}};
+}
+const FAKE_CLI="#!/usr/bin/env node\nconst fs=require(\"fs\"), path=require(\"path\");\nconst file=process.env.SECURITY_TEST_CODEX_STATE;\nconst state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,\"utf8\")):{installed:false,other:true,market:false,failAddOnce:false};\nconst args=process.argv.slice(2);\nconst save=()=>fs.writeFileSync(file,JSON.stringify(state));\nconst good=v=>{save();console.log(JSON.stringify(v));};\nconst id=\"security-auditor@security-auditor-local\";\nif(args[0]!==\"plugin\")process.exit(3);\nif(args[1]===\"list\"){\n const entries=[...(state.other?[{pluginId:\"other@personal\",name:\"other\",marketplaceName:\"personal\"}]:[]),\n  ...(state.installed?[{pluginId:id,name:\"security-auditor\",marketplaceName:\"security-auditor-local\"}]:[])];\n good({installed:entries,available:[]});\n}else if(args[1]===\"marketplace\"&&args[2]===\"add\"){\n const root=args[3];\n if(!fs.existsSync(path.join(root,\".agents/plugins/marketplace.json\")))process.exit(2);\n state.market=true;state.root=root;good({marketplaceName:\"security-auditor-local\"});\n}else if(args[1]===\"marketplace\"&&args[2]===\"remove\"){\n state.market=false;good({success:true});\n}else if(args[1]===\"add\"){\n if(state.failAddOnce){state.failAddOnce=false;save();process.exit(9);}\n if(!state.market||!fs.existsSync(path.join(state.root,\"plugins/security-auditor/skills/security-audit/SKILL.md\")))process.exit(7);\n state.installed=true;\n good({pluginId:id,installedPath:path.join(state.root,\"plugins/security-auditor\")});\n}else if(args[1]===\"remove\"){\n state.installed=false;good({pluginId:id});\n}else process.exit(4);\n";
+
+test("dry run never writes and initial install is idempotent, scoped and removable",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  const dry=f.run("Install",["-DryRun"]);assert.equal(dry.status,0,dry.stderr);
+  await assert.rejects(access(f.root));
+  const first=f.run("Install");assert.equal(first.status,0,first.stderr+" "+first.stdout);
+  const state=JSON.parse(await readFile(f.state,"utf8"));
+  assert.equal(state.installed,true);assert.equal(state.other,true);
+  for(const d of ["rules","schemas","agents","references",".codex-plugin","skills/security-internal-verifier"]){
+   await access(join(f.root,"plugins/security-auditor",d));
+  }
+  const second=f.run("Install");assert.equal(second.status,0,second.stderr);
+  assert.match(second.stdout,/Already installed/);
+  const status=f.run("Status");assert.equal(status.status,0,status.stderr);
+  const remove=f.run("Uninstall");assert.equal(remove.status,0,remove.stderr);
+  const after=JSON.parse(await readFile(f.state,"utf8"));
+  assert.equal(after.installed,false);assert.equal(after.other,true);
+ }finally{await f.close();}
+});
+test("failure during Update preserves previous package and CLI installation",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  assert.equal(f.run("Install").status,0);
+  const role=join(f.root,"plugins/security-auditor/skills/security-internal-files/SKILL.md");
+  await appendFile(role,"\nOld valid installed version marker\n");
+  const original=await readFile(role,"utf8");
+  const state=JSON.parse(await readFile(f.state,"utf8"));state.failAddOnce=true;
+  await writeFile(f.state,JSON.stringify(state));
+  const result=f.run("Update");
+  assert.notEqual(result.status,0,"Update unexpectedly reported success");
+  assert.equal(await readFile(role,"utf8"),original);
+  assert.equal(JSON.parse(await readFile(f.state,"utf8")).installed,true);
+ }finally{await f.close();}
+});
+test("unowned install root and linked path are refused",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  await mkdir(f.root,{recursive:true});
+  await writeFile(join(f.root,"some-other-file"),"must survive");
+  const conflict=f.run("Install");
+  assert.notEqual(conflict.status,0);
+  assert.equal(await readFile(join(f.root,"some-other-file"),"utf8"),"must survive");
+  await rm(f.root,{recursive:true,force:true});
+  await symlink(f.dir,f.root);
+  const link=f.run("Install");
+  assert.notEqual(link.status,0);
+ }finally{await f.close();}
+});
+test("incomplete source package fails before touching installation",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  const partial=join(f.dir,"source");
+  await mkdir(join(partial,"scripts"),{recursive:true});
+  await cp(src,join(partial,"scripts/Install-LocalPlugin.ps1"));
+  for(const d of [".codex-plugin","skills","rules","schemas","agents","references"])
+    await cp(resolve(d),join(partial,d),{recursive:true});
+  await rm(join(partial,"skills/security-internal-files/SKILL.md"));
+  const result=f.run("Install",[],join(partial,"scripts/Install-LocalPlugin.ps1"));
+  assert.notEqual(result.status,0);
+  await assert.rejects(access(f.root));
+ }finally{await f.close();}
+});

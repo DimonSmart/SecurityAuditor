@@ -87,13 +87,13 @@ function Get-PackageFingerprint([string]$path) {
     }
     return ($items -join [Environment]::NewLine)
 }
-function Invoke-Codex([string[]]$Args) {
+function Invoke-Codex([string[]]$CommandArgs) {
     $out = & $script:codex @Args 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "codex $($Args -join ' ') failed: $($out | Out-String)" }
+    if ($LASTEXITCODE -ne 0) { throw "codex $($CommandArgs -join ' ') failed: $($out | Out-String)" }
     return (($out | Out-String).Trim())
 }
 function Get-Installed {
-    $obj = Invoke-Codex @('plugin','list','--json') | ConvertFrom-Json
+    $obj = Invoke-Codex -CommandArgs @('plugin','list','--json') | ConvertFrom-Json
     foreach ($item in @($obj.installed)) {
         if ($item.pluginId -ceq $pluginId -or
             ($item.name -ceq 'security-auditor' -and $item.marketplaceName -ceq 'security-auditor-local')) {
@@ -142,8 +142,8 @@ if ($Mode -eq 'Uninstall') {
     $command = Get-Command codex -ErrorAction SilentlyContinue
     if (-not $command) { throw 'Codex CLI required for safe deregistration.' }
     $script:codex = $command.Source
-    if (Get-Installed) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
-    $null = Invoke-Codex @('plugin','marketplace','remove','security-auditor-local','--json')
+    if (Get-Installed) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
+    $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json')
     foreach ($path in @($bundle,$marketFile,$marker)) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
@@ -188,9 +188,9 @@ try {
     New-Item -ItemType Directory -Force -Path (Split-Path $bundle -Parent) | Out-Null
     Move-Item -LiteralPath $stage -Destination $bundle
     Write-Marketplace
-    $null = Invoke-Codex @('plugin','marketplace','add',$InstallRoot,'--json')
-    if ($wasInstalled) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
-    $added = Invoke-Codex @('plugin','add',$pluginId,'--json') | ConvertFrom-Json
+    $null = Invoke-Codex -CommandArgs @('plugin','marketplace','add',$InstallRoot,'--json')
+    if ($wasInstalled) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
+    $added = Invoke-Codex -CommandArgs @('plugin','add',$pluginId,'--json') | ConvertFrom-Json
     $installedNew=$true
     if (-not (Get-Installed)) { throw 'Plugin missing from codex plugin list --json after install.' }
     if ($added.installedPath) {
@@ -205,13 +205,16 @@ try {
 } catch {
     $reason = $_.Exception.Message
     try {
-        if ($installedNew) { $null = Invoke-Codex @('plugin','remove',$pluginId,'--json') }
+        if ($installedNew) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
         if (Test-Path -LiteralPath $bundle) { Remove-Item -LiteralPath $bundle -Recurse -Force }
         if ($movedOld) { Move-Item -LiteralPath $backup -Destination $bundle }
-        if (-not $hadMarket -and (Test-Path -LiteralPath $marketFile)) { Remove-Item -LiteralPath $marketFile }
+        if (-not $hadMarket -and (Test-Path -LiteralPath $marketFile)) {
+            $null = Invoke-Codex -CommandArgs @('plugin','marketplace','remove','security-auditor-local','--json')
+            Remove-Item -LiteralPath $marketFile
+        }
         if ($wasInstalled -and $movedOld) {
-            $null = Invoke-Codex @('plugin','marketplace','add',$InstallRoot,'--json')
-            $null = Invoke-Codex @('plugin','add',$pluginId,'--json')
+            $null = Invoke-Codex -CommandArgs @('plugin','marketplace','add',$InstallRoot,'--json')
+            $null = Invoke-Codex -CommandArgs @('plugin','add',$pluginId,'--json')
         }
     } catch {
         throw "Install failure: $reason; rollback failed: $($_.Exception.Message); backup $backup"

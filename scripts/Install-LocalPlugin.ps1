@@ -49,8 +49,9 @@ function Assert-Owned {
     } else { Assert-NoLinks $InstallRoot }
 }
 function Assert-Package([string]$path) {
-    Assert-NoLinks $path $true
+    Assert-NoLinks $path
     foreach ($dir in $dirs) {
+        Assert-NoLinks (Join-Path $path $dir) $true
         if (-not (Test-Path -LiteralPath (Join-Path $path $dir) -PathType Container)) { throw "Missing package directory $dir" }
     }
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json

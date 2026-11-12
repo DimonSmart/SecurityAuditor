@@ -59,6 +59,6 @@ test("public plugin uses no checkout as runtime dependency", async () => {
   const publicSkill=await readFile("skills/security-audit/SKILL.md","utf8");
   assert.match(guardrails,/Codex cache are immutable/);
   assert.match(publicSkill,/same installed package root/);
-  assert.match(publicSkill,/outside.*target.*plugin/i);
+  assert.match(publicSkill,/do not write under TARGET or plugin/i);
   assert.doesNotMatch(publicSkill,/this SecurityAuditor checkout|\.security-audit\/findings.txt/);
 });

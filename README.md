@@ -62,6 +62,36 @@ codex exec \
 
 Default limits: four bounded Finder waves (up to two scopes each) and twelve distinct candidate investigations; set `MAX_WAVES` / `MAX_INVESTIGATIONS` to explicit positive integers to override. Only Verifier `confirmed` findings with a proven entry → input → sink → impact chain count. The report records searched/unexamined scope, duplicate and rejected candidates, remaining gaps and the stop reason. A numerical target is **not a guarantee** that a vulnerability exists; empty or partial results must never be reported as proof of security. `smoke` and `discovery` continue to work as before and do not verify findings.
 
+## FullScan and IncrementalScan: optional reviewed-findings history
+
+For `MODE=full`, use `SCAN_MODE=FullScan` to start the audit with a **clean history**, or `SCAN_MODE=IncrementalScan` to skip already reviewed findings **before investigation** and append newly completed reviews. These are parent Codex instructions, not new agents, executable methods or JSON contracts. Without `SCAN_MODE`, the existing full workflow remains stateless; `smoke` and `discovery` do not use history.
+
+Run from the SecurityAuditor checkout to seek up to five findings, and then up to five **new** findings:
+
+```bash
+codex exec -c 'agents.enabled=true' --sandbox workspace-write \
+  'Use the $security-audit skill. MODE=full; SCAN_MODE=FullScan; TARGET=/repos/MyApp; SCOPE=src; GOAL=count; COUNT=5; MAX_WAVES=4; MAX_INVESTIGATIONS=12; FINDINGS_FILE=.security-audit/myapp-findings.txt; OUTPUT=.security-audit/myapp-full.md'
+
+codex exec -c 'agents.enabled=true' --sandbox workspace-write \
+  'Use the $security-audit skill. MODE=full; SCAN_MODE=IncrementalScan; TARGET=/repos/MyApp; SCOPE=src; GOAL=count; COUNT=5; MAX_WAVES=4; MAX_INVESTIGATIONS=12; FINDINGS_FILE=.security-audit/myapp-findings.txt; OUTPUT=.security-audit/myapp-incremental.md'
+```
+
+By default history is `.security-audit/findings.txt` **in SecurityAuditor**, not the target. For multiple target repositories, choose a **different `FINDINGS_FILE` per project**. Both history and `OUTPUT` must be different files inside this checkout's ignored `.security-audit/`, with no path traversal or symlink escapes. FullScan truncates history once at start; IncrementalScan creates missing history or preserves existing records.
+
+The history is a simple UTF-8 text file, one reviewed finding per line:
+
+```text
+src/Auth.cs:42 SEC-006
+src/FileService.cs:40 SEC-031
+src/FileService.cs:40 SEC-033
+```
+
+A key is `file:line SEC-ID`: TARGET-relative normalized path with `/`, **actual source line**, specific SEC check ID. **Prefer a method's declaration line** to its suspicious call line, so repeated same-SEC-ID calls within a method share one entry; distinct SEC IDs remain distinct. Overloaded methods use their different declaration lines. For constructors, properties, local functions and other named constructs, prefer declaration lines; otherwise use Finder's evidenced line. History deliberately stores no status, severity, description or proof; a line means **reviewed**, not vulnerable or safe.
+
+After an Investigator `not_issue` or independent Verifier `confirmed` / `false_positive`, Root Codex appends the key **immediately**, verifies the write and retains the result across interruptions. Finder candidates, Investigator `needs_context`, Verifier `needs_verification`, invalid JSON and unfinished reviews are not stored. `COUNT` starts at zero for each run and counts only new unique confirmed vulnerabilities. Existing audit reports continue to include evidence, scope limitations, budgets and `stop_reason`, plus `scan_mode`, `previous_findings`, `known_candidates_skipped`, `new_reviewed_findings`, `new_confirmed`, `new_false_positives`, `new_not_issues` and `history_total`.
+
+**Intentional v1 limitations:** source line shifts or moving code between files may rediscover old issues; different same-SEC-ID flaws inside one method may be merged; significant edits can require a fresh FullScan. No AST, fuzzy matching, Git diff fingerprints, or history of inspected files. Manual editing of `findings.txt` can re-open or suppress previously reviewed findings, but history does not prove code coverage or security.
+
 ## Files and safety
 
 - `AGENTS.md` — invariant rules and safety requirements.
@@ -69,7 +99,7 @@ Default limits: four bounded Finder waves (up to two scopes each) and twelve dis
 - `.codex/agents/security_*.toml` — the 10 Finders, compact threat mapper, investigator, inspector and verifier.
 - `schemas/threat-model.schema.json` — bounded, strict Map → parent contract.
 - `agents/` — specialist reference material.
-- `.security-audit/` (gitignored) — output reports, including `luna-smoke.md`.
+- `.security-audit/` (gitignored) — output reports and optional `findings.txt` histories.
 - `rules/security-code-audit-checklist.md` — original 74 checks.
 
 The target repository is read-only. Never run its code, compile it, access production systems or disclose credentials. No candidate or lack of candidates proves that a system is secure.

@@ -8,7 +8,9 @@ A compact [SEC → CWE reference](rules/sec-to-cwe.md) provides approximate weak
 
 ## Architecture
 
-**Root Codex → Finder → Investigator → Verifier**, with optional bounded Inspector for related symbols. These are all normal Codex agents. Root coordinates with Codex's built-in spawn/wait tools; each role gets a separate context. Finder outputs are *candidates*, not verified vulnerabilities.
+**Root Codex → optional security_map → Finder → Investigator → Verifier**, with optional bounded Inspector for related symbols. These are all normal Codex agents. Root coordinates with Codex's built-in spawn/wait tools; each role gets a separate context. Finder outputs are *candidates*, not verified vulnerabilities.
+
+For broad or unclear discovery/full audits, the mapper performs one bounded architecture reconnaissance and returns a compact [threat model](schemas/threat-model.schema.json): up to five evidenced trust-boundary hypotheses, affected assets/actors and prioritized Finder scope/category pairs. The parent validates the map, forwards only relevant boundary hints to each role, and retains explicit uncertainty. Mapping is skipped in smoke and usually unnecessary for narrow single-type or hypothesis checks. It never establishes a vulnerability or overrides the requested scope; Finder, Investigator and Verifier must recheck source evidence. No new runtime or project execution is introduced.
 
 Named roles are **not tools**. A call such as `security_map(...)` or `security_finder(...)` will fail. The root must call the native subagent creation tool with the exact `agent_type`, and avoid a full-history fork to preserve the selected role. If subagents are unavailable, stop with a diagnostic instead of silently changing the architecture.
 
@@ -64,7 +66,8 @@ Default limits: four bounded Finder waves (up to two scopes each) and twelve dis
 
 - `AGENTS.md` — invariant rules and safety requirements.
 - `skills/security-audit/SKILL.md` — workflow and smoke/discovery/full modes.
-- `.codex/agents/security_*.toml` — the 10 Finders, mapper, investigator, inspector and verifier.
+- `.codex/agents/security_*.toml` — the 10 Finders, compact threat mapper, investigator, inspector and verifier.
+- `schemas/threat-model.schema.json` — bounded, strict Map → parent contract.
 - `agents/` — specialist reference material.
 - `.security-audit/` (gitignored) — output reports, including `luna-smoke.md`.
 - `rules/security-code-audit-checklist.md` — original 74 checks.

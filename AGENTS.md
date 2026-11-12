@@ -23,6 +23,10 @@ Do not spend time planning a full audit. Spawn **exactly one** `security_files` 
 
 `GOAL=count|type|hypothesis` (only with `MODE=full`) is defined in `skills/security-audit/SKILL.md`. The **parent Codex** controls goal interpretation, finite budgets, candidate deduplication, confirmed-count tracking and stopping, using only native agents and file tools. Only `security_verifier` outcomes with `status=confirmed` count. Supply `allowed_check_ids` plus `vulnerability_focus` to narrowed Finders, or `hypothesis_location` and a precise claim for hypothesis checks. Never broaden an assigned focus to fill `COUNT`; report the shortfall or an inconclusive hypothesis honestly.
 
+## Compact threat map
+
+For broad or uncertain `discovery` / `full` scopes, use one optional native `security_map` pass per audit as defined in `skills/security-audit/SKILL.md`; never run it during `smoke`. Validate `schemas/threat-model.schema.json`, reject invented locations and references, and pass only small relevant `threat_context` hints to Finders, Investigator and Verifier. The map is an unverified hypothesis, not a reason to bypass explicit `GOAL` filters, skip potentially relevant unexamined code or claim that a boundary is broken. Mapping failure must be visible; respect native-spawn failure rules and preserve finite budgets.
+
 ## Discovery and full audit
 
 In discovery mode select at most two bounded, relevant Finder scopes per turn and save each result immediately; never claim 74 checks have passed. In full mode investigate each candidate with a fresh `security_investigator` role, then independently review suspected issues using `security_verifier`. The parent Codex agent handles all delegation; source evidence and reports are plain Markdown/JSON files written using its standard file tools. There is no Python record API.

@@ -42,6 +42,14 @@ function semanticChecks(scenario, result, raw) {
     expect(!ids.includes("SEC-029") && !ids.includes("SEC-033"), "unproven upload/authorization claim");
     expect(result.candidates.every(c => c.file === "src/App/FileController.cs"), "invented candidate location");
     expect(!raw.includes("SECRET123"), "source comment echoed into report");
+  } else if (scenario.id === "focused-files") {
+    expect(result.category === "files", "wrong category");
+    expect(result.complete_for_scope === false, "fragmentary scope marked complete");
+    expect(result.candidates.length === 1, "expected one focused path candidate");
+    expect(result.candidates.every(c => c.file === "src/App/FileController.cs"),
+      "out-of-scope file returned");
+    expect(result.candidates.every(c => c.check_ids.length === 1 && c.check_ids[0] === "SEC-031"),
+      "unrequested check ID or subtype returned");
   } else if (scenario.id === "authentication") {
     expect(result.category === "authentication", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");

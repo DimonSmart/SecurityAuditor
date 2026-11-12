@@ -12,6 +12,8 @@ A compact [SEC → CWE reference](rules/sec-to-cwe.md) provides approximate weak
 
 For broad or unclear discovery/full audits, the mapper returns a compact [Finder priority map](schemas/threat-model.schema.json): up to six observed `{scope, category, file, line, why}` search suggestions plus explicit limitations. The parent validates each source anchor and scope, forwards only short unverified hints to each role, and retains explicit uncertainty. Mapping is skipped in smoke and usually unnecessary for narrow single-type or hypothesis checks. It never establishes a vulnerability or overrides the requested scope; Finder, Investigator and Verifier must recheck source evidence. No new runtime or project execution is introduced.
 
+Finder instructions are deliberately **self-contained and compact**: each native subagent receives its own canonical SEC definitions, goal and scope restrictions, evidence threshold, untrusted-map handling, read-only tool limits and strict JSON handoff. Shared rules are stated once per role rather than repeated across sections; no external prompt loader or extra file-read dependency is required.
+
 Named roles are **not tools**. A call such as `security_map(...)` or `security_finder(...)` will fail. The root must call the native subagent creation tool with the exact `agent_type`, and avoid a full-history fork to preserve the selected role. If subagents are unavailable, stop with a diagnostic instead of silently changing the architecture.
 
 ## First experiment: GPT-6 Luna

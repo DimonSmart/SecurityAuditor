@@ -15,11 +15,11 @@ test("all native Finders remain standalone, bounded and strictly evidence-driven
     const prompt = await read(`.codex/agents/security_${role}.toml`);
     totalChars += prompt.length;
     assert.match(prompt,new RegExp(`^name = "security_${role}"`));
-    assert.match(prompt,/developer_instructions = """[\\s\\S]*?"""\\s*$/);
-    assert.match(prompt,/Read the original rules from rules\\/security-code-audit-checklist\\.md/);
-    assert.match(prompt,/specialist reference agents\\//);
+    assert.ok(prompt.includes('developer_instructions = """') && prompt.trimEnd().endsWith('"""'));
+    assert.ok(prompt.includes("Read the original rules from rules/security-code-audit-checklist.md"));
+    assert.ok(prompt.includes("specialist reference agents/"));
     const checks = prompt.split("CHECK-ID CONTRACT:")[1]?.split("FOCUSED GOAL FILTER:")[0] || "";
-    const ids = [...checks.matchAll(/SEC-(\\d{3})=/g)].map(x => Number(x[1]));
+    const ids = [...checks.matchAll(/SEC-([0-9]{3})=/g)].map(x => Number(x[1]));
     assert.deepEqual(ids,Array.from({length:last-first+1},(_,i)=>first+i),
       role + " must retain all canonical category SEC IDs");
 
@@ -39,7 +39,7 @@ test("all native Finders remain standalone, bounded and strictly evidence-driven
       "no fences or prose","read-only","never request require_escalated",
       "25 paths, 40 matches or 100 source lines"
     ]) assert.ok(prompt.includes(keyword),role + " missing guardrail: "+keyword);
-    assert.doesNotMatch(prompt,/all six fields|SEC check_ids|category \\(exactly/);
+    assert.ok(!prompt.includes("all six fields") && !prompt.includes("SEC check_ids") && !prompt.includes("category (exactly"));
     assert.ok(prompt.length < (role==="authentication"?5600:4500),
       role+" prompt unusually large: "+prompt.length);
   }

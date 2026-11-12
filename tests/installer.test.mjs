@@ -16,6 +16,8 @@ async function fixture(){
  await writeFile(cli,FAKE_CLI);
  await chmod(cli,0o755);
  const env={...process.env,PATH:bin+":"+process.env.PATH,SECURITY_TEST_CODEX_STATE:state};
+ const fakeProbe=spawnSync(cli,["plugin","list","--json"],{encoding:"utf8",env});
+ assert.equal(fakeProbe.status,0,"Fake Codex CLI failed: "+fakeProbe.stderr+" "+fakeProbe.stdout);
  const run=(mode,extra=[],script=src)=>spawnSync(pwsh,["-NoProfile","-File",script,"-Mode",mode,"-InstallRoot",root,...extra],
    {encoding:"utf8",env,timeout:30000});
  return {dir,root,state,run,async close(){await rm(dir,{recursive:true,force:true});}};

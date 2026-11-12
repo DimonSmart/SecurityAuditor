@@ -90,7 +90,7 @@ function Get-PackageFingerprint([string]$path) {
 }
 function Invoke-Codex([string[]]$CommandArgs) {
     $out = & $script:codex @Args 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "codex $($CommandArgs -join ' ') failed: $($out | Out-String)" }
+    if ($LASTEXITCODE -ne 0) { throw "codex $($CommandArgs -join ' ') failed (exit=$LASTEXITCODE, exe=$script:codex): $($out | Out-String)" }
     return (($out | Out-String).Trim())
 }
 function Get-Installed {

@@ -18,6 +18,11 @@ The canonical security checklist is `rules/security-code-audit-checklist.md` (SE
 
 Do not spend time planning a full audit. Spawn **exactly one** `security_files` Finder for the explicitly provided bounded target scope, without full-history context. Wait for its actual response. Check whether it returned real file:line evidence and a list of inspected/unfinished scope. Write one Markdown report to the user-specified path under `.security-audit/`. Indicate whether the agent launch succeeded, not just whether candidate vulnerabilities exist. No other agents and no confirmation claims.
 
+
+## Goal-driven full audit
+
+`GOAL=count|type|hypothesis` (only with `MODE=full`) is defined in `skills/security-audit/SKILL.md`. The **parent Codex** controls goal interpretation, finite budgets, candidate deduplication, confirmed-count tracking and stopping, using only native agents and file tools. Only `security_verifier` outcomes with `status=confirmed` count. Supply `allowed_check_ids` plus `vulnerability_focus` to narrowed Finders, or `hypothesis_location` and a precise claim for hypothesis checks. Never broaden an assigned focus to fill `COUNT`; report the shortfall or an inconclusive hypothesis honestly.
+
 ## Discovery and full audit
 
 In discovery mode select at most two bounded, relevant Finder scopes per turn and save each result immediately; never claim 74 checks have passed. In full mode investigate each candidate with a fresh `security_investigator` role, then independently review suspected issues using `security_verifier`. The parent Codex agent handles all delegation; source evidence and reports are plain Markdown/JSON files written using its standard file tools. There is no Python record API.

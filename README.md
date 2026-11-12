@@ -40,6 +40,26 @@ The cloud run can send reviewed code excerpts to the provider. Use only a reposi
 
 A separate bounded discovery experiment can invoke `$security-audit` in discovery mode with a limited scope. Only after successful discovery should you try the full Finder → Investigator → Verifier workflow. Stop rather than creating tens of thousands of requests.
 
+
+## Goal-driven full audits
+
+Optional goals work with the existing native Finder → Investigator → Verifier roles; **no new scanner/runtime**:
+
+- `GOAL=count COUNT=3` — find up to three **unique confirmed** vulnerabilities, or stop at the budget.
+- `GOAL=type TYPE="SQL Injection" COUNT=1` — search the specified type (SQL injection maps to SEC-015, with a SQL-only subtype filter). `TYPE=SEC-031` works too. `COUNT` defaults to 1.
+- `GOAL=hypothesis HYPOTHESIS="FileService.DeleteFile permits Path Traversal"` — confirm, refute or report uncertainty about exactly one suspicion.
+
+Example (execute from the SecurityAuditor checkout):
+
+~~~bash
+codex exec \
+  -c 'agents.enabled=true' \
+  --sandbox workspace-write \
+  'Use the $security-audit skill. MODE=full; TARGET=/path/to/MyApp; SCOPE=src; GOAL=count; COUNT=3; MAX_WAVES=4; MAX_INVESTIGATIONS=12; OUTPUT=.security-audit/find-three.md. Native Codex subagents only; read-only target.'
+~~~
+
+Default limits: four bounded Finder waves (up to two scopes each) and twelve distinct candidate investigations; set `MAX_WAVES` / `MAX_INVESTIGATIONS` to explicit positive integers to override. Only Verifier `confirmed` findings with a proven entry → input → sink → impact chain count. The report records searched/unexamined scope, duplicate and rejected candidates, remaining gaps and the stop reason. A numerical target is **not a guarantee** that a vulnerability exists; empty or partial results must never be reported as proof of security. `smoke` and `discovery` continue to work as before and do not verify findings.
+
 ## Files and safety
 
 - `AGENTS.md` — invariant rules and safety requirements.

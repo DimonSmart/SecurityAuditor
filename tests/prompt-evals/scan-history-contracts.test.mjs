@@ -63,7 +63,7 @@ test("T10: omitted SCAN_MODE, smoke and discovery stay stateless", async () => {
   assert.match(skill, /`smoke` and `discovery` are unchanged/);
   assert.match(skill, /Reject unknown `SCAN_MODE`, its use without `MODE=full`/);
   assert.match(agents, /Root Codex alone/);
-  assert.match(agents, /read-only target/);
+  assert.match(agents, /TARGET is read-only/);
 });
 
 test("history path guardrails, report fields and documented limitations", async () => {
@@ -77,7 +77,7 @@ test("history path guardrails, report fields and documented limitations", async 
     "does not track code coverage"
   ]) assert.ok(skill.includes(s), "Missing guardrail/report: " + s);
   for (const s of ["SCAN_MODE=FullScan", "SCAN_MODE=IncrementalScan",
-    "src/FileService.cs:40 SEC-031", "Intentional v1 limitations",
+    "src/FileService.cs:40 SEC-031", "History rows",
     "per-project"
   ]) assert.ok(readme.includes(s), "Missing documentation: " + s);
 });

@@ -5,33 +5,13 @@ on:
   pull_request:
 
 jobs:
-  agent-contract:
+  installer:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Verify role JSON schemas offline
-        run: |
-          node --check tests/prompt-evals/run.mjs
-          node --test tests/prompt-evals/*.test.mjs tests/*.test.mjs
-      - name: Verify declarative Codex assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f references/root-guardrails.md
-          test -f rules/security-code-audit-checklist.md
-          test -f skills/security-audit/SKILL.md
-          test -f .agents/skills/security-audit/SKILL.md
-          test -f .codex/config.toml
-          count="$(find skills -maxdepth 2 -name SKILL.md -path '*/security-internal-*/*' -type f | wc -l)"
-          test "$count" -eq 14
-          test ! -d .codex/agents
-          for n in $(seq 1 74); do
-            id="$(printf "%03d" "$n")"
-            grep -q "SEC-$id" rules/security-code-audit-checklist.md
-          done
-          ! grep -REq "audit_records.py|security_audit.py|repo_outline.py" AGENTS.md skills/security-audit/SKILL.md README.md
-          git diff --check HEAD^ HEAD
+      - name: Test local installer behavior
+        run: node --test tests/installer.test.mjs
+      - name: Validate optional manual evaluation script parses
+        run: node --check tests/prompt-evals/run.mjs

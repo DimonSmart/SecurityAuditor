@@ -77,7 +77,7 @@ Reviewed keys are exact `file:line SEC-ID` matches, not coverage indicators. Dif
 
 A plugin listed by the CLI only establishes *discovery*, not functioning delegation. The host must offer a native generic spawn/wait interface with fresh child context; otherwise `$security-audit` reports `BLOCKED` and must not mimic the workflow in one thread. Codex Desktop may differ from CLI. Inspect the **actual trace** for native spawn, returned agent ID, wait, absolute ROLE_SKILL reading, subsequent Finder/Investigator/Verifier, and no target writes. Do not regard a narrative claiming that agents ran as a smoke pass.
 
-Run contract tests in the checkout with `node --test tests/prompt-evals/*.test.mjs tests/*.test.mjs`. For optional Ollama **prompt-only evaluation** (not an audit), use `node tests/prompt-evals/run.mjs --models gpt-oss:latest`; it reads role protocols from the internal Skills and stores test-only output under the checkout's ignored `.security-audit/prompt-evals.json`.
+Automated CI runs only the four behavioral tests of the local PowerShell installer (`node --test tests/installer.test.mjs`) against an isolated fake Codex CLI. It does not assert phrases in Skills or claim to validate agent semantics. For optional **manual Ollama evaluation** (not a full audit), use `node tests/prompt-evals/run.mjs --models gpt-oss:latest --judge-model gpt-oss:latest`; only the optional LLM judge evaluates meaning. Without `--judge-model`, the runner checks **JSON/schema validity only**, so `FORMAT PASS` is not a semantic success. Results are stored under `.security-audit/prompt-evals.json`. Neither evaluation runs in CI.
 
 ### Smoke prompt (from an unrelated project)
 

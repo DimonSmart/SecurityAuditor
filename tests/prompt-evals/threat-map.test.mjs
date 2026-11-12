@@ -6,41 +6,35 @@ import {scenarios} from "./scenarios.mjs";
 
 const read = path => readFile(path, "utf8");
 const schema = JSON.parse(await read("schemas/threat-model.schema.json"));
-const boundary = {
-  id:"B1", entry:"ProxyController.Fetch HTTP route", input_source:"HTTP body URL",
-  protected_asset:"server outbound network access", expected_control:"destination restrictions (unverified)",
-  sensitive_operation:"HttpClient.GetAsync(url)", attack_hypothesis:"possible SSRF if attacker controls URL and no guard applies",
-  evidence:[{file:"src/App/Controllers/ProxyController.cs",line:12},{file:"src/App/Proxy.cs",line:20}],
-  unknowns:["Authentication and URL restrictions not inspected"]
+const priority = {
+  scope:"src/App", category:"network", file:"src/App/Proxy.cs", line:20,
+  why:"User-controlled URL may reach outbound HTTP; authentication and URL restrictions are unknown"
 };
 const sample = {
-  scope:"src/App", assets:["server outbound network access"],
-  attacker_capabilities:["Can submit a URL if route is reachable; authentication unknown"],
-  boundaries:[boundary],
-  priorities:[{scope:"src/App",category:"network",boundary_ids:["B1"],reason:"URL reaches outbound HTTP"}],
-  limitations:["Other callers and policies not inspected"]
+  priorities:[priority],
+  limitations:["Other callers, policies and network restrictions not inspected"]
 };
 
-test("threat map accepts grounded compact boundary hypotheses", () => {
+test("priority map accepts evidence-anchored suggestions and empty discovery", () => {
   assert.deepEqual(validate(schema,sample), []);
-  assert.deepEqual(validate(schema,{...sample,boundaries:[] ,priorities:[]}), []);
-  assert.ok(validate(schema,{...sample,assets:Array(5).fill("too many")}).length);
-  assert.ok(validate(schema,{...sample,priorities:[{...sample.priorities[0],category:"unknown"}]}).length);
-  assert.ok(validate(schema,{...sample,boundaries:[{...boundary,evidence:[]}]}).length);
-  assert.ok(validate(schema,{...sample,boundaries:[{...boundary,evidence:[{file:boundary.evidence[0].file,line:0}]}]}).length);
-  assert.ok(validate(schema,{...sample,boundaries:[{...boundary,confirmed:true}]}).length);
+  assert.deepEqual(validate(schema,{priorities:[],limitations:["No supported priority found"]}), []);
+  assert.ok(validate(schema,{...sample,priorities:Array(7).fill(priority)}).length);
+  assert.ok(validate(schema,{...sample,priorities:[{...priority,category:"unknown"}]}).length);
+  assert.ok(validate(schema,{...sample,priorities:[{...priority,line:0}]}).length);
+  assert.ok(validate(schema,{...sample,priorities:[{...priority,file:""}]}).length);
+  assert.ok(validate(schema,{...sample,priorities:[{...priority,why:""}]}).length);
+  assert.ok(validate(schema,{...sample,priorities:[{...priority,boundary_ids:["B1"]}]}).length);
+  assert.ok(validate(schema,{...sample,assets:["redundant"]}).length);
+  assert.deepEqual(Object.keys(schema.properties).sort(),["limitations","priorities"]);
 });
 
-test("parent must reject duplicate boundary IDs and dangling priority references", async () => {
-  const duplicate = {...sample,boundaries:[boundary,{...boundary}]};
-  assert.equal(new Set(duplicate.boundaries.map(x=>x.id)).size,1);
-  const dangling = {...sample,priorities:[{...sample.priorities[0],boundary_ids:["B4"]}]};
-  assert.ok(dangling.priorities[0].boundary_ids.some(id=>!sample.boundaries.some(b=>b.id===id)));
+test("parent checks source paths and trust of priority hints", async () => {
   const skill = await read("skills/security-audit/SKILL.md");
-  assert.match(skill,/unique boundary IDs/);
-  assert.match(skill,/priority .boundary_ids./);
-  assert.match(skill,/authorized relative paths/);
-  assert.match(skill,/native agent spawn itself fails/);
+  assert.match(skill,/authorized TARGET-relative/);
+  assert.match(skill,/actually observed source inside the chosen scope/);
+  assert.match(skill,/category-to-Finder mapping/);
+  assert.match(skill,/native spawning fails/);
+  assert.match(skill,/valid map with no grounded priorities/i);
 });
 
 test("mapper, Finders and validators have explicit untrusted map boundaries", async () => {
@@ -48,7 +42,7 @@ test("mapper, Finders and validators have explicit untrusted map boundaries", as
   const skill = await read("skills/security-audit/SKILL.md");
   const root = await read("AGENTS.md");
   assert.match(map,/Output exactly ONE raw JSON object/i);
-  assert.match(map,/500-1000 tokens/);
+  assert.match(map,/150-400 tokens/);
   assert.match(map,/do not assert that a control is absent/i);
   assert.match(map,/not a vulnerability Finder/i);
   assert.match(skill,/not in .smoke./);

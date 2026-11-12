@@ -29,9 +29,9 @@ Do not spend time planning a full audit. Spawn **exactly one** `security_files` 
 
 FullScan resets history **once before spawning**. IncrementalScan loads it and skips reviewed `file:line SEC-ID` keys **before Investigator and Verifier**. Prefer real method declaration lines; separate SEC IDs, deduplicate in-run work and retain root-cause-based deduplication for confirmed results. Do not pass the history to small agents or change existing JSON schemas. Append **immediately** only after Investigator `not_issue` or Verifier `confirmed` / `false_positive`; never append Finder-only, `needs_context`, `needs_verification`, malformed or unfinished results. `GOAL=count` counts only new unique Verifier confirmations. History is not security status and does not record scan coverage.
 
-## Compact threat map
+## Compact Finder priority map
 
-For broad or uncertain `discovery` / `full` scopes, use one optional native `security_map` pass per audit as defined in `skills/security-audit/SKILL.md`; never run it during `smoke`. Validate `schemas/threat-model.schema.json`, reject invented locations and references, and pass only small relevant `threat_context` hints to Finders, Investigator and Verifier. The map is an unverified hypothesis, not a reason to bypass explicit `GOAL` filters, skip potentially relevant unexamined code or claim that a boundary is broken. Mapping failure must be visible; respect native-spawn failure rules and preserve finite budgets.
+For broad or uncertain `discovery` / `full` scopes, use one optional native `security_map` pass per audit as defined in `skills/security-audit/SKILL.md`; never run it during `smoke`. Validate `schemas/threat-model.schema.json`, reject invented/out-of-scope source anchors and unsupported claims, and pass only small relevant `threat_context` hints to Finders, Investigator and Verifier. The map is an unverified hypothesis, not a reason to bypass explicit `GOAL` filters, skip potentially relevant unexamined code or claim that a boundary is broken. Mapping failure must be visible; respect native-spawn failure rules and preserve finite budgets.
 
 ## Discovery and full audit
 

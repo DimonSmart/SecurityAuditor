@@ -10,7 +10,7 @@ A compact [SEC → CWE reference](rules/sec-to-cwe.md) provides approximate weak
 
 **Root Codex → optional security_map → Finder → Investigator → Verifier**, with optional bounded Inspector for related symbols. These are all normal Codex agents. Root coordinates with Codex's built-in spawn/wait tools; each role gets a separate context. Finder outputs are *candidates*, not verified vulnerabilities.
 
-For broad or unclear discovery/full audits, the mapper performs one bounded architecture reconnaissance and returns a compact [threat model](schemas/threat-model.schema.json): up to five evidenced trust-boundary hypotheses, affected assets/actors and prioritized Finder scope/category pairs. The parent validates the map, forwards only relevant boundary hints to each role, and retains explicit uncertainty. Mapping is skipped in smoke and usually unnecessary for narrow single-type or hypothesis checks. It never establishes a vulnerability or overrides the requested scope; Finder, Investigator and Verifier must recheck source evidence. No new runtime or project execution is introduced.
+For broad or unclear discovery/full audits, the mapper returns a compact [Finder priority map](schemas/threat-model.schema.json): up to six observed `{scope, category, file, line, why}` search suggestions plus explicit limitations. The parent validates each source anchor and scope, forwards only short unverified hints to each role, and retains explicit uncertainty. Mapping is skipped in smoke and usually unnecessary for narrow single-type or hypothesis checks. It never establishes a vulnerability or overrides the requested scope; Finder, Investigator and Verifier must recheck source evidence. No new runtime or project execution is introduced.
 
 Named roles are **not tools**. A call such as `security_map(...)` or `security_finder(...)` will fail. The root must call the native subagent creation tool with the exact `agent_type`, and avoid a full-history fork to preserve the selected role. If subagents are unavailable, stop with a diagnostic instead of silently changing the architecture.
 
@@ -109,7 +109,7 @@ Older audit runs produced by the Python-based implementation remain in the ignor
 ## Prompt regressions (test-only)
 
 The code in tests/prompt-evals/ is a **standalone test harness**, not a security scanner,
-agent orchestrator or part of the Codex audit workflow. It uses six synthetic C# role-comprehension scenarios (including threat mapping), never checks out or runs the target project and never spawns agents.
+agent orchestrator or part of the Codex audit workflow. It uses nine synthetic C# role-comprehension scenarios (including threat mapping), never checks out or runs the target project and never spawns agents.
 Structural tests run offline with Node.js 22+ (no packages):
 
     node --test tests/prompt-evals/contracts.test.mjs

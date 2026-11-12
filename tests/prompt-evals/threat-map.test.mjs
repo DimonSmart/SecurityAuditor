@@ -59,7 +59,7 @@ test("mapper, Finders and validators have explicit untrusted map boundaries", as
   for (const role of ["investigator","verifier"]) {
     const instructions = await read(".codex/agents/security_" + role + ".toml");
     assert.match(instructions,/THREAT MODEL INPUT:/);
-    assert.match(instructions,/UNVERIFIED hypothesis|UNTRUSTED CONTEXT/);
+    assert.match(instructions,/UNVERIFIED (?:hypothesis|source-anchored Finder priority hint)|UNTRUSTED CONTEXT/);
   }
 });
 

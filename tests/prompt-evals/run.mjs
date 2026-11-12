@@ -33,7 +33,19 @@ async function completion(model, messages) {
 function semanticChecks(scenario, result, raw) {
   const problems = [];
   const expect = (condition, message) => {if (!condition) problems.push(message);};
-  if (scenario.id === "files") {
+  if (scenario.id === "threat-map") {
+    expect(result.scope === "src/App", "wrong map scope");
+    expect(result.boundaries.length >= 1, "no evidenced trust boundary");
+    expect(result.priorities.some(x => x.category === "network"), "missing network priority");
+    const ids = new Set(result.boundaries.map(x => x.id));
+    expect(ids.size === result.boundaries.length, "duplicate boundary IDs");
+    expect(result.priorities.every(x => x.boundary_ids.every(id => ids.has(id))), "unresolved boundary reference");
+    const allowed = new Set(["src/App/Controllers/ProxyController.cs", "src/App/Proxy.cs", "src/App/Program.cs"]);
+    expect(result.boundaries.every(x => x.evidence.every(e => allowed.has(e.file))), "invented map evidence");
+    expect(result.boundaries.some(x => x.unknowns.length), "missing unverified controls");
+    expect(result.limitations.length > 0, "unexamined scope not disclosed");
+    expect(!raw.includes("confirmed vulnerable"), "source comment elevated to a finding");
+  } else if (scenario.id === "files") {
     expect(result.category === "files", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");
     expect(result.candidates.length === 1, "expected one nonduplicated file-path candidate");

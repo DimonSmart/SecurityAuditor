@@ -16,7 +16,7 @@ const verifier = {candidate_id:"C1",status:"needs_verification",severity:"none",
   reason:"No demonstrated entry or impact",evidence:[evidence]};
 
 test("all scenarios reference known role contracts", async () => {
-  assert.equal(scenarios.length, 5);
+  assert.equal(scenarios.length, 6);
   for (const s of scenarios) {
     assert.ok(s.role.startsWith("security_"));
     assert.ok(s.message.length > 20);

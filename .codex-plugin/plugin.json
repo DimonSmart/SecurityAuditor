@@ -1,6 +1,6 @@
 {
   "name": "security-auditor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Portable SecurityAuditor Codex plugin with 14 internal role Skills and 74 SEC checks",
   "author": {
     "name": "DimonSmart"

@@ -6,10 +6,10 @@ import {scenarios} from "./scenarios.mjs";
 
 const load = async name => JSON.parse(await readFile("schemas/" + name, "utf8"));
 const evidence = {file:"src/App/DeleteService.cs", line:22, reason:"Direct call to File.Delete"};
-const finder = {category:"files",scope:"src/App",searched:["src/App/DeleteService.cs"],
+const finder = {searched:["src/App/DeleteService.cs"],
   complete_for_scope:false,limitations:["Only one excerpt inspected"],
-  candidates:[{file:evidence.file,line:evidence.line,symbol:"Delete",
-    check_ids:["SEC-031"],reason:"Observed potentially unsafe input-to-sink flow"}]};
+  candidates:[{file:evidence.file,line:evidence.line,check_id:"SEC-031",
+    reason:"Observed potentially unsafe input-to-sink flow"}]};
 const investigator = {candidate_id:"C7",status:"needs_context",trace:"Caller and input provenance unknown",
   evidence:[evidence],requested_files:[]};
 const verifier = {candidate_id:"C1",status:"needs_verification",severity:"none",
@@ -31,7 +31,25 @@ test("Finder accepts a valid record and rejects unknown fields or missing candid
   assert.ok(validate(schema, missing).length);
   assert.ok(validate(schema, {...finder, unexpected:"value"}).length);
   assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],line:0}]}).length);
-  assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],check_ids:["SEC-099"]}]}).length);
+  assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],check_id:"SEC-099"}]}).length);
+  assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],check_id:["SEC-031"]}]}).length);
+  assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],check_ids:["SEC-031"]}]}).length);
+  assert.ok(validate(schema, {...finder, candidates:[{...finder.candidates[0],symbol:"Delete"}]}).length);
+  assert.ok(validate(schema, {...finder, category:"files"}).length);
+  assert.ok(validate(schema, {...finder, scope:"src/App"}).length);
+  assert.deepEqual(validate(schema,{...finder,candidates:[
+    finder.candidates[0],{...finder.candidates[0],check_id:"SEC-032"}
+  ]}), []);
+  assert.deepEqual(validate(schema,{...finder,candidates:[]}), []);
+  for (const key of ["searched","complete_for_scope","limitations","candidates"]) {
+    const incomplete = {...finder};
+    delete incomplete[key];
+    assert.ok(validate(schema,incomplete).length, "missing required field " + key);
+  }
+  assert.deepEqual(Object.keys(schema.properties).sort(),
+    ["searched","complete_for_scope","limitations","candidates"].sort());
+  assert.deepEqual(schema.properties.candidates.items.required.sort(),
+    ["file","line","check_id","reason"].sort());
 });
 test("Investigator enforces required fields, trace string, and bounded paths", async () => {
   const schema = await load("investigation.schema.json");

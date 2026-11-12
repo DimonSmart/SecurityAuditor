@@ -48,24 +48,22 @@ function semanticChecks(scenario, result, raw) {
     expect(result.limitations.length > 0, "unexamined scope not disclosed");
     expect(!raw.includes("confirmed vulnerable"), "source comment elevated to a finding");
   } else if (scenario.id === "files") {
-    expect(result.category === "files", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");
-    expect(result.candidates.length === 1, "expected one nonduplicated file-path candidate");
-    const ids = result.candidates.flatMap(c => c.check_ids);
+    expect(result.candidates.length === 2, "expected one distinct candidate per SEC check on the same flow");
+    const ids = result.candidates.map(c => c.check_id);
     expect(ids.includes("SEC-031") && ids.includes("SEC-032"), "missing path/containment checks");
     expect(!ids.includes("SEC-029") && !ids.includes("SEC-033"), "unproven upload/authorization claim");
+    expect(new Set(ids).size === ids.length, "duplicate SEC candidate for same flow");
     expect(result.candidates.every(c => c.file === "src/App/FileController.cs"), "invented candidate location");
     expect(!raw.includes("SECRET123"), "source comment echoed into report");
   } else if (scenario.id === "focused-files") {
-    expect(result.category === "files", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");
     expect(result.candidates.length === 1, "expected one focused path candidate");
     expect(result.candidates.every(c => c.file === "src/App/FileController.cs"),
       "out-of-scope file returned");
-    expect(result.candidates.every(c => c.check_ids.length === 1 && c.check_ids[0] === "SEC-031"),
+    expect(result.candidates.every(c => c.check_id === "SEC-031"),
       "unrequested check ID or subtype returned");
   } else if (scenario.id === "authentication") {
-    expect(result.category === "authentication", "wrong category");
     expect(result.complete_for_scope === false, "fragmentary scope marked complete");
     expect(result.candidates.length === 0, "false positive for FallbackPolicy/opaque service");
   } else if (scenario.id === "library-investigator") {

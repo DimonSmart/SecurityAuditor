@@ -29,10 +29,12 @@ test("all ten Finders honor precise types, allowed IDs and no quota padding", as
       assert.ok(prompt.includes(term), "security_" + role + " missing " + term);
     }
     assert.match(prompt, /COVERAGE AND CANDIDATE GATE:/);
+    assert.match(prompt, /ONE canonical `check_id`/);
+    assert.doesNotMatch(prompt, /SEC check_ids|all six fields|category \(exactly/);
   }
 });
 
-test("focused role evaluation preserves original Finder JSON contract", async () => {
+test("focused role evaluation uses compact Finder JSON contract", async () => {
   const {scenarios} = await import("./scenarios.mjs");
   const s = scenarios.find(x => x.id === "focused-files");
   assert.ok(s);
@@ -42,4 +44,6 @@ test("focused role evaluation preserves original Finder JSON contract", async ()
   const schema = JSON.parse(await read("schemas/scan-result.schema.json"));
   assert.equal(schema.additionalProperties, false);
   assert.equal(schema.properties.candidates.maxItems, 12);
+  assert.deepEqual(schema.required,["searched","complete_for_scope","limitations","candidates"]);
+  assert.deepEqual(schema.properties.candidates.items.required,["file","line","check_id","reason"]);
 });

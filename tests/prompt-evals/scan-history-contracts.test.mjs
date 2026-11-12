@@ -15,7 +15,9 @@ test("T1 and T7: FullScan validates first and resets history exactly once", asyn
 test("T2, T3, T4 and T5: skip old keys but preserve independent SEC IDs and overloads", async () => {
   const skill = await read("skills/security-audit/SKILL.md");
   for (const phrase of [
-    "Split multiple `check_ids` into separate logical candidate/SEC-ID work items",
+    "one `check_id` per candidate",
+    "distinct SEC IDs at the same location are separate candidate/SEC-ID work items",
+    "Assign unique candidate IDs in Root Codex",
     "history hit for one SEC ID must not exclude another SEC ID",
     "actual declaration line of the enclosing method",
     "Multiple same-SEC-ID calls in one method share the key",
@@ -80,11 +82,14 @@ test("history path guardrails, report fields and documented limitations", async 
   ]) assert.ok(readme.includes(s), "Missing documentation: " + s);
 });
 
-test("all original strict Finder, Investigator and Verifier schemas remain unchanged", async () => {
+test("compact Finder and unchanged Investigator/Verifier schemas remain strict", async () => {
   const inv = JSON.parse(await read("schemas/investigation.schema.json"));
   const ver = JSON.parse(await read("schemas/verification.schema.json"));
   const finder = JSON.parse(await read("schemas/scan-result.schema.json"));
   assert.deepEqual(inv.properties.status.enum, ["suspected", "not_issue", "needs_context"]);
   assert.deepEqual(ver.properties.status.enum, ["confirmed", "false_positive", "needs_verification"]);
   for (const schema of [inv, ver, finder]) assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(finder.required, ["searched","complete_for_scope","limitations","candidates"]);
+  assert.deepEqual(finder.properties.candidates.items.required, ["file","line","check_id","reason"]);
+  assert.equal(finder.properties.candidates.maxItems,12);
 });

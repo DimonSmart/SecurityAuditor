@@ -151,7 +151,7 @@ if ($Mode -eq 'Uninstall') {
     foreach ($dir in @((Join-Path $InstallRoot 'plugins'),(Join-Path $InstallRoot '.agents/plugins'),
         (Join-Path $InstallRoot '.agents'),$InstallRoot)) {
         if ((Test-Path -LiteralPath $dir -PathType Container) -and
-            @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) { Remove-Item -LiteralPath $dir }
+            @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) { Remove-Item -LiteralPath $dir -Force }
     }
     Write-Output 'SecurityAuditor uninstalled. Other plugins and legacy agents unchanged.'
     return

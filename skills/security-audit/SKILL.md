@@ -58,13 +58,58 @@ These are task parameters passed to the *parent Codex*, not CLI flags exposed by
 
 Validate the request **before** agent spawning: reject missing/non-positive `COUNT` for `count`, missing/unmappable `TYPE` for `type`, and missing/non-concrete `HYPOTHESIS` for `hypothesis`. Explain ambiguous mappings rather than quietly broadening the audit. `COUNT` is a confirmed-finding stopping target, never the number of Finder candidates or rule matches.
 
+### Optional history with `SCAN_MODE=FullScan|IncrementalScan`
+
+This optional parameter applies **only** to `MODE=full` (with or without a `GOAL`). It is a Root Codex workflow switch, not a new audit depth, runtime method or agent. If `SCAN_MODE` is **omitted**, keep the original **stateless** workflow: no findings history is read, created, reset, consulted or updated. `smoke` and `discovery` are unchanged. Reject unknown `SCAN_MODE`, its use without `MODE=full`, or `FINDINGS_FILE` without an active scan mode before writing or spawning agents.
+
+**Location and initialization.** Default `FINDINGS_FILE=.security-audit/findings.txt`. The file must resolve strictly **inside the ignored `.security-audit/` of this SecurityAuditor checkout**, never inside the read-only `TARGET`. For multiple target repositories choose a different explicit `FINDINGS_FILE` for each. Before any side effects validate mode, goal, budgets, `OUTPUT`, and history location; reject path traversal (`..`), paths outside the directory, symlink escapes, directory-as-file, or `FINDINGS_FILE` aliasing `OUTPUT`. Use only native Codex file operations; never add a script, scanner or state manager.
+
+- **FullScan:** after all validation, create or **truncate history exactly once at the beginning**, before mapping or Finder. Never consult prior findings for exclusion. A later FullScan again clears the old file.
+- **IncrementalScan:** load history before mapping or Finder, creating an empty file if it does not exist. Preserve all old rows. Ignore duplicate lines when matching/counting without rewriting history. If a nonempty row is malformed, stop instead of guessing.
+- If validation, reading, creation, truncation, append or readback fails, stop explicitly with `stop_reason=blocked` and a diagnostic. Do not silently continue without dependable history.
+
+**Format:** one already-reviewed finding per line of UTF-8 text; no status, severity, description, dates or other metadata:
+
+```text
+src/Auth.cs:42 SEC-006
+src/FileService.cs:40 SEC-031
+src/FileService.cs:40 SEC-033
+```
+
+Canonical key: `<relative-file-path>:<line-number> <SEC-ID>`. Normalize TARGET-relative file paths to forward `/` separators, remove a leading `./` and forbid absolute or escaping paths; preserve case. Use a **real positive source line number** and exact `SEC-XXX`. Compare all three components **exactly**: no fuzzy matching, nearby-line heuristics, AST, Git diff or fingerprints. A history row means **reviewed**, not confirmed vulnerable or secure.
+
+**Canonicalization and filtering, controlled only by Root Codex:**
+
+1. Validate Finder's unchanged strict JSON. Split multiple `check_ids` into separate logical candidate/SEC-ID work items with unique candidate IDs (no JSON field or schema additions). A history hit for one SEC ID must not exclude another SEC ID at the same location.
+2. With a bounded source excerpt, prefer the **actual declaration line of the enclosing method** over Finder's dangerous-call line. Multiple same-SEC-ID calls in one method share the key. Different overloaded methods with different declaration lines stay distinct. For constructors, properties, local functions and other named constructs, prefer the declaration line; if it cannot be determined, use Finder's **actual evidenced** line. Never estimate a declaration line. Intentionally, independent same-SEC-ID issues within one method can share a key.
+3. Build `file:line SEC-ID` **before** investigation. In IncrementalScan, **skip exact history keys before Investigator and Verifier**; no investigation budget or `COUNT` is consumed. FullScan skips nothing based on old history.
+4. Also keep an **in-memory per-run set of keys**, including pending keys, to avoid repeat investigations from multiple Finders, calls in a method or later waves. A pending key is *not* persisted. Do not re-investigate an already-handled key simply to reach the requested count.
+5. Do not give history to Finder, Investigator or Verifier, or make small models create/read/update it. Pass them only the new candidate's bounded evidence, single relevant SEC ID and, if applicable, threat hints. Preserve the existing confirmed-finding deduplication by root cause + entry/input/sink/impact chain; the coarser history key is for **skipping investigations**, not changing verified-confirmation identity.
+
+**Append immediately after a completed review** of a validated work item, not at the end of a wave or report:
+
+| Outcome | Add key |
+| --- | --- |
+| Finder candidate | No |
+| Investigator `not_issue` | Yes |
+| Investigator `needs_context` | No |
+| Investigator `suspected` before Verifier | No |
+| Verifier `confirmed` | Yes |
+| Verifier `false_positive` | Yes |
+| Verifier `needs_verification` | No |
+| Invalid agent JSON, agent failure or inconclusive review | No |
+
+Avoid duplicate rows; IncrementalScan must never delete previously saved entries. Verify the append by reading back the file. If persistence fails, stop with `blocked`, do not claim success and retain any previously completed work. An interrupted audit can be resumed by IncrementalScan using all already saved keys. A user may also manually edit valid history entries.
+
+**Counts and reports:** `GOAL=count COUNT=N` counts only **new, distinct Verifier-confirmed** vulnerabilities from the current run; start at **zero**, regardless of history. Historical skipped keys, false positives, `not_issue` and Finder candidates never count. Respect existing finite budgets, original report fields and stop reasons. Add `scan_mode`, `findings_file`, `previous_findings` (unique entries read; **0 after FullScan reset**), `known_candidates_skipped` (unique history keys skipped), `new_reviewed_findings` (new completed and persisted keys), `new_confirmed`, `new_false_positives`, `new_not_issues` and `history_total`. Distinguish Finder candidates, in-run duplicates, history skips, completed investigations and new confirmations. Findings history **does not track code coverage** or prove that unexamined code is safe.
+
 ### Parent Codex workflow and stopping rules
 
 1. Establish a **finite work budget**: default `MAX_WAVES=4` bounded Finder waves and `MAX_INVESTIGATIONS=12` distinct candidate investigations. Explicit positive integer overrides are allowed; do not enlarge limits automatically to meet the goal. At most **two** small Finder scopes per wave, one project/subtree at a time, subject to the shared 25 path / 40 match / 100 source-line output limits. Reuse the single compact `security_map` result when applicable; do not re-map per wave. Mapping selects priorities, not vulnerabilities. Never create file × SEC task grids.
 2. For `type`, select relevant Finder roles and explicitly pass `allowed_check_ids` **and** `vulnerability_focus` (the original narrower kind) as hard constraints. A broad SEC check is not permission to report unrelated subtypes. For `hypothesis`, pass `hypothesis_location`/symbol and a precise claim; make only the minimum searches needed to support/refute it. For `count`, prioritize high-signal scopes, not every check on every file.
-3. Investigate each unique Finder candidate with a **fresh** `security_investigator`. A single bounded `security_inspector` may resolve one concrete cross-file question per candidate; re-evaluate using observed evidence, not invented files. Only suspected candidates proceed to an independent `security_verifier`. Investigator `needs_context` and `not_issue` never count. Only `security_verifier` `status=confirmed` with demonstrated entry → input → sink → impact and non-`none` severity counts.
+3. Investigate each eligible unique Finder candidate (after any active scan-history filtering) with a **fresh** `security_investigator`. A single bounded `security_inspector` may resolve one concrete cross-file question per candidate; re-evaluate using observed evidence, not invented files. Only suspected candidates proceed to an independent `security_verifier`. Investigator `needs_context` and `not_issue` never count. Only `security_verifier` `status=confirmed` with demonstrated entry → input → sink → impact and non-`none` severity counts.
 4. Deduplicate confirmed findings by the **same underlying root cause and entry/input/sink/impact chain**, not by SEC check, line number or finding text. Keep distinct flaws sharing a SEC ID, but do not count multiple sightings of the same flaw. Maintain an in-report ledger of candidate IDs, decisions, confirmations and uncertainty. Never recycle a rejected finding to meet `COUNT`.
-5. Save progress after each completed candidate or wave to `OUTPUT` using native Codex file tools **only under this SecurityAuditor checkout's ignored `.security-audit/`**, as with all existing reports. Stop when the target number is reached, the particular hypothesis has been proven/refuted, the scoped work is exhausted, the budget is exhausted, or a required native role/tool fails. Do not launch new Finder work after the goal is reached.
+5. When scan history is active, append each completed review immediately as specified above; save progress after each completed candidate or wave to `OUTPUT` using native Codex file tools **only under this SecurityAuditor checkout's ignored `.security-audit/`**, as with all existing reports. Stop when the target number is reached, the particular hypothesis has been proven/refuted, the scoped work is exhausted, the budget is exhausted, or a required native role/tool fails. Do not launch new Finder work after the goal is reached.
 6. For `hypothesis`, return `confirmed` only if the Verifier proves *that specific claim*; return `refuted` only on positive counterevidence (e.g. evidenced Investigator `not_issue` or Verifier `false_positive`), otherwise `inconclusive`. No matching candidate in a limited search is **not** proof of safety.
 
 ### Goal report contract

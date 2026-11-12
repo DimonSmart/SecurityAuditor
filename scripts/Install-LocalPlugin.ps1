@@ -89,7 +89,7 @@ function Get-PackageFingerprint([string]$path) {
     return ($items -join [Environment]::NewLine)
 }
 function Invoke-Codex([string[]]$CommandArgs) {
-    $out = & $script:codex @Args 2>&1
+    $out = & $script:codex @CommandArgs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "codex $($CommandArgs -join ' ') failed (exit=$LASTEXITCODE, exe=$script:codex): $($out | Out-String)" }
     return (($out | Out-String).Trim())
 }

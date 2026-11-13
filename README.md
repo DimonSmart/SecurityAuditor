@@ -102,7 +102,7 @@ When a secret is found, the local Codex report (and an explicitly requested loca
 src/FileService.cs:40 SEC-031
 ```
 
-Reviewed keys are exact `file:line SEC-ID` matches, not coverage indicators. Different SEC IDs at a location stay distinct. Root updates history immediately after Investigator `not_issue` or Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
+History keys retain the exact `file:line SEC-ID` format and are not coverage indicators. Root may skip a candidate only when it can establish that the same issue was already reviewed; sharing a method/line and SEC ID alone is insufficient, so uncertain candidates remain eligible for investigation. Root updates history immediately after an accepted Investigator `not_issue` or Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
 
 ## Failure handling and verification
 

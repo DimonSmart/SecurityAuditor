@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SecurityAuditor compact Finder candidate output",
+  "title": "SecurityAuditor compact Finder candidate output with optional surface review evidence",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -50,6 +50,38 @@
           "line",
           "check_id",
           "reason"
+        ]
+      }
+    },
+    "reviewed_surfaces": {
+      "type": "array",
+      "maxItems": 25,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "surface_id": {
+            "type": "string",
+            "pattern": "^S[0-9]{4,}$"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "surface_id",
+          "file",
+          "line",
+          "evidence"
         ]
       }
     }

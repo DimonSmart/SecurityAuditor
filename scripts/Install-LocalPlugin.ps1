@@ -84,6 +84,7 @@ function Get-PackageFingerprint([string]$path) {
     $items = [Collections.Generic.List[string]]::new()
     foreach ($dir in $dirs) {
         $root = Join-Path $path $dir
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { return '' }
         foreach ($item in (Get-ChildItem -LiteralPath $root -Recurse -File -Force | Sort-Object FullName)) {
             $name = $item.FullName.Substring($path.Length).Replace('\','/')
             $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
@@ -147,13 +148,18 @@ function Warn-OldRoles {
 Assert-Owned
 $packageExists = Test-Path -LiteralPath (Join-Path $bundle '.codex-plugin/plugin.json') -PathType Leaf
 if ((Test-Path -LiteralPath $bundle) -and -not $packageExists) { throw "Conflicting/incomplete package path: $bundle" }
-if ($packageExists) { Assert-Package $bundle }
 if ($Mode -eq 'Status') {
+    $packageValid = $false
+    $packageIssue = $null
+    if ($packageExists) {
+        try { Assert-Package $bundle; $packageValid = $true }
+        catch { $packageIssue = $_.Exception.Message }
+    }
     $command = Get-Command codex -ErrorAction SilentlyContinue
     if (-not $command) { Write-Output 'BLOCKED: Codex CLI not found.'; return }
     $script:codex = $command.Source
     $installed = Get-Installed
-    [pscustomobject]@{PluginId=$pluginId;PackagePresent=$packageExists;InstalledInCodex=($null -ne $installed);PluginEnabled=($null -ne $installed -and $installed.enabled -eq $true);MarketplaceRegistered=(Test-OwnMarketplaceRegistration);InstallRoot=$InstallRoot}
+    [pscustomobject]@{PluginId=$pluginId;PackagePresent=$packageExists;PackageValid=$packageValid;PackageIssue=$packageIssue;InstalledInCodex=($null -ne $installed);PluginEnabled=($null -ne $installed -and $installed.enabled -eq $true);MarketplaceRegistered=(Test-OwnMarketplaceRegistration);InstallRoot=$InstallRoot}
     Warn-OldRoles
     return
 }

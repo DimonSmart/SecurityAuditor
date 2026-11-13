@@ -18,8 +18,12 @@ async function fixture(){
  const env={...process.env,PATH:bin+":"+process.env.PATH,SECURITY_TEST_CODEX_STATE:state};
  const fakeProbe=spawnSync(cli,["plugin","list","--json"],{encoding:"utf8",env});
  assert.equal(fakeProbe.status,0,"Fake Codex CLI failed: "+fakeProbe.stderr+" "+fakeProbe.stdout);
- const run=(mode,extra=[],script=src)=>spawnSync(pwsh,["-NoProfile","-File",script,"-Mode",mode,"-InstallRoot",root,...extra],
-   {encoding:"utf8",env,timeout:30000});
+ const run=(mode,extra=[],script=src)=>{
+  const result=spawnSync(pwsh,["-NoProfile","-File",script,"-Mode",mode,"-InstallRoot",root,...extra],
+    {encoding:"utf8",env,timeout:30000});
+  // PowerShell 7 can emit ANSI colors in redirected Status output on GitHub runners.
+  return {...result,stdout:result.stdout?.replace(/\u001b\[[0-9;]*m/g,"") ?? ""};
+ };
  return {dir,root,state,run,async close(){await rm(dir,{recursive:true,force:true});}};
 }
 const FAKE_CLI="#!/usr/bin/env node\nconst fs=require(\"fs\"), path=require(\"path\");\nconst file=process.env.SECURITY_TEST_CODEX_STATE;\nconst state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,\"utf8\")):{installed:false,other:true,market:false,enabled:true,failAddOnce:false};\nconst args=process.argv.slice(2);\nconst save=()=>fs.writeFileSync(file,JSON.stringify(state));\nconst good=v=>{save();console.log(JSON.stringify(v));};\nconst id=\"security-auditor@security-auditor-local\";\nif(args[0]!==\"plugin\")process.exit(3);\nif(args[1]===\"list\"){\n const entries=[...(state.other?[{pluginId:\"other@personal\",name:\"other\",marketplaceName:\"personal\"}]:[]),\n  ...(state.installed?[{pluginId:id,name:\"security-auditor\",marketplaceName:\"security-auditor-local\",enabled:state.enabled!==false}]:[])];\n good({installed:entries,available:[]});\n}else if(args[1]===\"marketplace\"&&args[2]===\"list\"){\n good({marketplaces:state.market?[{name:\"security-auditor-local\",root:state.root}]:[]});\n}else if(args[1]===\"marketplace\"&&args[2]===\"add\"){\n const root=args[3];\n if(!fs.existsSync(path.join(root,\".agents/plugins/marketplace.json\")))process.exit(2);\n state.market=true;state.root=root;good({marketplaceName:\"security-auditor-local\"});\n}else if(args[1]===\"marketplace\"&&args[2]===\"remove\"){\n state.market=false;good({success:true});\n}else if(args[1]===\"add\"){\n if(state.failAddOnce){state.failAddOnce=false;save();process.exit(9);}\n if(!state.market||!fs.existsSync(path.join(state.root,\"plugins/security-auditor/skills/security-audit/SKILL.md\")))process.exit(7);\n state.installed=true;\n good({pluginId:id,installedPath:path.join(state.root,\"plugins/security-auditor\")});\n}else if(args[1]===\"remove\"){\n state.installed=false;good({pluginId:id});\n}else process.exit(4);\n";

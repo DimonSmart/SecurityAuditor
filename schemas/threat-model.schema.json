@@ -30,24 +30,20 @@
               "resilience"
             ]
           },
-          "file": {
-            "type": "string",
-            "minLength": 1
-          },
           "why": {
             "type": "string",
             "minLength": 1
           },
-          "quote": {
+          "location": {
             "type": "string",
-            "minLength": 1
+            "minLength": 3,
+            "pattern": "^[^:\\\\r\\\\n]+:[1-9][0-9]*(?:-[1-9][0-9]*)?(?: \\\\| .+)?$"
           }
         },
         "required": [
+          "location",
           "scope",
           "category",
-          "file",
-          "quote",
           "why"
         ]
       }

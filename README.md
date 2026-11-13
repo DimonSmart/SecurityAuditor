@@ -54,7 +54,7 @@ The Skill chooses TARGET from the current Codex workspace/Git repository unless 
 
 ## Modes and budgets
 
-`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, source-quote Finder text handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map after Inventory. Inventory and Finder use compact text; other agent JSON uses source quote anchors. Protocols live in [schemas](schemas/).
+`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, source-location Finder text handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map after Inventory. Inventory and Finder use compact text; other agent JSON uses numbered source locations. Protocols live in [schemas](schemas/).
 
 For full scans, `GOAL=count COUNT=3` adds **only** an early stop after three unique Verifier confirmations; without it, the same full-audit search continues under its normal limits. `GOAL=type TYPE="SQL Injection" COUNT=1` applies an exact subtype/SEC filter; `GOAL=hypothesis HYPOTHESIS="..."` evaluates just one concrete suspected flow. Limits default to `MAX_INVENTORY_BATCHES=8` sequential Inventory batches, `MAX_WAVES=4` (up to two Finders per wave) and `MAX_INVESTIGATIONS=12`. Explicit positive overrides are respected. These budgets can end a run before COUNT is reached: an incomplete result is reported as partial, not safe.
 
@@ -67,17 +67,24 @@ TARGET=<current-project> SCOPE=src MAX_WAVES=4 MAX_INVESTIGATIONS=12
 
 ## Surface Inventory & Trust Boundary Mapping (v0.5.0)
 
-In `MODE=full`, Root enumerates authorized source paths and delegates sequential batches to the internal `security-internal-inventory` role. Each response follows a strict **compact [line protocol](schemas/surface-inventory.lines.md)**: F begins a file, E records an external entry, B a boundary, U/L uncertainties or limitations, and END/MORE file completion or continuation. The model does **not** produce nested JSON, per-entry repeated paths, counters, or coverage arrays. Root validates source anchors, deduplicates E/B records, assigns stable run IDs, and tracks pending paths. Ordinary inspected files are never automatically external entry points. Unknown guards remain unknown. Inventory itself cannot report vulnerabilities.
+In `MODE=full`, Root enumerates authorized source paths and delegates sequential batches to the internal `security-internal-inventory` role. Each response follows a strict **compact [line protocol](schemas/surface-inventory.lines.md)**: F begins a file, E records an external entry, B a boundary, U/L uncertainties or limitations, and END/MORE file completion or continuation. The model does **not** produce nested JSON, counters or coverage arrays; E/B entries include the universal source location. Root validates source anchors, deduplicates E/B records, assigns stable run IDs, and tracks pending paths. Ordinary inspected files are never automatically external entry points. Unknown guards remain unknown. Inventory itself cannot report vulnerabilities.
 
-Map is still optional and only ranks **which areas to inspect first**; it never excludes the rest. Root gives each relevant Finder a narrow set of surface IDs, locations, trust boundaries and unknowns. The Finder independently inspects sources and may return a REVIEW/FILE/WHY/CODE block with assigned surface ID and exact code quote. Assignment or a search hit alone do not mean reviewed. Root tracks `inventory_only → assigned → reviewed → investigated → verified` per surface; verified coverage is **not equivalent** to a confirmed vulnerability.
+Map is still optional and only ranks **which areas to inspect first**; it never excludes the rest. Root gives each relevant Finder a narrow set of surface IDs, locations, trust boundaries and unknowns. The Finder independently inspects sources and may return a two-line REVIEW + `path:line[-endLine] | inspected behavior` receipt for an assigned surface. Assignment or a search hit alone do not mean reviewed. Root tracks `inventory_only → assigned → reviewed → investigated → verified` per surface; verified coverage is **not equivalent** to a confirmed vulnerability.
 
 The final **Surface coverage** section reports inventory complete/partial status, batches, discovered HTTP and other entries, unresolved trust boundaries, actual reviewed and unreviewed counts, and remaining dynamic routes/inaccessible/unsupported paths. With incomplete inventory it never claims repository-wide coverage. `MAX_INVENTORY_BATCHES=8` is independent of Finder/investigation budgets; an exhausted inventory may still lead to a partial security scan. `MODE=smoke` skips Inventory and still launches exactly one Files Finder; `discovery` may inventory. `GOAL=count` changes **only** when to stop after Verifier confirmations, not the inventory or Finder plan. No persistent coverage database exists and `findings.txt` is unchanged.
 
 To verify a real native delegation, run `tests/manual/surface-inventory.md` in Codex CLI. Node tests check only the TSV grammar and fixture/ledger contracts; they **cannot** prove native spawn/read behavior or LLM source-analysis correctness.
 
-## Source quote anchors (0.6.0)
+## Unified source locations (0.7.0)
 
-**Every delegated role** emits a TARGET-relative path plus an exact distinctive one-line source quote, rather than a model-guessed line number. Inventory emits [quote-anchored TSV](schemas/surface-inventory.lines.md), Finder emits simple [FINDING/FILE/WHY/CODE text blocks](schemas/finder-results.lines.md), and Map/Investigator/Verifier use `quote` instead of `line` in their JSON evidence fields. Root checks that each quote matches exactly one line of the authorized file, then derives real line numbers for existing history keys `file:line SEC-ID` and user reports. Ambiguous or missing quotes never count as source evidence or completed review. [Validation rules](references/source-quote-anchors.md).
+All agents use a project-relative `path:line[-endLine] [| comment]` reference, without mandatory copied code:
+
+```text
+src/FileService.cs:42
+src/FileService.cs:42-58 | Suspicious path operation
+```
+
+Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use `location` in JSON instead of nested `file` + `quote`. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
 
 ## Reporting and persistent history
 

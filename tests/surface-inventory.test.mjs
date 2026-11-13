@@ -32,14 +32,14 @@ function parseBatch(data,assigned,startAfter=0){
  return {entries,boundaries,completed,unknowns,limits,after,pending:assigned.filter(p=>!completed.includes(p))};
 }
 function merge(batches){
- const entries=new Map(),boundaries=new Map();
+ const entries=new Map(),boundaries=new Map(),pendingLinks=[];
  for(const batch of batches){
-  const localEntries=new Map(),localBoundaries=new Map();
+  const localEntries=new Set(),localBoundaries=new Map();
   for(const b of batch.boundaries){
    const key=[b.kind,b.file,b.location.start,b.source,b.target,b.expected].join("|");
    const prior=boundaries.get(key);
    if(!prior){
-    boundaries.set(key,{...b,id:"B"+String(boundaries.size+1).padStart(4,"0"),links:new Set()});
+    boundaries.set(key,{...b,id:"B"+String(boundaries.size+1).padStart(4,"0"),links:new Set(),unresolvedLinks:new Set()});
    }else if(prior.control.status!==b.control.status||prior.control.detail!==b.control.detail){
     prior.control={status:"requires_review",detail:"Conflicting control observations"};
    }
@@ -52,14 +52,30 @@ function merge(batches){
    else if(prior.control.status!==e.control.status||prior.control.detail!==e.control.detail){
     prior.control={status:"requires_review",detail:"Conflicting control observations"};
    }
-   localEntries.set(e.location.path+":"+e.location.start+(e.location.end!==e.location.start?"-"+e.location.end:""),entries.get(key));
+   localEntries.add(e.location.path+":"+e.location.start+(e.location.end!==e.location.start?"-"+e.location.end:""));
   }
   for(const [b,stored] of localBoundaries){
    if(b.forEntry){
-    const e=localEntries.get(b.forEntry);
-    assert.ok(e,"FOR must reference an entry in the same validated batch");
-    e.links.add(stored.id);stored.links.add(e.id);
+    assert.ok(localEntries.has(b.forEntry),"FOR must reference an entry in the same validated batch");
+    pendingLinks.push({boundary:stored,location:b.forEntry});
    }
+  }
+ }
+ // Resolve only after all batches are merged; never silently choose first/last
+ // when multiple distinct entries share one source location.
+ const byLocation=new Map();
+ for(const e of entries.values()){
+  const location=e.location.path+":"+e.location.start+(e.location.end!==e.location.start?"-"+e.location.end:"");
+  if(!byLocation.has(location))byLocation.set(location,new Set());
+  byLocation.get(location).add(e);
+ }
+ for(const {boundary,location} of pendingLinks){
+  const matches=byLocation.get(location);
+  if(matches?.size===1){
+   const e=[...matches][0];
+   e.links.add(boundary.id);boundary.links.add(e.id);
+  }else{
+   boundary.unresolvedLinks.add(location);
   }
  }
  return {entries:[...entries.values()],boundaries:[...boundaries.values()]};
@@ -96,6 +112,32 @@ test("B-side FOR links an E without local IDs; unlinked boundaries remain",()=>{
  assert.deepEqual([...m.boundaries[0].links],["S0001"]);
  assert.deepEqual([...m.boundaries[1].links],[]);
  assert.equal(m.boundaries[0].control.status,"unknown");
+});
+
+test("FOR with two endpoints on one line never selects the last entry",()=>{
+ const f="Minimal.cs",loc=f+":42";
+ const batch=parseBatch(["F\t"+f,
+  E(f,42,"GET /users | GetUsers | read"),
+  E(f,42,"GET /orders | GetOrders | read"),
+  B(f,42,"unknown | ownership guard not inspected",loc),"END"].join("\n"),[f]);
+ const m=merge([batch]);
+ assert.equal(m.entries.length,2);
+ assert.equal(m.boundaries.length,1);
+ assert.deepEqual(m.entries.map(e=>[...e.links]),[[],[]]);
+ assert.deepEqual([...m.boundaries[0].links],[]);
+ assert.deepEqual([...m.boundaries[0].unresolvedLinks],[loc]);
+ assert.deepEqual(batch.completed,[f],"ambiguous FOR must not discard an examined file");
+});
+
+test("cross-batch endpoint collisions cannot retroactively mislink a boundary",()=>{
+ const f="Minimal.cs",loc=f+":42";
+ const first=parseBatch(["F\t"+f,E(f,42,"GET /users | GetUsers | read"),B(f,42,"unknown | guard",loc),"END"].join("\n"),[f]);
+ const second=parseBatch(["F\t"+f,E(f,42,"GET /orders | GetOrders | read"),"END"].join("\n"),[f]);
+ const m=merge([first,second]);
+ assert.equal(m.entries.length,2);
+ assert.deepEqual(m.entries.map(e=>[...e.links]),[[],[]]);
+ assert.deepEqual([...m.boundaries[0].links],[]);
+ assert.deepEqual([...m.boundaries[0].unresolvedLinks],[loc]);
 });
 
 test("conflicting controls are never silently resolved to secure",()=>{

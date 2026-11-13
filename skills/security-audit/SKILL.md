@@ -144,6 +144,12 @@ Avoid duplicate rows; IncrementalScan must never delete previously saved entries
 5. When scan history is active, append each completed review immediately as specified above; save progress after each completed candidate or wave to `OUTPUT` using native Codex file tools **only under an approved external per-project reports directory**, when OUTPUT is explicitly requested. For `GOAL=count`, evaluate the stop condition immediately after each distinct Verifier confirmation, including within a wave; do not schedule or start further work once COUNT is reached (already-running children may complete). Otherwise stop only for the same reasons as ordinary full auditing: scoped work exhausted, work budget exhausted, or required role/tool failure. A focused `hypothesis` may also stop when proved/refuted.
 6. For `hypothesis`, return `confirmed` only if the Verifier proves *that specific claim*; return `refuted` only on positive counterevidence (e.g. evidenced Investigator `not_issue` or Verifier `false_positive`), otherwise `inconclusive`. No matching candidate in a limited search is **not** proof of safety.
 
+### Local secret values in reports
+
+For an evidence-backed secret finding or candidate, Root Codex **includes the full, unmasked value** in the local user-facing report (and in an explicitly requested local `OUTPUT` file) when it can read the exact value at the cited TARGET source location. Put `Warning: Rotate if active.` immediately next to the value. Include the source file:line and actual outcome (`candidate`, `confirmed`, or `needs_verification`); do not call an unresolved credential confirmed. If the value cannot be established from inspected source, omit the literal rather than guess. Avoid repeating one secret for multiple SEC IDs describing the same root cause.
+
+Keep literal values out of Finder/Investigator/Verifier handoffs and strict role JSON; pass source locations, types and observed authority instead. Root reads the relevant bounded source excerpt only at report assembly. A hardcoded string is not automatically an active or exploitable credential: Investigator and Verifier must independently establish whether it is used, who can read it, what authority it grants and any missing prerequisites. No redaction switch or publication mode is introduced; a local report containing values must not be assumed safe to share.
+
 ### Goal report contract
 
 Full reports also include mandatory Surface coverage. Reports include `mode`, `goal`, `target`, `scope`, `requested_count` (if applicable), `confirmed_count`, distinct confirmed findings with file:line, SEC ID, severity and established impact, `candidate_outcomes` including false positives and unverified cases, `searched`, `unexamined`, `budget` (limits and consumed), and `stop_reason`. Allowed stop reasons: `goal_reached`, `hypothesis_refuted`, `inconclusive`, `scope_exhausted`, `budget_exhausted`, `blocked`, `invalid_goal`. For a hypothesis add `verdict=confirmed|refuted|inconclusive`. An incomplete goal (e.g. two confirmed out of three) must be reported as partial success with honest gaps and limitations, never as a security pass.
@@ -177,4 +183,4 @@ Unexamined: ...
 Errors: ...
 ```
 
-In all modes preserve source-only evidence, never secrets, and do not declare safety from missing findings.
+In all modes preserve source-only evidence, keep literal secrets out of child-agent handoffs, apply the local secret-reporting rule above, and do not declare safety from missing findings.

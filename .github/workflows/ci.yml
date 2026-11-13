@@ -12,6 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test local installer behavior
-        run: node --test tests/installer.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Validate optional manual evaluation script parses
         run: node --check tests/prompt-evals/run.mjs

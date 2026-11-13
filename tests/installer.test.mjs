@@ -32,7 +32,7 @@ test("dry run never writes and initial install is idempotent, scoped and removab
   const first=f.run("Install");assert.equal(first.status,0,first.stderr+" "+first.stdout);
   const state=JSON.parse(await readFile(f.state,"utf8"));
   assert.equal(state.installed,true);assert.equal(state.other,true);
-  for(const d of ["rules","schemas","agents","references",".codex-plugin","skills/security-internal-verifier","skills/security-scanner/SKILL.md"]){
+  for(const d of ["rules","schemas","agents","references",".codex-plugin","skills/security-internal-verifier","skills/security-internal-inventory/SKILL.md","schemas/surface-inventory.schema.json","skills/security-scanner/SKILL.md"]){
    await access(join(f.root,"plugins/security-auditor",d));
   }
   const second=f.run("Install");assert.equal(second.status,0,second.stderr);

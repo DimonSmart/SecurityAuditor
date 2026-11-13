@@ -6,9 +6,10 @@ export function validate(schema, value) {
     if (s.type) {
       const actual = v === null ? "null" : Array.isArray(v) ? "array" :
         Number.isInteger(v) ? "integer" : typeof v;
-      const valid = s.type === "number" ? (typeof v === "number") :
-        s.type === "integer" ? Number.isInteger(v) : actual === s.type;
-      if (!valid) { out.push(path + ": expected " + s.type); return; }
+      const allowed = Array.isArray(s.type) ? s.type : [s.type];
+      const valid = allowed.some(type => type === "number" ? (typeof v === "number") :
+        type === "integer" ? Number.isInteger(v) : actual === type);
+      if (!valid) { out.push(path + ": expected " + allowed.join("|")); return; }
     }
     if (Object.hasOwn(s, "const") && !equal(v, s.const)) out.push(path + ": invalid constant");
     if (s.enum && !s.enum.some(item => equal(item, v))) out.push(path + ": invalid enum");

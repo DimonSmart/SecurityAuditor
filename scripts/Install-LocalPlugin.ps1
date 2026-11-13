@@ -58,7 +58,7 @@ function Assert-Package([string]$path) {
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/surface-inventory.lines.md','schemas/threat-model.schema.json','schemas/scan-result.schema.json',
+        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/threat-model.schema.json',
         'schemas/investigation.schema.json','schemas/verification.schema.json',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
@@ -76,10 +76,12 @@ function Assert-Package([string]$path) {
             -not $content.Contains('Original role protocol')) { throw "Incomplete internal Skill $role" }
     }
     $inventoryProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/surface-inventory.lines.md') -Raw
+    $finderProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/finder-results.lines.md') -Raw
+    $quoteProtocol = Get-Content -LiteralPath (Join-Path $path 'references/source-quote-anchors.md') -Raw
     foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','END','MORE<TAB>')) {
         if (-not $inventoryProtocol.Contains($token)) { throw "Invalid Inventory line protocol: missing $token" }
     }
-    foreach ($name in @('threat-model','scan-result','investigation','verification')) {
+    foreach ($name in @('threat-model','investigation','verification')) {
         $null = Get-Content -LiteralPath (Join-Path $path "schemas/$name.schema.json") -Raw | ConvertFrom-Json
     }
 }

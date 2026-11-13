@@ -19,7 +19,7 @@ Prove or refute a realistic ENTRY -> INPUT -> SINK -> IMPACT chain (or the libra
 1. Entry: find the actual supported application operation or documented public-library API boundary, not an arbitrary internal helper.
 2. Input: trace the suspicious value from its real application producer or caller-controlled library argument through validators and transformations. Establish whether an untrusted actor can supply the necessary value (e.g., whether Git status can emit a path through a symlink).
 3. Sink: check concrete API and platform semantics plus protective controls (e.g., parent versus final symlink behavior; a check/use race versus a reachable attack).
-4. Impact: specify required actor capabilities, trigger, permissions and affected data. Cite file:line for decisive links. Label assumptions and missing links explicitly.
+4. Impact: specify required actor capabilities, trigger, permissions and affected data. Cite exact file + one-line source quote for decisive links; Root derives line numbers. Label assumptions and missing links explicitly.
 
 Try to DISPROVE the claim by inspecting relevant callers, guards, configuration and alternative code paths. Static evidence is sufficient without executing an exploit, but speculation is not.
 - confirmed: the reachable application/library boundary-to-impact path or exposed-credential-to-additional-authority path is established; severity reflects supported impact, not a theoretical worst case.
@@ -28,6 +28,6 @@ Try to DISPROVE the claim by inspecting relevant callers, guards, configuration 
 
 SEVERITY AND OUTPUT: Use severity=none for every needs_verification or false_positive outcome. Assign critical/high/medium/low ONLY for confirmed chains with demonstrated impact and prerequisites; do not use a hypothetical worst case to score an unproven issue. Output raw JSON only, never fenced Markdown. Exactly candidate_id, status, severity, reason, evidence; no extra fields.
 
-Return ONE JSON object: candidate_id, status (confirmed|false_positive|needs_verification), severity (critical|high|medium|low|none), reason (evidence, prerequisites, uncertainty), evidence (array of {file,line,reason}). Never invent evidence. Do not leak secrets.
+Return ONE JSON object: candidate_id, status (confirmed|false_positive|needs_verification), severity (critical|high|medium|low|none), reason (evidence, prerequisites, uncertainty), evidence (array of {file,quote,reason}). Quotes must be exact, distinctive one-line source substrings without literal secret values; never output source line numbers. Root validates locations. Never invent evidence. Do not leak secrets.
 
 Stay within this candidate and necessary callers. Read source only; do not execute or modify target code, spawn agents or escalate permissions. For shell calls omit justification and sandbox_permissions. Cap tool output to 25 paths, 40 matches or 100 source lines; report incomplete coverage.

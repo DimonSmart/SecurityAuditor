@@ -4,7 +4,7 @@ const kinds=new Set("http middleware signalr grpc websocket graphql queue webhoo
 const operations=new Set("read create update delete admin execute unknown".split(" "));
 const controls=new Set("observed unknown not_applicable requires_review".split(" "));
 const goodPath=p=>p && !p.startsWith("/") && !/^[A-Za-z]:/.test(p) && !p.split("/").some(x=>!x||x==="."||x==="..");
-const positive=n=>/^[1-9][0-9]*$/.test(n);
+const validQuote=q=>q&&q.trim().length>=5&&!/^\d+$/.test(q)&&!q.includes("...")&&!q.startsWith("> ");
 const localB=n=>/^B[1-9][0-9]*$/.test(n);
 export function validateInventory(response,assignedPaths){
  const errors=[];
@@ -29,9 +29,9 @@ export function validateInventory(response,assignedPaths){
   if(tag==="E" || tag==="B"){
    if(parts.length<8){fail("incomplete "+tag+" at "+(i+1));continue;}
    if(tag==="E"){
-    if(!positive(parts[1])||!kinds.has(parts[2])||!parts[3]||!parts[4]||!parts[5]||!operations.has(parts[6])||!controls.has(parts[7]))fail("invalid E fields "+(i+1));
+    if(!validQuote(parts[1])||!kinds.has(parts[2])||!parts[3]||!parts[4]||!parts[5]||!operations.has(parts[6])||!controls.has(parts[7]))fail("invalid E fields "+(i+1));
    }else{
-    if(!localB(parts[1])||bid.has(parts[1])||!positive(parts[2])||parts.slice(3,7).some(x=>!x)||!controls.has(parts[7]))fail("invalid B fields "+(i+1));
+    if(!localB(parts[1])||bid.has(parts[1])||!validQuote(parts[2])||parts.slice(3,7).some(x=>!x)||!controls.has(parts[7]))fail("invalid B fields "+(i+1));
     bid.add(parts[1]);
    }
    let observed=false;
@@ -50,7 +50,7 @@ export function validateInventory(response,assignedPaths){
    if(parts.length!==1)fail("invalid END");
    current=null;
   }else if(tag==="MORE"){
-   if(parts.length!==2 || !(parts[1]==="0"||positive(parts[1])) || i!==lines.length-1)fail("invalid MORE");
+   if(parts.length!==2 || !(parts[1]==="0"||validQuote(parts[1])) || i!==lines.length-1)fail("invalid MORE");
    more=true;current=null;
   }else fail("unknown record "+tag);
  }

@@ -30,18 +30,18 @@
             "type": "string",
             "minLength": 1
           },
-          "line": {
-            "type": "integer",
-            "minimum": 1
-          },
           "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
             "type": "string",
             "minLength": 1
           }
         },
         "required": [
           "file",
-          "line",
+          "quote",
           "reason"
         ]
       }

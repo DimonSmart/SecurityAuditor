@@ -9,7 +9,7 @@ FINDING SEC-031
 src/Files.cs:42-48 | Untrusted filename appears to reach File.Delete
 ```
 
-A different SEC ID on the same flow may be another FINDING block. At most 12 FINDING blocks. The second line must be one valid `relative/path:line[-endLine] [| comment]` reference from `references/source-locations.md`; comment is optional but useful for understanding the suspicion. Coordinates must come from numbered source tool output, not invented or counted by the model. Do not emit duplicated finding blocks for the same flow and SEC ID.
+A different SEC ID on the same flow may be another FINDING block. At most 12 FINDING blocks. The second line MUST be `relative/path:line[-endLine] | brief concrete suspicion` (the ` | ` separator and nonempty comment are mandatory for FINDING). Describe the observed input, operation, or control and the specific reason this flow merits investigation; a generic SEC name or unsupported claim is insufficient. This is an unverified hypothesis, not proof. The shared location format remains unchanged for other roles. Coordinates must come from numbered source tool output, not invented or counted by the model. Do not emit duplicated finding blocks for the same flow and SEC ID.
 
 A genuinely reviewed Root-assigned surface can be documented with a **two-line** receipt (at most 25):
 
@@ -26,4 +26,4 @@ Other allowed records:
 - `DONE` — optional final line only when the complete assigned bounded scope really was inspected; not when relevant work or limitations remain.
 - `BLOCKED: explanation` — only when required skill/tools/delegation are unavailable and no successful output is possible.
 
-No headers, counters, searched arrays, booleans, JSON, source snippets or invented line numbers. A successful result contains at least a FINDING, REVIEW, LIMIT or NO_FINDINGS; if DONE is absent Root considers coverage incomplete. At the 12-finding cap, unfinished work must be LIMIT and no DONE. Allow one formatting-only retry using the same observed evidence. Root independently checks locations and SEC ownership, never silently infers completion or a finding.
+No headers, counters, searched arrays, booleans, JSON, source snippets or invented line numbers. A successful result contains at least a FINDING, REVIEW, LIMIT or NO_FINDINGS; if DONE is absent Root considers coverage incomplete. At the 12-finding cap, unfinished work must be LIMIT and no DONE. Allow one formatting-only retry using the same observed evidence. Root validates the mandatory FINDING comment against inspected code and passes the original suspicion to Investigator as an untrusted hypothesis alongside SEC ID and location. It must not fabricate a missing explanation or treat a generic label as evidence. Root independently checks locations and SEC ownership, never silently infers completion or a finding.

@@ -198,9 +198,10 @@ test("reject invalid E/B fields, FOR links, cross-file locations and caps",()=>{
  assert.ok(validateInventory("F\t"+f+"\nEND\nF\t"+f+"\nEND",[f]).length);
 });
 
-test("Finder contract remains separate and unchanged",()=>{
+test("Finder contract requires a suspicion comment and remains separate from Inventory",()=>{
  const result=["FINDING SEC-031","src/Files.cs:42-48 | Possible traversal","REVIEW S0001","src/Files.cs:38-50 | Inspected entry and guards","LIMIT Service not inspected"].join("\n");
  assert.deepEqual(validateFinder(result),[]);
+ assert.ok(validateFinder("FINDING SEC-031\nsrc/Files.cs:42-48").length,"FINDING without suspicion must fail");
  assert.ok(validateFinder(result.replace("src/Files.cs:42-48","src/Files.cs:0")).length);
 });
 test("source-only ASP.NET and adversarial fixtures remain intact",async()=>{

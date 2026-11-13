@@ -35,6 +35,9 @@ test("same source line need not have a unique textual quote",()=>{
 });
 test("Finder accepts numbered source refs without reproducing code",()=>{
  assert.deepEqual(validateFinder("FINDING SEC-031\nsrc/App.cs:7-9 | Input reaches path sink"),[]);
+ assert.ok(validateFinder("FINDING SEC-031\nsrc/App.cs:7-9").length,"missing FINDING hypothesis must fail");
+ assert.ok(validateFinder("FINDING SEC-031\nsrc/App.cs:7-9 | ").length,"empty FINDING hypothesis must fail");
+ assert.deepEqual(validateFinder("REVIEW S0001\nsrc/App.cs:7-9 | Inspected endpoint input flow"),[]);
  assert.deepEqual(validateFinder("NO_FINDINGS\nDONE"),[]);
  assert.ok(validateFinder("FINDING SEC-031\nFILE src/App.cs\nCODE something").length);
 });

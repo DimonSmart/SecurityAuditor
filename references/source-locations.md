@@ -8,7 +8,7 @@ src/FileService.cs:42-58
 src/FileService.cs:42-58 | User-controlled path reaches a file operation
 ```
 
-Grammar: `relative/path:line[-endLine] [| comment]`. The comment explains the observation, not proof of vulnerability. No inline source code or verbatim quotes are required. The separator before the optional comment is exactly ` | `; parse the location from the right, allowing normal relative paths containing dots and dashes. Do not use absolute paths, Windows drive prefixes, `..` segments, a missing/zero line, reversed ranges, guessed locations or unstated file paths. Empty comments are not permitted. Do not normalize source line contents or print secret values.
+Grammar: `relative/path:line[-endLine] [| comment]`. The comment explains the observation, not proof of vulnerability. For Finder `FINDING` records specifically, ` | ` plus a brief concrete, source-grounded suspicion is REQUIRED by `schemas/finder-results.lines.md`; other uses retain the shared optional-comment syntax. No inline source code or verbatim quotes are required. The separator before the optional comment is exactly ` | `; parse the location from the right, allowing normal relative paths containing dots and dashes. Do not use absolute paths, Windows drive prefixes, `..` segments, a missing/zero line, reversed ranges, guessed locations or unstated file paths. Empty comments are not permitted. Do not normalize source line contents or print secret values.
 
 **Models must obtain line numbers from read-only tools, never calculate them or recall them from memory.** Prefer:
 

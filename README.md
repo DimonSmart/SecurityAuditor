@@ -84,7 +84,7 @@ src/FileService.cs:42
 src/FileService.cs:42-58 | Suspicious path operation
 ```
 
-Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
 
 ### Map, Investigator and Verifier output (0.8.0)
 

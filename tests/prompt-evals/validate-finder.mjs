@@ -18,6 +18,7 @@ export function validateFinder(response){
    if(i+1>=lines.length){fail("missing location");break;}
    const pos=parseLocation(lines[i+1]);
    if(!pos)fail("invalid source location");
+   if(finding&&pos&&!pos.comment)fail("FINDING needs a concrete suspicion comment");
    if(!finding&&pos&&!pos.comment)fail("REVIEW needs actual review description");
    const key=row+"|"+lines[i+1].split(" | ")[0];
    if(seen.has(key))fail("duplicate record");seen.add(key);

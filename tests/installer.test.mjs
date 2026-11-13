@@ -58,6 +58,39 @@ test("failure during Update preserves previous package and CLI installation",{sk
   assert.equal(JSON.parse(await readFile(f.state,"utf8")).installed,true);
  }finally{await f.close();}
 });
+test("legacy package missing a newly required schema can be updated, even after a failed attempt",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  const first=f.run("Install");assert.equal(first.status,0,first.stderr);
+  const schema=join(f.root,"plugins/security-auditor/schemas/surface-inventory.schema.json");
+  await rm(schema);
+  const status=f.run("Status");assert.equal(status.status,0,status.stderr);
+  assert.match(status.stdout,/PackagePresent\s*:\s*True/);
+  assert.match(status.stdout,/PackageValid\s*:\s*False/);
+  assert.match(status.stdout,/surface-inventory.schema.json/);
+  const state=JSON.parse(await readFile(f.state,"utf8"));state.failAddOnce=true;
+  await writeFile(f.state,JSON.stringify(state));
+  const failed=f.run("Update");assert.notEqual(failed.status,0,"Expected simulated CLI failure");
+  await assert.rejects(access(schema),"Rollback must preserve the exact incomplete old version");
+  assert.equal(JSON.parse(await readFile(f.state,"utf8")).installed,true);
+  const update=f.run("Update");assert.equal(update.status,0,update.stderr+" "+update.stdout);
+  await access(schema);
+  const ready=f.run("Status");assert.equal(ready.status,0,ready.stderr);
+  assert.match(ready.stdout,/PackageValid\s*:\s*True/);
+ }finally{await f.close();}
+});
+test("a legacy package missing a required directory can still be inspected and uninstalled",{skip:!pwsh},async()=>{
+ const f=await fixture();
+ try{
+  assert.equal(f.run("Install").status,0);
+  await rm(join(f.root,"plugins/security-auditor/references"),{recursive:true});
+  const status=f.run("Status");assert.equal(status.status,0,status.stderr);
+  assert.match(status.stdout,/PackageValid\s*:\s*False/);
+  const uninstall=f.run("Uninstall");assert.equal(uninstall.status,0,uninstall.stderr);
+  assert.equal(JSON.parse(await readFile(f.state,"utf8")).installed,false);
+ }finally{await f.close();}
+});
+
 test("unowned install root and linked path are refused",{skip:!pwsh},async()=>{
  const f=await fixture();
  try{

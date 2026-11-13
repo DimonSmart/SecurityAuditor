@@ -78,7 +78,7 @@ function Assert-Package([string]$path) {
     $inventoryProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/surface-inventory.lines.md') -Raw
     $finderProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/finder-results.lines.md') -Raw
     $locationProtocol = Get-Content -LiteralPath (Join-Path $path 'references/source-locations.md') -Raw
-    foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','END','MORE<TAB>')) {
+    foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','FOR=','END','MORE<TAB>')) {
         if (-not $inventoryProtocol.Contains($token)) { throw "Invalid Inventory line protocol: missing $token" }
     }
     foreach ($name in @('threat-model','investigation','verification')) {

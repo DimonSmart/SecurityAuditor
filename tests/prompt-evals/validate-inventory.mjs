@@ -1,62 +1,83 @@
-// Protocol grammar for optional role evaluations; NOT a code scanner or semantic verifier.
+// Grammar-only Inventory checks for tests and optional LLM evaluation.
+// Security reasoning, source authenticity, E/B linkage semantics and coverage are Root responsibilities.
 import {parseLocation,validFilePath} from "./validate-location.mjs";
-const kinds=new Set("http middleware signalr grpc websocket graphql queue webhook file cli library event background other".split(" "));
-const operations=new Set("read create update delete admin execute unknown".split(" "));
-const controls=new Set("observed unknown not_applicable requires_review".split(" "));
-const localB=id=>/^B[1-9][0-9]*$/.test(id);
+
+const entryKinds=new Set("http middleware signalr grpc websocket graphql queue webhook file cli library event background other".split(" "));
+const statuses=new Set(["observed","unknown","not_applicable","requires_review"]);
+const boundaryKind=/^[a-z][a-z0-9_]*$/;
+
+function parseControl(raw){
+ const m=/^(observed|unknown|not_applicable|requires_review) \| (.+)$/.exec(raw||"");
+ return m&&statuses.has(m[1])&&m[2].trim()?{status:m[1],detail:m[2]}:null;
+}
+function parseBoundary(raw){
+ const m=/^(.+?) -> (.+?) \| (.+)$/.exec(raw||"");
+ return m&&m[1].trim()&&m[2].trim()&&m[3].trim()?{source:m[1],target:m[2],expected:m[3]}:null;
+}
+export {parseControl,parseBoundary};
+
 export function validateInventory(response,assignedPaths,startAfter=0){
- const errors=[],fail=s=>errors.push(s);
- if(typeof response!=="string"||!response.trim())return ["missing Inventory TSV"];
- if(!Array.isArray(assignedPaths)||!assignedPaths.length)return ["missing assigned paths"];
- if(Buffer.byteLength(response,"utf8")>12*1024)fail("Inventory batch too large");
- if(response.trimStart().startsWith("{")||response.includes("```"))fail("JSON/fenced output forbidden");
- let current=null,lastIndex=-1,more=false,position=startAfter,observations=0;
- const seen=new Set(),bid=new Set(),refs=[];
+ const errors=[],bad=message=>errors.push(message);
+ if(typeof response!=="string"||!response.trim())return ["missing Inventory response"];
+ if(/^BLOCKED: \S[^\r\n]*$/.test(response.trim()))return [];
+ if(!Array.isArray(assignedPaths)||!assignedPaths.length||assignedPaths.length>25||
+    new Set(assignedPaths).size!==assignedPaths.length||assignedPaths.some(p=>!validFilePath(p)))return ["invalid assigned paths"];
+ if(!Number.isSafeInteger(startAfter)||startAfter<0)return ["invalid continuation cursor"];
+ if(Buffer.byteLength(response,"utf8")>12*1024)bad("Inventory batch too large");
+ if(response.trimStart().startsWith("{")||response.includes("```"))bad("no JSON/fences");
  const lines=response.replace(/\n$/,"").split("\n");
+ let current=null,lastIndex=-1,lastLocation=0,lastEnd=0,position=0,hasL=false,observations=0,foundMore=false,ecount=0,bcount=0;
+ const seenFiles=new Set(),seenObs=new Set(),entries=new Set(),links=[];
  for(let i=0;i<lines.length;i++){
-  const raw=lines[i],parts=raw.split("\t"),tag=parts[0];
-  if(!raw||raw.includes("\r")){fail("empty/CR line "+(i+1));continue;}
+  const row=lines[i];
+  if(!row||row.includes("\r")){bad("blank/CR line");continue;}
+  const c=row.split("\t"),tag=c[0];
   if(tag==="F"){
-   if(parts.length!==2||current!==null||!validFilePath(parts[1]))fail("invalid F");
-   const pos=assignedPaths.indexOf(parts[1]);
-   if(pos<0||pos<=lastIndex||seen.has(parts[1]))fail("unassigned/duplicate/out-of-order file");
-   lastIndex=pos;current=parts[1];position=(pos===0?startAfter:0);observations=0;seen.add(current);continue;
+   if(c.length!==2||current!==null||!validFilePath(c[1]))bad("bad F");
+   const n=assignedPaths.indexOf(c[1]);
+   if(n<0||n<=lastIndex||seenFiles.has(c[1]))bad("unassigned, repeated or unordered F");
+   lastIndex=n;seenFiles.add(c[1]);current=c[1];position=n===0?startAfter:0;lastLocation=position;lastEnd=position;hasL=false;observations=0;
+   continue;
   }
-  if(!current){fail("record without F");continue;}
+  if(!current){bad("record outside F");continue;}
   if(tag==="E"||tag==="B"){
-   if(parts.length<8){fail("short E/B");continue;}
-   const col=tag==="E"?1:2,loc=parseLocation(parts[col]);
-   if(!loc||loc.path!==current||loc.start<=position)fail("invalid E/B location in current file or before continuation");
-   observations++;
-   if(tag==="E"){
-    if(!kinds.has(parts[2])||!parts[3]||!parts[4]||!parts[5]||!operations.has(parts[6])||!controls.has(parts[7]))fail("invalid E fields");
+   const isE=tag==="E";
+   if(c.length!==(isE?5:5)&&!(tag==="B"&&c.length===6)){bad("wrong E/B field count");continue;}
+   const loc=parseLocation(c[1]);
+   if(!loc||loc.path!==current||loc.start<=position||loc.start<lastLocation){bad("invalid/out-of-order E/B location");continue;}
+   lastLocation=loc.start;lastEnd=Math.max(lastEnd,loc.end);observations++;
+   if(isE){
+    if(!entryKinds.has(c[2])||!c[3].trim()||!parseControl(c[4]))bad("invalid E contents");
+    entries.add(c[1].split(" | ")[0]);ecount++;
    }else{
-    if(!localB(parts[1])||bid.has(parts[1])||parts.slice(3,7).some(x=>!x)||!controls.has(parts[7]))fail("invalid B fields");
-    bid.add(parts[1]);
+    if(!boundaryKind.test(c[2])||!parseBoundary(c[3])||!parseControl(c[4]))bad("invalid B contents");
+    if(c.length===6){
+      if(!c[5].startsWith("FOR=")||!parseLocation(c[5].slice(4))||
+          c[5].slice(4).includes(" | "))bad("invalid FOR");
+      else links.push(c[5].slice(4));
+    }
+    bcount++;
    }
-   let observed=false;
-   for(const opt of parts.slice(8)){
-    const at=opt.indexOf("="),key=opt.slice(0,at),value=opt.slice(at+1);
-    if(at<1||at===opt.length-1){fail("empty option");continue;}
-    if(!(tag==="E"?["in","ctl","unk","svc","b"]:["ctl","unk"]).includes(key))fail("unknown tag "+key);
-    if(key==="ctl")observed=true;
-    if(key==="b")for(const id of value.split(","))refs.push(id);
-   }
-   if(parts[7]==="observed"&&!observed)fail("observed control lacks ctl");
+   const key=tag+"\t"+c[1]+"\t"+c[2]+"\t"+c[3];
+   if(seenObs.has(key))bad("duplicate E/B observation");
+   seenObs.add(key);
   }else if(tag==="U"||tag==="L"){
-   if(parts.length!==2||!parts[1])fail("invalid U/L");
+   if(c.length!==2||!c[1].trim())bad("invalid U/L");
+   if(tag==="L")hasL=true;
   }else if(tag==="END"){
-   if(parts.length!==1)fail("invalid END");
+   if(c.length!==1||hasL)bad("END after incomplete L or with fields");
    current=null;
   }else if(tag==="MORE"){
-   const loc=parts[1]==="0"?null:parseLocation(parts[1]);
-   if(parts.length!==2||(!loc&&parts[1]!=="0")||(loc&&(loc.path!==current||loc.start!==loc.end||loc.start<=position))||(!loc&&(position>0||observations>0))||i!==lines.length-1)fail("invalid MORE/cursor");
-   more=true;current=null;
-  }else fail("unknown record "+tag);
+   const ref=c[1]==="0"?null:parseLocation(c[1]);
+   if(c.length!==2||i!==lines.length-1||foundMore||
+      (ref?(ref.path!==current||ref.start!==ref.end||ref.comment!==null||
+        ref.start<=position||ref.start<lastEnd):(c[1]!=="0"||position>0||observations>0)))bad("invalid MORE cursor");
+   foundMore=true;current=null;
+  }else bad("unknown record "+tag);
  }
- if(!seen.size)fail("no F records");
- if(current!==null)fail("unterminated F section");
- if(lines.filter(x=>x.startsWith("E\t")).length>25||lines.filter(x=>x.startsWith("B\t")).length>25)fail("batch cap");
- for(const id of refs)if(!localB(id)||!bid.has(id))fail("unknown B reference "+id);
+ if(!seenFiles.size)bad("no file section");
+ if(current!==null)bad("missing END/MORE");
+ if(ecount>25||bcount>25)bad("record count exceeded");
+ for(const link of links)if(!entries.has(link))bad("FOR does not match an emitted E location");
  return errors;
 }

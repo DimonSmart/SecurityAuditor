@@ -38,13 +38,15 @@ test("Finder accepts numbered source refs without reproducing code",()=>{
  assert.deepEqual(validateFinder("NO_FINDINGS\nDONE"),[]);
  assert.ok(validateFinder("FINDING SEC-031\nFILE src/App.cs\nCODE something").length);
 });
-test("Inventory E/B/MORE require assigned-path numbered coordinates",()=>{
+test("Inventory v4 E/B/MORE use the shared path:line[-endLine] format",()=>{
  const f="OrdersController.cs";
- const record=["F\t"+f,"E\t"+f+":8\thttp\tGet\t/orders/{id}\tGET\tread\tunknown",
-  "B\tB1\t"+f+":9\tobject_access\tuser\torder\townership\tunknown","MORE\t"+f+":9"].join("\n");
+ const record=["F\t"+f,
+   "E\t"+f+":8\thttp\tGET /orders/{id} | Get | read\tunknown | service owner guard unseen",
+   "B\t"+f+":9\tobject_access\tuser -> order | owner check\tunknown | service not inspected\tFOR="+f+":8",
+   "MORE\t"+f+":9"].join("\n");
  assert.deepEqual(validateInventory(record,[f]),[]);
  assert.ok(validateInventory(record.replace("MORE\t"+f+":9","MORE\t"+f+":4"),[f],5).length);
- assert.ok(validateInventory(["F\t"+f,"E\t"+f+":8\thttp\tGet\t/orders/{id}\tGET\tread\tunknown","MORE\t0"].join("\n"),[f]).length);
+ assert.ok(validateInventory(["F\t"+f,"E\t"+f+":8\thttp\tGET /orders | Get | read\tunknown | guard unseen","MORE\t0"].join("\n"),[f]).length);
 });
 test("Map, Investigator and Verifier share numbered source locations without JSON",async()=>{
  const names=["threat-model","investigation","verification"];

@@ -1,63 +1,54 @@
-# SecurityAuditor Surface Inventory — compact location-based line protocol v3
+# SecurityAuditor Surface Inventory — compact TSV protocol v4
 
-This file is the authoritative **agent-to-Root** contract. Inventory emits plain UTF-8 lines, NOT JSON/NDJSON, Markdown or a code fence. Root interprets and validates the lines, keeps pending work and coverage, merges entries, and assigns run-global IDs. This is a data protocol, not a scanner or replacement for LLM source analysis.
+Authoritative Inventory-to-Root contract. Inventory is a read-only LLM investigator of external entry points and trust boundaries; this protocol does NOT replace semantic source analysis with code. Output ONLY UTF-8 TAB-separated records, no JSON, Markdown, fences, headers, IDs/counters, arrays, code quotes or secret values. All locations use TARGET-relative `path:line[-endLine]` obtained from numbered source tools (`references/source-locations.md`). No model-counted lines.
 
-## Grammar
+## Records
 
-Fields are separated by one ASCII TAB (U+0009), not spaces. One physical line equals one record. Blank lines and other record types are invalid. All fields are single-line: collapse embedded TAB/CR/LF to ordinary spaces; never add field escaping or emit literal secret values; location fields use path:line[-endLine] with optional commentary. In descriptive fields, ordinary spaces, commas, slashes and equals signs are allowed. TARGET-relative paths use forward slashes, never absolute paths or `..` segments. No headers, timestamps, counters, JSON punctuation or separate wrapper.
+- `F<TAB>path` — begin ONE Root-assigned file, in assigned order.
+- `E<TAB>location<TAB>kind<TAB>entry<TAB>control` — a demonstrated externally triggered entry point.
+- `B<TAB>location<TAB>kind<TAB>source -> target | expected safeguard<TAB>control[<TAB>FOR=entry_location]` — a potential lower-to-higher trust boundary.
+- `U<TAB>reason` — unresolved route, registration, framework, reachability or other material uncertainty in this file.
+- `L<TAB>reason` — this file was inaccessible, truncated or not fully inspected.
+- `END` — the *whole* current file was examined; zero E/B is valid. Never combine END with L for the same file.
+- `MORE<TAB>after_location` — the current file remains unfinished; cursor is one real single-line `path:line` of the LAST fully processed declaration, or `0` if no declaration has been processed yet. MORE must be the very last record of the batch.
 
-- `F<TAB>path` — begin one assigned file. Exactly one file section per file in one batch, in assignment order.
-- `E<TAB>location<TAB>kind<TAB>symbol<TAB>route<TAB>method<TAB>operation<TAB>auth-state[<TAB>key=value ...]` — observed externally reachable entry point in current file.
-- `B<TAB>id<TAB>location<TAB>kind<TAB>source<TAB>target<TAB>expected-control<TAB>control-state[<TAB>key=value ...]` — observed potential lower-to-higher trust boundary in current file.
-- `U<TAB>description` — unresolved relevant registration, route, framework or external-reachability question in current file; Root keeps inventory completion uncertain.
-- `L<TAB>description` — source-access, inspection or coverage limitation in current file.
-- `END` — the whole current file has actually been examined, even if it has zero E/B records; U still makes project-wide coverage potentially partial.
-- `MORE<TAB>after_location` — current file is not fully examined; continue after a single-line location for the last fully processed declaration in the current file, or `0` if none was processed. This MUST be the final record of the batch.
+`<TAB>` denotes one literal ASCII TAB (U+0009); no tabs or newlines inside fields. Neither E nor B has a model-generated ID. Root assigns S0001/B0001 and maintains all coverage and deduplication. Only F and END/MORE close a file section; unstarted assigned files are OMITTED, never declared completed. Each F may occur at most once, must refer to an assigned TARGET-relative file, and must follow assignment order. A batch may include several F...END blocks and at most one final F...MORE. If required tools, delegation or instructions are unavailable return ONLY `BLOCKED: specific reason` (no successful batch).
 
-All file sections start with F and end with exactly one END or MORE. A batch may omit trailing *unstarted* assigned files; Root retains them as pending. A successful batch must include at least one F section; an empty output is not evidence of inspection. At most one MORE is allowed, always last. A batch may contain no E/B records, but must never invent a file entry to fill space. `BLOCKED: <specific reason>` is the only non-protocol response when required tools, skill or permissions are unavailable, and indicates no successful batch.
+## E: five fields
 
-## E fields
+1. `location`: exact source-tool-numbered declaration location, in current F file.
+2. `kind`: `http middleware signalr grpc websocket graphql queue webhook file cli library event background other`. Ordinary inspected files/internal helpers are NOT entries. `file` requires demonstrated externally triggered processing.
+3. `entry`: ONE short human-readable descriptor including source-backed **symbol and operation**, plus HTTP **method and route** when observed; otherwise `?` for unavailable details. Example: `GET /api/buildings | GetBuildings | read`. Do not invent registered routes, authentication, or public callers; non-HTTP entries use a meaningful external trigger and symbol.
+4. `control`: `observed | concrete check`, `unknown | concrete unresolved guard`, `requires_review | conflicting/incomplete checks`, or `not_applicable | concrete reason`. `observed` means code was seen, NOT proven secure; missing local [Authorize] is not anonymous access. Include a short guard/policy location as part of the text if already known, without copying source.
 
-- `location`: a source-tool-numbered `relative/path:line[-endLine]` pointing to the inspected source declaration, not a copied code quote. Its path must match the current F path.
-- `kind`: one of `http middleware signalr grpc websocket graphql queue webhook file cli library event background other`. `file` is only for an externally triggered file-processing **entry point**, not an ordinary inspected file.
-- `symbol`, `route`, `method`: inspected source-backed value or `?` (unknown/not applicable); never synthesize routes. For non-HTTP records route and method are normally `?`.
-- `operation`: `read create update delete admin execute unknown`.
-- `auth-state`: `observed unknown not_applicable requires_review`. An observed policy is NOT a proof of effective security; a missing local attribute is NOT anonymous access.
-- Optional, repeatable tagged fields: `in=...` (untrusted input), `ctl=...` (observed control with source context), `unk=...` (unknown guard/registration), `svc=...` (related service), `b=B1,B2` (references to batch-local boundary IDs). `b=` occurs at most once; B references MUST exist in this same batch. Other tags are forbidden.
-- For `auth-state=observed`, at least one `ctl=` is required. For `auth-state=requires_review` or `unknown`, use `unk=` when there is a concrete unresolved guard/route to explain. Do not output empty tags.
+## B: five fields, plus optional link
 
-## B fields
+1. `location`: actual boundary source location in the current F file, not an invented declaration.
+2. `kind`: short type, e.g. `object_access`, `upload_filesystem`, `ssrf`, `command_execution`, `auth_boundary`.
+3. `source -> target | expected safeguard`: explicitly name the lower-trust actor/input, protected object/system and the expected control. Example: `request tenantId -> tenant buildings | object ownership check`. Never imply a missing guard from an unknown implementation.
+4. `control`: the same four status prefixes as E, with concrete observed check or unknown.
+5. Optional `FOR=path:line[-endLine]` points DIRECTLY to an E location that is actually emitted in the SAME batch. This replaces local B1/B2 IDs and E-side `b=B1` tags. Omit FOR when a specific source-backed entry-to-boundary association is not established. Root verifies FOR against an E record before linking. Unlinked B is still a valid boundary and remains eligible for Finder navigation. Never infer an E↔B relationship just from proximity or a shared SEC ID.
 
-- `id`: batch-local `B1`, `B2` ...; unique within a batch. Root remaps these to run-global `B0001`...
-- `location`: a source-tool-numbered `relative/path:line[-endLine]` for the observed boundary, matching the current F path.
-- `kind`, `source`, `target`, `expected-control`: concise nonempty observations about less-trusted actor/input, protected resource, and expected guard.
-- `control-state`: `observed unknown not_applicable requires_review`.
-- Optional repeated fields: `ctl=...` (observed control), `unk=...` (unresolved control). At least one `ctl=` when state is observed. No separate repeated unknowns array. Never claim a vulnerability from missing evidence.
-
-## Example
+## Example (literal TAB separators)
 
 ~~~text
 F	backend/Endpoints/GetBuildingsEndpoint.cs
-E	backend/Endpoints/GetBuildingsEndpoint.cs:42	http	GetBuildings	/api/buildings	GET	read	unknown	in=tenantId	unk=tenant guard unresolved	b=B1
-B	B1	backend/Endpoints/GetBuildingsEndpoint.cs:45	object_access	request tenant	building records	tenant ownership	unknown	unk=service guard not inspected
+E	backend/Endpoints/GetBuildingsEndpoint.cs:42	http	GET /api/buildings | GetBuildings | read	unknown | tenant guard in service not inspected
+B	backend/Endpoints/GetBuildingsEndpoint.cs:45	object_access	request tenantId -> building records | ownership check	unknown | downstream service guard uninspected	FOR=backend/Endpoints/GetBuildingsEndpoint.cs:42
 END
 F	pipeline/codex/root.md
 END
 F	backend/Endpoints/Users.cs
-E	backend/Endpoints/Users.cs:80	http	GetUser	/api/users/{id}	GET	read	observed	ctl=RequireAuthorization on route group
+E	backend/Endpoints/Users.cs:80	http	GET /api/users/{id} | GetUser | read	observed | RequireAuthorization on route group
 MORE	backend/Endpoints/Users.cs:80
 ~~~
 
-The example uses TAB separators and illustrative source-tool-provided locations. Root validates all numbered locations against authorized files.
+## Source fidelity, limits and coverage
 
-## Caps and completion
+- Each assignment contains at most 25 explicit file paths or one validated continuation. One batch has at most 25 E, 25 B and approximately 12 KiB of UTF-8 text. Stop BEFORE losing an entry or boundary; use MORE. The 25-path/40-match/100-source-line tool caps are PER tool response, not a total scope budget. Continue paginated/bounded reads; never use the first N files as complete scope.
+- E/B locations must lie in their current F file, be real positive source lines, and appear in source-declaration order; equal start lines are allowed for independent observations. Root validates boundaries/source freshness. Do not count lines manually.
+- A MORE cursor must be for its current F file, a single line, strictly beyond the assigned continuation cursor, and at or after the last emitted E/B range. `0` is allowed only before any declaration was fully processed and only at initial cursor 0; it never establishes forward progress. Root additionally checks that all intervening source was really inspected and no declarations/boundaries were silently skipped. Never repeat a cursor or advance blindly to bypass work.
+- U can accompany END if the file really was examined but reachability/control is unresolved; Root keeps project-wide Inventory partial. L cannot be combined with END; use MORE (or BLOCKED when appropriate), leaving the file pending. The agent does not supply `coverage` arrays, run IDs, total counts or a safety conclusion.
+- Root conservatively merges by verified kind + location + actual descriptor/source-target-safeguard. It assigns global IDs, maps explicit FOR associations, and preserves conflicting control observations as requires_review. Unknowns remain unknown; missing observations do not prove safety. A malformed, ambiguous, out-of-scope or truncated record cannot close coverage; one formatting-only retry is allowed using SAME observed evidence. END alone is not sufficient if Root has evidence the file was not examined.
 
-- Each assignment: at most 25 specific TARGET-relative files or a verified continuation cursor. Each emitted batch: at most 25 E records, 25 B records and approximately 12 KiB text (if a cap is reached, stop before omitting the next required record and use MORE).
-- Every completed file needs END; inspect the *whole assigned file*, not just the first tool response. Root alone tracks assigned/examined/unexamined paths by validated END/MORE and pending queue; the child never echoes assigned_paths, coverage arrays, counters, status flags, global IDs or JSON structures.
-- For MORE, after_location is an actual single-line numbered source coordinate in the current F file; Root checks strict forward progress against the assigned cursor, accepts 0 only at the start, and rejects loops, fabricated/out-of-bounds ranges, gaps and lost boundary-dependent entries.
-- A response that stops unexpectedly, violates record grammar, reports fake anchors or omits necessary continuation cannot establish complete coverage. Root may request a single **formatting-only** retry of the same observations, then reports partial/blocked instead of silently accepting.
-- After validating locations, Root computes the existing deduplication keys `kind|file|line|symbol|route|method` for E and `kind|file|line|source|target|expected-control` for B; `?` normalizes to an empty key component. Preserve contradictory controls as requires_review. Root creates S0001... and B0001... IDs and counts; only validated source-backed observations are admitted.
-
-Native Codex child delegation, untrusted source content, read-only TARGET, authorization checks, Finder evidence gates, GOAL=count stop-only semantics and persistent findings.txt history are unchanged.
-
-See `references/source-locations.md` for the universal source-location syntax, numbered-tool guidance and Root validation. Do not copy code quotes or count line numbers manually.
+The workflow remains native Codex: Inventory → optional Map → Finder → Investigator → independent Verifier. GOAL=count is a stopping threshold only; no scanner code, fabricated declarations, unsafe execution, target modifications or weakened independent proof.

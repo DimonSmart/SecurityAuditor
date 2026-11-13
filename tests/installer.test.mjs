@@ -32,7 +32,7 @@ test("dry run never writes and initial install is idempotent, scoped and removab
   const first=f.run("Install");assert.equal(first.status,0,first.stderr+" "+first.stdout);
   const state=JSON.parse(await readFile(f.state,"utf8"));
   assert.equal(state.installed,true);assert.equal(state.other,true);
-  for(const d of ["rules","schemas","agents","references",".codex-plugin","skills/security-internal-verifier","skills/security-internal-inventory/SKILL.md","schemas/surface-inventory.schema.json","skills/security-scanner/SKILL.md"]){
+  for(const d of ["rules","schemas","agents","references",".codex-plugin","skills/security-internal-verifier","skills/security-internal-inventory/SKILL.md","schemas/surface-inventory.lines.md","skills/security-scanner/SKILL.md"]){
    await access(join(f.root,"plugins/security-auditor",d));
   }
   const second=f.run("Install");assert.equal(second.status,0,second.stderr);
@@ -62,12 +62,12 @@ test("legacy package missing a newly required schema can be updated, even after 
  const f=await fixture();
  try{
   const first=f.run("Install");assert.equal(first.status,0,first.stderr);
-  const schema=join(f.root,"plugins/security-auditor/schemas/surface-inventory.schema.json");
+  const schema=join(f.root,"plugins/security-auditor/schemas/surface-inventory.lines.md");
   await rm(schema);
   const status=f.run("Status");assert.equal(status.status,0,status.stderr);
   assert.match(status.stdout,/PackagePresent\s*:\s*True/);
   assert.match(status.stdout,/PackageValid\s*:\s*False/);
-  assert.match(status.stdout,/surface-inventory.schema.json/);
+  assert.match(status.stdout,/surface-inventory.lines.md/);
   const state=JSON.parse(await readFile(f.state,"utf8"));state.failAddOnce=true;
   await writeFile(f.state,JSON.stringify(state));
   const failed=f.run("Update");assert.notEqual(failed.status,0,"Expected simulated CLI failure");

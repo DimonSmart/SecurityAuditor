@@ -1,6 +1,6 @@
 # SecurityAuditor
 
-SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and the original JSON contracts. No MCP server, scripted scanning runtime or custom agent registration is required.
+SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and compact Inventory line records alongside JSON contracts for other agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
 
 The primary user-facing command is **`$security-scanner`** (an alias for the canonical **`$security-audit`** Skill). Root Codex orchestrates actual native **generic** subagents with separately loaded internal Skills: Inventory (mandatory in full) → optional Map → Finder(s) → Investigator → Verifier (with a bounded Inspector for a concrete question). The 15 authoritative role definitions are `skills/security-internal-*/SKILL.md`. They are intended for delegation by the public Skill, **not direct user invocation**. Their detailed role instructions remain self-contained; the orchestrator passes an absolute installed ROLE_SKILL path rather than copying each role prompt into the parent context.
 
@@ -65,15 +65,15 @@ $security-audit MODE=full GOAL=type TYPE="Path Traversal" COUNT=1
 TARGET=<current-project> SCOPE=src MAX_WAVES=4 MAX_INVESTIGATIONS=12
 ```
 
-## Surface Inventory & Trust Boundary Mapping (v0.4.0)
+## Surface Inventory & Trust Boundary Mapping (v0.5.0)
 
-In `MODE=full`, Root first enumerates authorized project source paths and delegates sequential portions to the internal `security-internal-inventory` role. Each strict [surface-inventory.schema.json](schemas/surface-inventory.schema.json) result contains **up to 25 entries and 25 trust boundaries** with source-backed anchors, observed/unknown authorization controls and explicit continuation/limitations. Root deduplicates entries and boundaries, assigns stable run-local IDs and retains unexamined files and unknown registrations when budget ends. The number of discovered endpoints is a **lower bound** if inventory is partial. Missing `[Authorize]` is not automatically missing enforcement, and Inventory itself cannot produce vulnerabilities.
+In `MODE=full`, Root enumerates authorized source paths and delegates sequential batches to the internal `security-internal-inventory` role. Each response follows a strict **compact [line protocol](schemas/surface-inventory.lines.md)**: F begins a file, E records an external entry, B a boundary, U/L uncertainties or limitations, and END/MORE file completion or continuation. The model does **not** produce nested JSON, per-entry repeated paths, counters, or coverage arrays. Root validates source anchors, deduplicates E/B records, assigns stable run IDs, and tracks pending paths. Ordinary inspected files are never automatically external entry points. Unknown guards remain unknown. Inventory itself cannot report vulnerabilities.
 
 Map is still optional and only ranks **which areas to inspect first**; it never excludes the rest. Root gives each relevant Finder a narrow set of surface IDs, locations, trust boundaries and unknowns. The Finder must independently inspect sources and may return `reviewed_surfaces` with the exact assigned ID and inspected source evidence. Assignment or a search hit alone do not mean reviewed. Root tracks `inventory_only → assigned → reviewed → investigated → verified` per surface; verified coverage is **not equivalent** to a confirmed vulnerability.
 
 The final **Surface coverage** section reports inventory complete/partial status, batches, discovered HTTP and other entries, unresolved trust boundaries, actual reviewed and unreviewed counts, and remaining dynamic routes/inaccessible/unsupported paths. With incomplete inventory it never claims repository-wide coverage. `MAX_INVENTORY_BATCHES=8` is independent of Finder/investigation budgets; an exhausted inventory may still lead to a partial security scan. `MODE=smoke` skips Inventory and still launches exactly one Files Finder; `discovery` may inventory. `GOAL=count` changes **only** when to stop after Verifier confirmations, not the inventory or Finder plan. No persistent coverage database exists and `findings.txt` is unchanged.
 
-To verify a real native delegation, run `tests/manual/surface-inventory.md` in Codex CLI. Node tests validate only the JSON/ledger fixture contract; they **cannot** prove native spawn/read behavior.
+To verify a real native delegation, run `tests/manual/surface-inventory.md` in Codex CLI. Node tests check only the TSV grammar and fixture/ledger contracts; they **cannot** prove native spawn/read behavior or LLM source-analysis correctness.
 
 ## Reporting and persistent history
 

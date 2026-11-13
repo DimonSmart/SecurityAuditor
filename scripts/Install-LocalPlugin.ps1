@@ -58,8 +58,8 @@ function Assert-Package([string]$path) {
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/threat-model.schema.json',
-        'schemas/investigation.schema.json','schemas/verification.schema.json',
+        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/threat-model.lines.md',
+        'schemas/investigation.lines.md','schemas/verification.lines.md',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
     }
@@ -82,7 +82,10 @@ function Assert-Package([string]$path) {
         if (-not $inventoryProtocol.Contains($token)) { throw "Invalid Inventory line protocol: missing $token" }
     }
     foreach ($name in @('threat-model','investigation','verification')) {
-        $null = Get-Content -LiteralPath (Join-Path $path "schemas/$name.schema.json") -Raw | ConvertFrom-Json
+        $protocol = Get-Content -LiteralPath (Join-Path $path "schemas/$name.lines.md") -Raw
+        if (-not ($protocol.Contains('STATUS') -or $protocol.Contains('NO_PRIORITIES'))) {
+            throw "Invalid $name line protocol"
+        }
     }
 }
 function Get-PackageFingerprint([string]$path) {

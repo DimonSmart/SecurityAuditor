@@ -46,13 +46,11 @@ test("Inventory E/B/MORE require assigned-path numbered coordinates",()=>{
  assert.ok(validateInventory(record.replace("MORE\t"+f+":9","MORE\t"+f+":4"),[f],5).length);
  assert.ok(validateInventory(["F\t"+f,"E\t"+f+":8\thttp\tGet\t/orders/{id}\tGET\tread\tunknown","MORE\t0"].join("\n"),[f]).length);
 });
-test("Map, Investigator and Verifier schema evidence uses one location field",async()=>{
- for(const name of ["threat-model","investigation","verification"]){
-  const schema=JSON.parse(await readFile("schemas/"+name+".schema.json","utf8"));
-  const item=name==="threat-model"?schema.properties.priorities.items:schema.properties.evidence.items;
-  assert.ok(item.required.includes("location"),name);
-  assert.ok(!item.required.includes("quote"),name);
-  assert.ok(!item.required.includes("line"),name);
-  assert.ok(!item.required.includes("file"),name);
+test("Map, Investigator and Verifier share numbered source locations without JSON",async()=>{
+ const names=["threat-model","investigation","verification"];
+ for(const name of names){
+  const protocol=await readFile("schemas/"+name+".lines.md","utf8");
+  assert.match(protocol,/line\[-endLine\]/);
+  assert.doesNotMatch(protocol,/schema\.json/);
  }
 });

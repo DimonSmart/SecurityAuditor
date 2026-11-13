@@ -1,6 +1,6 @@
 # SecurityAuditor
 
-SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and compact Inventory line records alongside JSON contracts for other agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
+SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and compact line protocols for all delegated agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
 
 The primary user-facing command is **`$security-scanner`** (an alias for the canonical **`$security-audit`** Skill). Root Codex orchestrates actual native **generic** subagents with separately loaded internal Skills: Inventory (mandatory in full) → optional Map → Finder(s) → Investigator → Verifier (with a bounded Inspector for a concrete question). The 15 authoritative role definitions are `skills/security-internal-*/SKILL.md`. They are intended for delegation by the public Skill, **not direct user invocation**. Their detailed role instructions remain self-contained; the orchestrator passes an absolute installed ROLE_SKILL path rather than copying each role prompt into the parent context.
 
@@ -54,7 +54,7 @@ The Skill chooses TARGET from the current Codex workspace/Git repository unless 
 
 ## Modes and budgets
 
-`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, source-location Finder text handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map after Inventory. Inventory and Finder use compact text; other agent JSON uses numbered source locations. Protocols live in [schemas](schemas/).
+`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, source-location Finder text handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map after Inventory. All delegated roles use compact text with numbered source locations. Protocols live in [schemas](schemas/).
 
 For full scans, `GOAL=count COUNT=3` adds **only** an early stop after three unique Verifier confirmations; without it, the same full-audit search continues under its normal limits. `GOAL=type TYPE="SQL Injection" COUNT=1` applies an exact subtype/SEC filter; `GOAL=hypothesis HYPOTHESIS="..."` evaluates just one concrete suspected flow. Limits default to `MAX_INVENTORY_BATCHES=8` sequential Inventory batches, `MAX_WAVES=4` (up to two Finders per wave) and `MAX_INVESTIGATIONS=12`. Explicit positive overrides are respected. These budgets can end a run before COUNT is reached: an incomplete result is reported as partial, not safe.
 
@@ -84,7 +84,11 @@ src/FileService.cs:42
 src/FileService.cs:42-58 | Suspicious path operation
 ```
 
-Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use `location` in JSON instead of nested `file` + `quote`. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+
+### Map, Investigator and Verifier output (0.8.0)
+
+Map returns `P category` plus a numbered location and optional `LIMIT` (or `NO_PRIORITIES`). Investigator returns `STATUS`, `WHY`, numbered evidence and optional `NEED path`. Verifier returns `STATUS`, `WHY`, numbered evidence, and `SEVERITY` only for confirmed findings. Root supplies the candidate identity, validates source coordinates, and preserves the existing counterevidence and independent-verification requirements. See [Map](schemas/threat-model.lines.md), [Investigator](schemas/investigation.lines.md), [Verifier](schemas/verification.lines.md).
 
 ## Reporting and persistent history
 

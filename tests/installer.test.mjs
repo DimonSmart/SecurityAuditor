@@ -71,7 +71,7 @@ test("legacy package missing a newly required schema can be updated, even after 
   const status=f.run("Status");assert.equal(status.status,0,status.stderr);
   assert.match(status.stdout,/PackagePresent\s*:\s*True/);
   assert.match(status.stdout,/PackageValid\s*:\s*False/);
-  assert.match(status.stdout,/surface-inventory.lines.md/);
+  assert.match(status.stdout.replace(/\s+/g,""),/surface-inventory\.lines\.md/);
   const state=JSON.parse(await readFile(f.state,"utf8"));state.failAddOnce=true;
   await writeFile(f.state,JSON.stringify(state));
   const failed=f.run("Update");assert.notEqual(failed.status,0,"Expected simulated CLI failure");

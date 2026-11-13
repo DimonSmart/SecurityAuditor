@@ -17,7 +17,7 @@ $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
 $dirs = @('.codex-plugin','skills','rules','schemas','agents','references')
-$roles = @('map','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
+$roles = @('inventory','map','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -58,7 +58,7 @@ function Assert-Package([string]$path) {
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/threat-model.schema.json','schemas/scan-result.schema.json',
+        'schemas/surface-inventory.schema.json','schemas/threat-model.schema.json','schemas/scan-result.schema.json',
         'schemas/investigation.schema.json','schemas/verification.schema.json',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
@@ -75,7 +75,7 @@ function Assert-Package([string]$path) {
             -not ($content -match '(?m)^description:') -or
             -not $content.Contains('Original role protocol')) { throw "Incomplete internal Skill $role" }
     }
-    foreach ($name in @('threat-model','scan-result','investigation','verification')) {
+    foreach ($name in @('surface-inventory','threat-model','scan-result','investigation','verification')) {
         $null = Get-Content -LiteralPath (Join-Path $path "schemas/$name.schema.json") -Raw | ConvertFrom-Json
     }
 }

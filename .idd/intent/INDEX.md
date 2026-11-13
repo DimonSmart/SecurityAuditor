@@ -33,3 +33,4 @@ opened.
 | IDD-0003 | Spec | Finding evidence and verification | Candidate lifecycle and confirmed results |
 | IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
 | IDD-0005 | Spec | Scan history | Optional history for full audits |
+| IDD-0006 | Spec | Surface inventory and trust boundaries | Scoped, budgeted entry-point discovery and evidenced review coverage |

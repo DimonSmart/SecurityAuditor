@@ -1,7 +1,7 @@
 {
   "name": "security-auditor",
-  "version": "0.10.0",
-  "description": "Declarative SecurityAuditor: native agents, bounded source review, 74 SEC checks, whole-file SEC history",
+  "version": "0.11.0",
+  "description": "Declarative SecurityAuditor: native Scheduler, bounded file/SEC checks, 74 SEC rules, whole-file SEC history",
   "author": {
     "name": "DimonSmart"
   },

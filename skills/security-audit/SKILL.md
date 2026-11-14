@@ -42,7 +42,7 @@ ENTRIES 1
 HTTP 1
 BOUNDARIES 0
 UNKNOWN_CONTROLS 1
-E S0001 src/Api.cs:42 http | GET /orders | GetOrders | read | unknown | global authorization uninspected
+E	S0001	src/Api.cs:42	http	GET /orders | GetOrders | read	unknown | global authorization uninspected
 AFTER src/Api.cs
 END partial
 ```

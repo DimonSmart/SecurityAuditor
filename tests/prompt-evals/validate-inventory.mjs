@@ -61,8 +61,8 @@ export function validateInventory(response,assignedPaths,startAfter=0){
    const key=tag+"\t"+c[1]+"\t"+c[2]+"\t"+c[3];
    if(seenObs.has(key))bad("duplicate E/B observation");
    seenObs.add(key);
-  }else if(tag==="U"||tag==="L"){
-   if(c.length!==2||!c[1].trim())bad("invalid U/L");
+  }else if(tag==="L"){
+   if(c.length!==2||!c[1].trim())bad("invalid L");
    if(tag==="L")hasL=true;
   }else if(tag==="END"){
    if(c.length!==1||hasL)bad("END after incomplete L or with fields");

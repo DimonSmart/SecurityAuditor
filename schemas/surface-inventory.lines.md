@@ -1,4 +1,4 @@
-# SecurityAuditor Surface Inventory — compact TSV protocol v4
+# SecurityAuditor Surface Inventory — compact TSV protocol v5
 
 Authoritative Inventory-to-Root contract. Inventory is a read-only LLM investigator of external entry points and trust boundaries; this protocol does NOT replace semantic source analysis with code. Output ONLY UTF-8 TAB-separated records, no JSON, Markdown, fences, headers, IDs/counters, arrays, code quotes or secret values. All locations use TARGET-relative `path:line[-endLine]` obtained from numbered source tools (`references/source-locations.md`). No model-counted lines.
 
@@ -7,7 +7,6 @@ Authoritative Inventory-to-Root contract. Inventory is a read-only LLM investiga
 - `F<TAB>path` — begin ONE Root-assigned file, in assigned order.
 - `E<TAB>location<TAB>kind<TAB>entry<TAB>control` — a demonstrated externally triggered entry point.
 - `B<TAB>location<TAB>kind<TAB>source -> target | expected safeguard<TAB>control[<TAB>FOR=entry_location]` — a potential lower-to-higher trust boundary.
-- `U<TAB>reason` — unresolved route, registration, framework, reachability or other material uncertainty in this file.
 - `L<TAB>reason` — this file was inaccessible, truncated or not fully inspected.
 - `END` — the *whole* current file was examined; zero E/B is valid. Never combine END with L for the same file.
 - `MORE<TAB>after_location` — the current file remains unfinished; cursor is one real single-line `path:line` of the LAST fully processed declaration, or `0` if no declaration has been processed yet. MORE must be the very last record of the batch.
@@ -48,7 +47,7 @@ MORE	backend/Endpoints/Users.cs:80
 - Each assignment contains at most 25 explicit file paths or one validated continuation. One batch has at most 25 E, 25 B and approximately 12 KiB of UTF-8 text. Stop BEFORE losing an entry or boundary; use MORE. The 25-path/40-match/100-source-line tool caps are PER tool response, not a total scope budget. Continue paginated/bounded reads; never use the first N files as complete scope.
 - E/B locations must lie in their current F file, be real positive source lines, and appear in source-declaration order; equal start lines are allowed for independent observations. Root validates boundaries/source freshness. Do not count lines manually.
 - A MORE cursor must be for its current F file, a single line, strictly beyond the assigned continuation cursor, and at or after the last emitted E/B range. `0` is allowed only before any declaration was fully processed and only at initial cursor 0; it never establishes forward progress. Root additionally checks that all intervening source was really inspected and no declarations/boundaries were silently skipped. Never repeat a cursor or advance blindly to bypass work.
-- U can accompany END if the file really was examined but reachability/control is unresolved; Root keeps project-wide Inventory partial. L cannot be combined with END; use MORE (or BLOCKED when appropriate), leaving the file pending. The agent does not supply `coverage` arrays, run IDs, total counts or a safety conclusion.
+- L cannot be combined with END; use MORE (or BLOCKED when appropriate), leaving the file pending. END means the assigned source was fully inspected, not that all runtime registrations or safeguards are known. Record uncertainty about observed entries/boundaries in existing E/B fields; do not emit a standalone uncertainty record or invent an E/B for an unproven registration. The agent does not supply `coverage` arrays, run IDs, total counts or a safety conclusion.
 - Root conservatively merges by verified kind + location + actual descriptor/source-target-safeguard. It assigns global IDs, maps only unambiguous source-backed FOR associations, and preserves conflicting control observations as requires_review. An ambiguous FOR leaves the B observation valid and unlinked, with the relationship unresolved; it does not by itself invalidate an otherwise fully inspected file's END. Unknowns remain unknown; missing observations do not prove safety. Malformed, out-of-scope or truncated records cannot close coverage; one formatting-only retry is allowed using SAME observed evidence. END alone is not sufficient if Root has evidence the file was not examined.
 
 The workflow remains native Codex: Inventory → optional Map → Finder → Investigator → independent Verifier. GOAL=count is a stopping threshold only; no scanner code, fabricated declarations, unsafe execution, target modifications or weakened independent proof.

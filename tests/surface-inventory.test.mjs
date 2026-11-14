@@ -15,7 +15,7 @@ const B=(file,line,control="unknown | service guard not inspected",forEntry=null
 
 function parseBatch(data,assigned,startAfter=0){
  assert.deepEqual(validateInventory(data,assigned,startAfter),[]);
- const entries=[],boundaries=[],completed=[],unknowns=[],limits=[];
+ const entries=[],boundaries=[],completed=[],limits=[];
  let file=null,after=null;
  for(const row of data.split("\n")){
   const p=row.split("\t");
@@ -23,13 +23,12 @@ function parseBatch(data,assigned,startAfter=0){
    case "F":file=p[1];break;
    case "E":entries.push({file,location:parseLocation(p[1]),kind:p[2],descriptor:p[3],control:parseControl(p[4])});break;
    case "B":boundaries.push({file,location:parseLocation(p[1]),kind:p[2],...parseBoundary(p[3]),control:parseControl(p[4]),forEntry:p[5]?.slice(4)||null});break;
-   case "U":unknowns.push({file,reason:p[1]});break;
    case "L":limits.push({file,reason:p[1]});break;
    case "END":completed.push(file);file=null;break;
    case "MORE":after=p[1];file=null;break;
   }
  }
- return {entries,boundaries,completed,unknowns,limits,after,pending:assigned.filter(p=>!completed.includes(p))};
+ return {entries,boundaries,completed,limits,after,pending:assigned.filter(p=>!completed.includes(p))};
 }
 function merge(batches){
  const entries=new Map(),boundaries=new Map(),pendingLinks=[];
@@ -155,11 +154,14 @@ test("ordinary inspected file closes with F+END without fictitious E",()=>{
  assert.deepEqual(b.completed,["pipeline/codex/root.md"]);
 });
 
-test("U leaves a question after END; L forbids END and leaves file pending",()=>{
+test("unknown E/B controls keep inspected files complete; U is invalid; L leaves a file pending",()=>{
  const f="OrdersController.cs";
- const partial=parseBatch("F\t"+f+"\nU\tGlobal registration was not shown\nEND",[f]);
- assert.equal(partial.unknowns.length,1);
- assert.deepEqual(partial.completed,[f]);
+ const examined=parseBatch(["F\t"+f,E(f,9,undefined,"unknown | downstream ownership guard uninspected"),B(f,10),"END"].join("\n"),[f]);
+ assert.deepEqual(examined.completed,[f]);
+ assert.deepEqual(examined.pending,[]);
+ assert.equal(examined.entries[0].control.status,"unknown");
+ assert.equal(examined.boundaries[0].control.status,"unknown");
+ assert.ok(validateInventory("F\t"+f+"\nU\tGlobal registration was not shown\nEND",[f]).length,"U is no longer a valid record");
  assert.ok(validateInventory("F\t"+f+"\nL\tTool result truncated\nEND",[f]).length);
  const halted=parseBatch("F\t"+f+"\nL\tTool output truncated\nMORE\t0",[f]);
  assert.deepEqual(halted.pending,[f]);

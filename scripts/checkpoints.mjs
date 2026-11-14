@@ -2,7 +2,7 @@
 // Mechanical checkpoint storage for the native-Codex security-audit Skill.
 // This program NEVER spawns agents, judges vulnerabilities or validates a native trace.
 import fs from 'node:fs/promises';
-import {createReadStream} from 'node:fs';
+import {createReadStream, constants} from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -52,6 +52,15 @@ const safeSegments = async (p) => {
   }
 };
 const exists = async (p) => {try {await fs.lstat(p); return true;} catch (e) {if (e.code === 'ENOENT') return false; throw e;}};
+const preflightWrite = async (dest) => {
+  let parent = path.dirname(dest);
+  while (!await exists(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) fail('no writable parent');
+    parent = next;
+  }
+  await fs.access(parent, constants.W_OK | constants.X_OK);
+};
 const safeDestination = async (p, target) => {
   if (inside(target, p) || inside(packageRoot, p)) fail('output inside TARGET or installed plugin');
   await safeSegments(p);
@@ -238,12 +247,20 @@ const checkResults = async (dir, tasks, sources) => {
 };
 const load = async (dir, target, scope, compare = true) => {
   await safeSegments(dir);
+  for (const file of ['run.txt','sources.tsv','tasks.tsv','history-events.tsv','history-seed.txt','ids.tsv']) await safeSegments(path.join(dir,file));
+  await safeSegments(path.join(dir,'results'));
   const run = await parseRun(dir);
   if (target && await fs.realpath(absolute(target)) !== run.target) fail('TARGET does not match saved run');
   if (scope && await scopeOf(run.target, scope) !== run.scope) fail('SCOPE does not match saved run');
   await safeDestination(dir, run.target);
   if (compare) await checkSnapshot(dir, run);
   const sources = await sourceIndex(dir);
+  const registry = await readTable(path.join(dir,'ids.tsv'),'kind\tid\tkey_sha256');
+  const taken = new Set(), known = new Set();
+  for (const [kind,id,key] of registry) {
+    if (!['S','B','C'].includes(kind) || !new RegExp('^' + kind + '\\d{4,}$').test(id) || !/^[a-f0-9]{64}$/.test(key) || taken.has(id) || known.has(kind + key)) fail('damaged IDs registry');
+    taken.add(id);known.add(kind + key);
+  }
   const taskData = await readTasks(dir);
   const results = await checkResults(dir, taskData.tasks, sources);
   return {run, sources, ...taskData, results};
@@ -313,10 +330,11 @@ async function main() {
     const dir = o.dir ? absolute(o.dir) : defaultDir;
     await safeDestination(dir, target);
     if (await exists(dir)) fail('checkpoint run directory already exists');
+    await preflightWrite(dir);
     const scanMode = o.scan_mode || 'none';
     if (!['none','FullScan','IncrementalScan'].includes(scanMode)) fail('invalid SCAN_MODE');
     const findings = o.findings_file ? absolute(o.findings_file) : path.join(os.homedir(), '.security-auditor', 'findings', projectKey, 'findings.txt');
-    if (scanMode !== 'none') await safeDestination(findings, target);
+    if (scanMode !== 'none') {await safeDestination(findings, target); await preflightWrite(findings);}
     const snapshot = await scan(target, scope);
     const budgets = {};
     for (const k of budgetKeys) {
@@ -431,7 +449,7 @@ async function main() {
   if (command === 'accept') {
     only(o,['dir','id','input','validated','next_id','next_assignment']);
     const t=s.tasks.get(o.id);
-    if (!t || s.results.complete.has(o.id) || !s.starts.includes(o.id)) fail('task not started or already complete');
+    if (!t || s.results.complete.has(o.id) || !s.starts.some(x => x.id === o.id)) fail('task not started or already complete');
     if (o.validated !== (['inventory','finder'].includes(t.role) ? 'native-trace' : 'source-evidence')) fail('Root must explicitly attest independent evidence validation');
     const input=absolute(o.input);
     if (inside(s.run.target,input) || inside(packageRoot,input)) fail('raw result must be outside TARGET/plugin');

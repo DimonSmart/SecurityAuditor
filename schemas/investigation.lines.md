@@ -1,6 +1,6 @@
 # Investigator — compact evidence text protocol v1
 
-Return ONLY plain UTF-8 lines, not JSON, arrays, fences, candidate IDs or replicated source code. Root owns the single assigned candidate, check ID, scope and history.
+Return ONLY plain UTF-8 lines, not JSON, arrays, fences, candidate IDs or replicated source code. File Scanner owns the single assigned candidate, check ID and scope in MODE=full; Root alone owns persistent history.
 
 Exactly one status line, then one WHY line:
 
@@ -13,4 +13,4 @@ Allowed STATUS: `suspected`, `not_issue`, `needs_context`. `WHY` is one nonempty
 
 `not_issue` requires POSITIVE inspected counterevidence explaining why the FULL candidate claim and every material supported path are excluded. It must cite at least one actual source location; a missing exploit proof or a blocked single route is insufficient. If a material alternative is unresolved, use `needs_context`. `suspected` requires source-backed supported entry and plausible unsafe flow and must cite evidence; a dangerous helper with unknown caller is `needs_context`. A confirmed vulnerability is never an Investigator outcome. Inability to inspect yields needs_context with a reason, not invented evidence.
 
-Root validates each location and known NEED path, keeps missing links unresolved, and independently applies its positive `not_issue` gate before history. No output may assert missing guards based on partial snippets. If a role/required tool is unavailable return only `BLOCKED: specific reason`.
+File Scanner validates in MODE=full each location and known NEED path, keeps missing links unresolved, and independently applies its positive `not_issue` gate before history. No output may assert missing guards based on partial snippets. If a role/required tool is unavailable return only `BLOCKED: specific reason`.

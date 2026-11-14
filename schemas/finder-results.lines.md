@@ -1,6 +1,6 @@
 # Finder — compact source-location protocol v3
 
-Raw Finder-to-Root output is plain UTF-8 lines, not JSON, Markdown or code fences. Root already knows TASK_ID, role, assigned PRIMARY_FILE, exact primary FILES/RANGES, SCOPE and surface IDs. Models do not generate candidate IDs or quote source code.
+Raw Finder-to-parent output is plain UTF-8 lines, not JSON, Markdown or code fences. The caller (File Scanner in full, Root in smoke/discovery) already knows TASK_ID, role, assigned PRIMARY_FILE, exact primary FILES/RANGES, SCOPE and surface IDs. Models do not generate candidate IDs or quote source code.
 
 One finding is **two lines**:
 
@@ -11,14 +11,14 @@ src/Files.cs:42-48 | Untrusted filename appears to reach File.Delete
 
 A different SEC ID on the same flow may be another FINDING block. At most 12 FINDING blocks. The second line MUST be `relative/path:line[-endLine] | brief concrete suspicion` (the ` | ` separator and nonempty comment are mandatory for FINDING). Describe the observed input, operation, or control and the specific reason this flow merits investigation; a generic SEC name or unsupported claim is insufficient. This is an unverified hypothesis, not proof. The shared location format remains unchanged for other roles. Coordinates must come from numbered source tool output, not invented or counted by the model. Do not emit duplicated finding blocks for the same flow and SEC ID.
 
-A genuinely reviewed Root-assigned surface can be documented with a **two-line** receipt (at most 25):
+A genuinely reviewed caller-assigned surface can be documented with a **two-line** receipt (at most 25):
 
 ```text
 REVIEW S0001
 src/FilesController.cs:20-27 | Inspected endpoint, authorization and input flow
 ```
 
-A REVIEW means actual inspection of the assigned surface, not merely search, assignment or Inventory presence. Root validates S-ID, source range and concrete review evidence before raising coverage; an unsupported/empty comment is insufficient to demonstrate review.
+A REVIEW means actual inspection of the assigned surface, not merely search, assignment or Inventory presence. The caller validates S-ID, source range and concrete review evidence before raising coverage; an unsupported/empty comment is insufficient to demonstrate review.
 
 A check-specific assessment of the **assigned PRIMARY_FILE portion** uses a short **two-line** block (at most 16, only relevant assigned SEC IDs, no synthetic ID):
 
@@ -27,16 +27,16 @@ ASSESSED SEC-031
 src/Files.cs:18-24 | Reviewed filename flow and path containment checks in this primary range
 ```
 
-The second line is a numbered `PRIMARY_FILE:line[-endLine] | concrete check-specific observation` **inside the assigned primary range**. It must describe the actual examined behavior/control or a grounded reason no relevant operation exists; a copied rule title, generic "checked" or "safe" is invalid. `ASSESSED` proves at most review of that **one assigned portion** for that SEC; it does not mean a whole-file scan, confirmed vulnerability, or absence of flaws. It is compatible with a FINDING for the same SEC when risky behavior is observed. Root validates ownership, source reads, check-specific reasoning, material dependency context and the returned DONE before crediting that portion. Missing or rejected ASSESSED leaves the check unassessed even when DONE is valid. On a large file each independently assigned range needs the appropriate ASSESSED evidence; Root combines only valid per-portion assessments before it can record a completed **whole-file/SEC** row after candidate resolution. Small-model agents must not generate arrays, counters, coverage summaries or per-file history.
+The second line is a numbered `PRIMARY_FILE:line[-endLine] | concrete check-specific observation` **inside the assigned primary range**. It must describe the actual examined behavior/control or a grounded reason no relevant operation exists; a copied rule title, generic "checked" or "safe" is invalid. `ASSESSED` proves at most review of that **one assigned portion** for that SEC; it does not mean a whole-file scan, confirmed vulnerability, or absence of flaws. It is compatible with a FINDING for the same SEC when risky behavior is observed. The caller validates ownership, source reads, check-specific reasoning, material dependency context and the returned DONE before crediting that portion. Missing or rejected ASSESSED leaves the check unassessed even when DONE is valid. On a large file each independently assigned range needs the appropriate ASSESSED evidence; The File Scanner combines in MODE=full only valid per-portion assessments before it can record a completed **whole-file/SEC** row after candidate resolution. Small-model agents must not generate arrays, counters, coverage summaries or per-file history.
 
 Read-only auxiliary files (caller, configuration, service, policy, sink) are `CONTEXT`, **never** PRIMARY_FILE. An anchor located in CONTEXT is not a valid ASSESSED receipt for the current task. Reading CONTEXT does not inspect or close that other file as an audit target. When needed context is unknown, report LIMIT and omit affected ASSESSED. If a SEC category was not examined or is outside the user's selected goal, emit no ASSESSED for it.
 
 Other allowed records:
-- `LIMIT explanation` — unknown/unreadable/truncated/uninspected assigned file/line interval, missing adjacent caller/guard context, exhausted source-byte cap or candidate cap; can repeat. Root retains unfinished intervals.
+- `LIMIT explanation` — unknown/unreadable/truncated/uninspected assigned file/line interval, missing adjacent caller/guard context, exhausted source-byte cap or candidate cap; can repeat. The caller retains unfinished intervals.
 - `NO_FINDINGS` — exactly when there are no FINDING records; never means secure.
 - `DONE` — optional final line only when the complete *exact* assigned primary FILES or inclusive `PRIMARY_FILE:first-last` RANGES were examined through numbered source tools. It covers **only the primary assigned portion**, never a context-read file, unassigned suffix, other SEC check or whole project. Do not emit when relevant work or limitations remain.
 - `BLOCKED: explanation` — only when required skill/tools/delegation are unavailable and no successful output is possible.
 
 Each fresh Finder receives an optional positive `MAX_MAP_SOURCE_BYTES` (default 8192) for cumulative TARGET source text across *all* tool responses, including repeated snippets, related config and source-bearing searches. This is not a token-context guarantee; follow `references/root-guardrails.md` to preflight reads and leave headroom. Load the complete assigned Skill/guardrails and only relevant SEC sections. If a neighboring caller or control is outside the authorized work or budget, report uncertainty with LIMIT, not a completed ASSESSED. The existing FINDING/REVIEW blocks remain unchanged; ASSESSED is the only added block.
 
-No headers, counters, searched arrays, booleans, JSON, source snippets or invented line numbers. A successful result contains at least a FINDING, REVIEW, ASSESSED, LIMIT or NO_FINDINGS; if DONE is absent Root considers coverage incomplete. At the 12-finding cap, unfinished work must be LIMIT and no DONE. Allow one formatting-only retry using the same observed evidence. Root validates the mandatory FINDING comment against inspected code and passes the original suspicion to Investigator as an untrusted hypothesis alongside SEC ID and location. It must not fabricate a missing explanation or treat a generic label as evidence. Root independently checks locations and SEC ownership, never silently infers completion or a finding.
+No headers, counters, searched arrays, booleans, JSON, source snippets or invented line numbers. A successful result contains at least a FINDING, REVIEW, ASSESSED, LIMIT or NO_FINDINGS; if DONE is absent Root considers coverage incomplete. At the 12-finding cap, unfinished work must be LIMIT and no DONE. Allow one formatting-only retry using the same observed evidence. The caller validates the mandatory FINDING comment against inspected code and passes the original suspicion to Investigator as an untrusted hypothesis alongside SEC ID and location. It must not fabricate a missing explanation or treat a generic label as evidence. The caller independently checks locations and SEC ownership, never silently infers completion or a finding.

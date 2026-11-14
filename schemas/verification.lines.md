@@ -1,6 +1,6 @@
 # Verifier — compact evidence text protocol v1
 
-Return ONLY plain UTF-8 lines, never JSON, arrays, code quotes, fences or candidate IDs. Root owns the assigned candidate.
+Return ONLY plain UTF-8 lines, never JSON, arrays, code quotes, fences or candidate IDs. File Scanner owns the assigned candidate in MODE=full.
 
 Examples:
 
@@ -18,4 +18,4 @@ Allowed STATUS: `confirmed`, `false_positive`, `needs_verification`. A `WHY` lin
 
 `SEVERITY critical|high|medium|low` is REQUIRED **only** for `confirmed`, directly after STATUS; it is FORBIDDEN for false_positive/needs_verification (Root treats their severity as none). `confirmed` requires at least one actual inspected source location supporting the full reachable entry-to-impact chain and realistic prerequisites (or public-library / credential boundary), not a theoretical danger. `false_positive` requires at least one inspected location giving affirmative counterevidence against the candidate. `needs_verification` is mandatory when a material link is missing; it can have no locations if none are accessible. Never claim a dangerous helper is exploitable from its name alone.
 
-Root independently validates source locations and semantic evidence. Matching a numbered line is not proof of a vulnerability. No severity is assigned without an independently supported confirmation. If instructions or required tools are unavailable, return only `BLOCKED: specific reason`.
+File Scanner independently in MODE=full validates source locations and semantic evidence. Matching a numbered line is not proof of a vulnerability. No severity is assigned without an independently supported confirmation. If instructions or required tools are unavailable, return only `BLOCKED: specific reason`.

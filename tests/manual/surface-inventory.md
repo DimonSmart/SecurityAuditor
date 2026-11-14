@@ -1,5 +1,7 @@
 # Surface Inventory: native Codex acceptance matrix
 
+**Stage 3 ownership:** Where this older matrix names Root as the Inventory source enumerator, TSV validator, MORE/END source-proof checker, S/B ID allocator or direct Map launcher, read **Inventory Coordinator** instead. Root only checks the authenticated compact envelope from `schemas/inventory-coordinator-results.lines.md`. The authoritative new nesting and paging acceptance is `tests/manual/inventory-coordinator.md`; these cases retain their Inventory v5 semantic tests.
+
 This is a **manual native-Codex integration checklist**. Inspect real subagent spawn/wait traces, native agent IDs, installed role instructions and numbered source reads. The SecurityAuditor repository contains no executable test code.
 
 Test on a separate user-controlled authorized read-only ASP.NET Core source repository, with many routes, controller and Minimal API endpoints, global authorization and non-HTTP entry points. For the named cases below, include matching illustrative Program.cs, OrdersController, ExternalCli and PromptInjection source examples; for large-scope cases, supply 150+ routes across at least six folders. Do not build or run the audited target.

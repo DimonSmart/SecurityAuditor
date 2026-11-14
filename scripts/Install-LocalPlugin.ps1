@@ -17,7 +17,7 @@ $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
 $dirs = @('.codex-plugin','skills','rules','schemas','agents','references')
-$roles = @('inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
+$roles = @('inventory-coordinator','inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -59,7 +59,7 @@ function Assert-Package([string]$path) {
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
         'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
+        'schemas/surface-inventory.lines.md','schemas/inventory-coordinator-results.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
@@ -77,6 +77,10 @@ function Assert-Package([string]$path) {
             -not ($content -match '(?m)^# security-internal-')) { throw "Incomplete internal Skill $role" }
     }
     $inventoryProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/surface-inventory.lines.md') -Raw
+    $coordinatorProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/inventory-coordinator-results.lines.md') -Raw
+    foreach ($token in @('STATUS partial','USED_BATCHES','ENTRIES','HTTP_ENTRIES','BOUNDARIES','SURFACE Snnnn','PENDING','LIMIT')) {
+        if (-not $coordinatorProtocol.Contains($token)) { throw "Invalid Inventory Coordinator line protocol: missing $token" }
+    }
     $finderProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/finder-results.lines.md') -Raw
     $locationProtocol = Get-Content -LiteralPath (Join-Path $path 'references/source-locations.md') -Raw
     foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','FOR=','END','MORE<TAB>')) {

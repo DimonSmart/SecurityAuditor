@@ -17,7 +17,7 @@ $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
 $dirs = @('.codex-plugin','skills','rules','schemas','agents','references')
-$roles = @('inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
+$roles = @('inventory','inventory-coordinator','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -59,7 +59,7 @@ function Assert-Package([string]$path) {
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
         'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
+        'schemas/surface-inventory.lines.md','schemas/inventory-coordinator-results.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }

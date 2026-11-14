@@ -9,11 +9,11 @@ INTERNAL / delegated only. Run in one fresh generic native Codex child. Read thi
 
 ## Assignment and state
 
-Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, SCAN_MODE (none, FullScan or IncrementalScan), authorized CHECKED_FILES_FILE when applicable, TYPE/hypothesis filter and optional brief Inventory/Map hints. The work unit is exactly PRIMARY_FILE + SEC-ID; the response selects one file, one small SEC group and the owning Finder ROLE. GOAL=count is strictly a stopping condition at Root; it never changes selection.
+Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, SCAN_MODE (none, FullScan or IncrementalScan), authorized CHECKED_FILES_FILE when applicable, TYPE/hypothesis filter and optional brief Inventory/Map hints. The work unit is exactly PRIMARY_FILE + SEC-ID; the response selects one file, one small SEC group and its Finder ROLE, for Root to pass unchanged to one File Scanner. GOAL=count is strictly a stopping condition at Root; it never changes selection.
 
 Use one of these mutually exclusive cursors:
 
-- `CURRENT path`: the active file whose SEC groups have not all been completed or deferred for this pass. `DONE_CHECKS` lists only Root-validated COMPLETE IDs for CURRENT; `DEFERRED_CHECKS` lists unresolved IDs deliberately postponed for this pass. Neither a Finder DONE nor an attempted check belongs in DONE_CHECKS without complete whole-file/candidate gates. Do not pick a DEFERRED_CHECKS ID again in the same pass. Root can explicitly reopen it in a later fresh attempt by removing it from DEFERRED_CHECKS.
+- `CURRENT path`: the active file whose SEC groups have not all been completed or deferred for this pass. `DONE_CHECKS` lists only Root-validated COMPLETE IDs for CURRENT; `DEFERRED_CHECKS` lists unresolved IDs deliberately postponed for this pass. Neither a Finder DONE nor a File Scanner PARTIAL belongs in DONE_CHECKS without verified whole-file/candidate gates. Do not pick a DEFERRED_CHECKS ID again in the same pass. Root can explicitly reopen it in a later fresh attempt by removing it from DEFERRED_CHECKS.
 - `AFTER path`: the last safely passed lexical source path, used when there is no active file. It may be a fully closed file or the end of a verified no-work filename page. Root must retain unresolved older pairs in its run-only deferred ledger before advancing past them. NEVER advance AFTER beyond an active, unaccounted file.
 - Neither cursor: start at the beginning of authorized SCOPE.
 
@@ -21,7 +21,7 @@ Use one of these mutually exclusive cursors:
 
 ## Bounded selection
 
-1. For CURRENT, choose the next applicable group in that file, excluding only validated DONE_CHECKS, postponed DEFERRED_CHECKS and valid IncrementalScan completed pairs. If no group remains in this pass, return `CONTINUE / AFTER CURRENT`; deferred IDs remain unfinished in Root's run ledger. This is not a whole-file completion claim.
+1. For CURRENT, choose the next applicable group in that file, excluding only validated DONE_CHECKS, postponed DEFERRED_CHECKS and valid IncrementalScan completed pairs. If no group remains in this pass, return the normal two-line `CONTINUE` then `AFTER <CURRENT path>`; deferred IDs remain unfinished in Root's run ledger. This is not a whole-file completion claim.
 2. Without CURRENT, enumerate authorized TARGET-relative source filenames in stable lexical order, strictly after AFTER. Each native tool response contains at most 25 paths. Paginate/refine without keeping the entire tree in context. Exclude clearly generated/binary paths, not uncertain relevant files; do not dump source or a whole directory tree. Do not skip an earlier eligible file to follow a Map priority.
 3. Determine applicable SEC-001–SEC-074 checks from the canonical rules and known file responsibilities. Uncertain applicability remains eligible. Select one coherent group, normally at most four related SEC IDs, **all owned by the same existing Finder Skill**. Do not invent roles, infer coverage from a filename or a search hit, or make adjacent checks eligible merely to meet COUNT.
 4. In IncrementalScan perform bounded exact lookups of `TARGET-relative-path SEC-XXX` in reviewed-files.txt. Valid recorded pairs are complete and skipped **without any freshness, file, dependency, rule, Git or hash comparison**. In FullScan the history is already cleared; in stateless mode never consult it. Malformed or unavailable mandatory history means BLOCKED. Never edit history.

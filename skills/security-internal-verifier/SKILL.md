@@ -19,14 +19,14 @@ Prove or refute a realistic ENTRY -> INPUT -> SINK -> IMPACT chain (or the libra
 1. Entry: find the actual supported application operation or documented public-library API boundary, not an arbitrary internal helper.
 2. Input: trace the suspicious value from its real application producer or caller-controlled library argument through validators and transformations. Establish whether an untrusted actor can supply the necessary value (e.g., whether Git status can emit a path through a symlink).
 3. Sink: check concrete API and platform semantics plus protective controls (e.g., parent versus final symlink behavior; a check/use race versus a reachable attack).
-4. Impact: specify required actor capabilities, trigger, permissions and affected data. Cite precise tool-numbered `relative/path:line[-endLine]` for decisive links; Root validates source locations. Label assumptions and missing links explicitly.
+4. Impact: specify required actor capabilities, trigger, permissions and affected data. Cite precise tool-numbered `relative/path:line[-endLine]` for decisive links; File Scanner validates source locations in MODE=full. Label assumptions and missing links explicitly.
 
 Try to DISPROVE the claim by inspecting relevant callers, guards, configuration and alternative code paths. Static evidence is sufficient without executing an exploit, but speculation is not.
 - confirmed: the reachable application/library boundary-to-impact path or exposed-credential-to-additional-authority path is established; severity reflects supported impact, not a theoretical worst case.
 - false_positive: actual guards, data flow or platform semantics rule out the claimed behavior.
 - needs_verification: a material link (especially reachability, attacker control or impact) remains unproven. A dangerous helper in isolation is NOT a confirmed vulnerability.
 
-SEVERITY AND OUTPUT: Output the raw text protocol in `schemas/verification.lines.md`: `STATUS ...`, optional `SEVERITY ...` only for confirmed, `WHY ...`, and numbered source locations. For false_positive/needs_verification, omit SEVERITY (Root records effective severity none). Assign critical/high/medium/low ONLY for confirmed chains with source-backed impact and prerequisites. No candidate ID, JSON, arrays or fences.
+SEVERITY AND OUTPUT: Output the raw text protocol in `schemas/verification.lines.md`: `STATUS ...`, optional `SEVERITY ...` only for confirmed, `WHY ...`, and numbered source locations. For false_positive/needs_verification, omit SEVERITY (File Scanner reports effective severity none in MODE=full). Assign critical/high/medium/low ONLY for confirmed chains with source-backed impact and prerequisites. No candidate ID, JSON, arrays or fences.
 
 Return `STATUS confirmed|false_positive|needs_verification` and `WHY` identifying evidence, realistic prerequisites and uncertainty. Use bare numbered `relative/path:line[-endLine] [| comment]` evidence lines, not a complex structure. Confirmed and false_positive require affirmative inspected source evidence; needs_verification records missing links without guessing. Get coordinates from numbered source reads; Root validates paths, ranges and freshness. Never invent evidence or leak secrets.
 

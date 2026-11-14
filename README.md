@@ -52,6 +52,22 @@ $security-scanner MODE=full SCAN_MODE=IncrementalScan
 
 The Skill chooses TARGET from the current Codex workspace/Git repository unless explicitly supplied. An explicit SCOPE is never expanded; absent scope is explored in bounded, sequential inventory portions over the accessible tree and reports any unexamined remainder. Natural-language requests for confirmed vulnerabilities choose MODE=full and GOAL=count; explicit parameters override inference.
 
+## Optional persistent checkpoints and resume
+
+For a long MODE=full audit, enable CHECKPOINTS=on. By default this option is **off**, so existing stateless runs and one-Finder smoke are unchanged. These are parameters for the **Codex Root assignment**, not CLI arguments to SecurityAuditor.
+
+~~~text
+$security-scanner MODE=full TARGET=/repos/App SCOPE=src CHECKPOINTS=on MAX_INVENTORY_BATCHES=12 MAX_WAVES=6
+$security-scanner MODE=full TARGET=/repos/App SCOPE=src CHECKPOINTS=on CHECKPOINT_DIR=/approved/audit-run
+$security-scanner MODE=full TARGET=/repos/App SCOPE=src RESUME=/approved/audit-run
+~~~
+
+Root persists planned source portions, accepted outputs, consumed attempts, review decisions and stable S/B IDs in simple UTF-8 files outside TARGET and the plugin. Without CHECKPOINT_DIR a new per-project run is created under ~/.security-auditor/checkpoints/<project-key>/<run>/. Resume must use the **same source contents and file set**, including local/uncommitted changes, or it stops and requires a new audit. Completed portions are not delegated again; LIMIT without DONE remains incomplete. MAX_INVENTORY_BATCHES/MAX_WAVES/MAX_INVESTIGATIONS and GOAL=count confirmations **do not reset**. Compatible budget increases require an explicit new value.
+
+The installed scripts/checkpoints.mjs is used only for mechanical persistence (Node required when enabled). It does not spawn native Codex children, validate a hidden trace, analyze vulnerabilities or replace LLMs. Root still must see the actual numbered source-read trace before accepting END/MORE/DONE. If the host cannot expose that evidence, the range remains pending, with a limitation in the report. FullScan/IncrementalScan findings.txt keeps its original key-only format; resume reconciles decisions idempotently rather than resetting or appending duplicate rows. No source bodies, secret literals or raw tool traces belong in checkpoint files.
+
+Detailed usage: [canonical Skill](skills/security-audit/SKILL.md) and [manual live acceptance](tests/manual/surface-inventory.md). Deterministic filesystem tests cover storage mechanics only, not live LLM delegation.
+
 ## Modes and budgets
 
 `MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its native agent ID, source-location Finder text handoff and coverage. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` uses one or two relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. A broad/unclear discovery or full audit may run one bounded Map after Inventory. All delegated roles use compact text with numbered source locations. Protocols live in [schemas](schemas/).

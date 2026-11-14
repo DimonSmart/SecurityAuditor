@@ -34,3 +34,4 @@ opened.
 | IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
 | IDD-0005 | Spec | Scan history | Optional history for full audits |
 | IDD-0006 | Spec | Surface inventory and trust boundaries | Scoped, budgeted entry-point discovery and evidenced review coverage |
+| IDD-0007 | Spec | Persistent audit checkpoints and resume | Native Map persistence, source version checks, budget continuity and history reconciliation |

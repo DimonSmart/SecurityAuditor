@@ -40,3 +40,26 @@ Run these with the actual installed updated plugin under Codex CLI; examine actu
 - **T17 Compatibility:** One-Finder smoke remains one native spawn. Full/Incremental SCAN_MODE history remains unchanged, read-only TARGET is preserved, Investigator and independent Verifier reopen original anchors and preserve the whole-claim proof gate. A missing caller/guard outside a Finder range produces LIMIT/uncertainty, not a false security pass. Check loaded full Skills/guardrails, relevant rather than entire SEC sections, and absence of a custom agent runtime.
 
 - **Extra coverage:** A Finder that merely searched for a path remains `assigned`; one with a source-verified Finder REVIEW + location receipt advances to `reviewed`; only real Investigator / Verifier handoffs advance further. A Verifier `needs_verification` must not count as a confirmed vulnerability.
+
+
+### Persistent checkpoints and resume (Stage 2, native live acceptance)
+
+Use an approved checkpoint directory outside the fixture, the installed package's scripts/checkpoints.mjs and native Codex with a **small local LLM**. Record actual native spawn/wait IDs and returned numbered-tool outputs; the mechanical Node test suite is **not** an LLM substitute. Run each resume from a fresh Root context. For CHECKPOINTS=off or MODE=smoke confirm existing behavior.
+
+~~~text
+$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. CHECKPOINTS=on CHECKPOINT_DIR=<external-run> MAX_INVENTORY_BATCHES=12 MAX_WAVES=4
+$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. RESUME=<external-run>
+~~~
+
+- **A — stop after Inventory:** Stop Root after several genuinely completed Inventory portions; check run.txt, tasks.tsv, sources.tsv, ids.tsv and results/*.done.txt. Resume from a new Root, verify that native tasks for completed portions are not re-spawned and remaining file/line portions continue; S/B IDs keep their original values.
+- **B — interrupted write:** Leave results/<task>.done.txt.tmp-interrupted with truncated content. Resume must ignore it, leave work pending, not invent an accepted completion or report a temporary record.
+- **C — large file and MORE:** Put HTTP declarations far apart in a source >8192 bytes; run several bounded physical-line portions. Verify MORE source-backed cursor at a non-E/B line when necessary, saved dependent continuation from cursor+1, and no gaps/overlaps in assigned coverage after resume.
+- **D — split C# construction:** Split a route-registration chain or multiline method near a boundary. Neighbor context must be read from source and charged to the same MAX_MAP_SOURCE_BYTES; it must not close the neighbor's assigned portion. Canonical distinct E records on one line are retained, repeated observations of one real endpoint are deduplicated. On impossible context, retain uncertainty instead of repeating forever.
+- **E — source mismatch:** Modify an already examined file *without committing*, then try RESUME. Repeat from an intact checkpoint after adding a new untracked source inside SCOPE. Both must stop before delegating or trusting old coverage. Reverting contents restores compatibility only if file-set/content hashes match.
+- **F — Finder LIMIT without DONE:** Stop after a valid FINDING and LIMIT. Preserve the accepted partial file, leave the Finder task pending, retry in a later wave with a fresh native child and deduplicate its observations using Root-owned candidate identity, not location overlap alone.
+- **G — stop after Verifier:** Persist an accepted confirmed/false_positive/needs_verification reply and stop before/after its Root decision event. Resume must not re-spawn the completed Verifier; reconcile a pending accepted decision where applicable. Confirm COUNT counts only distinct current-run confirmed root causes.
+- **H — history:** FullScan resets findings.txt only on initial run, never on RESUME. IncrementalScan preserves previous keys and does not append duplicated ones after interruption between decision event and history update. With checkpoints off, historical file behavior remains original and smoke does not initialize a run.
+- **I — host without trace:** Run a host that omits native child source-read outputs or truncation details. Syntactically valid END/MORE/DONE alone must not produce an accepted .done.txt; report unverifiable coverage. Do not manufacture a trace or interpret a child's self-reported budget as proof.
+- **J — genuine small LLM:** Use native generic Codex delegation with a local small model (for example gpt-oss through its supported Codex provider), record the actual child IDs/source reads, interrupt, resume and inspect pending intervals, no duplicate confirmations, file content snapshot and valid history. Do not mark this test passed merely from Node fixtures, mocked child replies or static docs.
+
+File and permission checks can be run locally with node --test tests/checkpoints.test.mjs. These prove only the mechanical storage layer, not true Map/Verifier performance or host-visible source coverage.

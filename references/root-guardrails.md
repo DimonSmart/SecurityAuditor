@@ -26,10 +26,17 @@ These rules apply to the public `security-audit` Skill and every delegated inter
 - Investigator and Verifier emit STATUS/WHY/evidence text, not JSON or candidate IDs. A confirmed outcome requires explicit supported SEVERITY; other outcomes omit it. Preserve the whole-claim counterevidence gate for Investigator not_issue, independent Verifier proof, and the existing findings history.
 
 
+## File-first Finder and context isolation
+
+- In full audits Root chooses one explicit `PRIMARY_FILE` at a time and schedules its applicable specialist categories before progressing where finite budgets permit; large source files may be split across fresh bounded children. Preserve all unvisited files and role categories as pending, including when Map gives no priority. Focused TYPE/hypothesis may narrow checks; GOAL=count only changes the stop moment.
+- Every full Finder has exactly one primary file and only its assigned FILES/RANGES count as candidate whole-file review. A source read from any other file is `CONTEXT`: it consumes the same byte budget and can support/counter security claims, but never counts as scanning that other file or creates its history receipt.
+- Only an accepted `ASSESSED SEC-XXX` two-line primary-source observation supports rule-specific review of an assigned portion. `DONE` alone closes an inspected portion and cannot certify a SEC check. Combine all actual primary intervals per SEC (including no-sink intervals), require resolved material dependencies and completed candidate review, and only then credit whole-file/SEC history. Do not credit entire roles by default, infer coverage from NO_FINDINGS, or make one agent per SEC.
+- Contextual read targets may later be scheduled explicitly as PRIMARY_FILE; until then they remain unreviewed regardless of how many times other agents opened them. Reports distinguish primary-file review, incomplete review, and context-only reads.
+
 ## Declarative-only implementation and whole-file history
 
 - ENG-0003 forbids all project-owned executable scripts, runtime code and checkpoint processing; use native Codex delegation and host-provided filesystem tools.
 - Keep source-read coverage validation: actual numbered native traces, correct contiguous intervals and physical EOF, source byte cap and truncation checks. Hidden or invalid traces leave work pending during the current run.
-- A simple external `reviewed-files.txt` list may store only `relative/path SEC-XXX` pairs after a validated complete check of the *entire file* against a specific rule. No partial file ranges, task outputs, source snapshots, attempt logs or durable resume state.
+- A simple external `reviewed-files.txt` list may store only `relative/path SEC-XXX` pairs after an independently validated complete check of the *entire PRIMARY_FILE* against a specific rule, including all primary ranges and completed candidate gates. No partial file ranges, task outputs, source snapshots, attempt logs or durable resume state.
 - Prior file/SEC rows are hints only; incremental work may omit one check solely on independent proof of unchanged file contents, relevant cross-file guards/configuration, SEC semantics and prior review scope. When uncertain, recheck. Never confuse prior review with fresh coverage.
 - Findings history remains separate; TARGET and installed plugin stay immutable. Interrupted runs may repeat work. `CHECKPOINTS` and `RESUME` are not supported.

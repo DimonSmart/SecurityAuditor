@@ -57,4 +57,13 @@ Use the installed declarative plugin and native Codex with a small local LLM. In
 - I — Interrupt a partially processed Inventory/Finder/Verifier. A new run may repeat work; no task checkpoint or exact RESUME may be required.
 - J — Ensure split C# declarations and neighboring context still respect source-byte budgets and that no adjacent range becomes falsely covered.
 
+### File-first primary-vs-context acceptance
+
+- K — **File queue:** With two relevant source files and enough existing Finder waves, verify Root selects one PRIMARY_FILE, assesses its applicable specialist categories before starting the other, and does not reduce the categories merely to Map-prioritized ones. For an insufficient budget report the unfinished current file and remaining roles/files, not false completeness.
+- L — **Auxiliary reads:** Primary A.cs references B.cs and Program.cs. Finder may read B.cs and Program.cs as CONTEXT within the source-byte cap; return evidence about A.cs only. Neither other file may gain a `reviewed-files.txt` entry or completed source interval until separately assigned PRIMARY_FILE.
+- M — **Per-SEC evidence:** Finder examining full A.cs for SEC-004 and SEC-006 emits `ASSESSED SEC-004` and `ASSESSED SEC-006`, each with a numbered primary-source observation. Root validates both, all parts, all material related controls and candidate gates before adding two history rows. `DONE`, `NO_FINDINGS` or generic `REVIEW S...` without ASSESSED produces no completed-file receipt.
+- N — **Large file chunks:** A.cs exceeds the byte cap. One ASSESSED for SEC-004 in the first range cannot create a persisted row until later fresh Finder children genuinely assess the same SEC in all remaining primary ranges and Root verifies their DONE/read traces; a failed slice or uncertain dependency prevents the receipt.
+- O — **Findings and no safety claim:** A fully assessed file can contain a confirmed vulnerability; after independent confirmation the SEC check may be logged as reviewed, not safe. A candidate left as needs_context/needs_verification blocks the corresponding completed-file receipt; contextual file reads never change that.
+- P — **COUNT stop-only:** Run identical full audits with/without GOAL=count and compare primary-file/category/range order and accepted ASSESSED blocks until the Nth independently confirmed finding; the count run then stops without filling unfinished file records.
+
 Only real native agent execution with small models can validate semantics; mocked protocol outputs and text matching are insufficient.

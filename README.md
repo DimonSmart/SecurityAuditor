@@ -42,7 +42,7 @@ src/Auth.cs SEC-004
 src/FileService.cs SEC-031
 ```
 
-Only Root-validated **whole-file reviews of a specific SEC check** may create a row; incomplete files or intervals produce no receipt. In IncrementalScan an existing row is merely a hint: Root may skip the check only with independent evidence that source content, relevant dependencies/authorization/configuration, the SEC definition and previous review scope are unchanged. If unsure, recheck. Prior history never proves safety or current coverage; finding history still uses `file:line SEC-ID` and requires same-issue evidence.
+Full Finder audits use one explicit PRIMARY_FILE at a time, assessing applicable SEC categories together or in bounded fresh slices for large files. Reading callers, configuration, services and sinks in other files is CONTEXT and does **not** count as scanning those files. Each Finder supplies compact `ASSESSED SEC-XXX` evidence tied to its assigned primary portion; Root may create a row only after checking the entire primary file for that SEC rule, validating actual source reads, material dependencies and candidate outcomes. Incomplete files or intervals produce no receipt. In IncrementalScan an existing row is merely a hint: Root may skip the check only with independent evidence that source content, relevant dependencies/authorization/configuration, the SEC definition and previous review scope are unchanged. If unsure, recheck. Prior history never proves safety or current coverage; finding history still uses `file:line SEC-ID` and requires same-issue evidence.
 
 ## Modes and budgets
 
@@ -91,7 +91,7 @@ src/FileService.cs:42
 src/FileService.cs:42-58 | Suspicious path operation
 ```
 
-Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW/ASSESSED records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
 
 ### Map, Investigator and Verifier output (0.8.0)
 

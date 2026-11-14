@@ -68,10 +68,10 @@ export function validateInventory(response,assignedPaths,startAfter=0){
    if(c.length!==1||hasL)bad("END after incomplete L or with fields");
    current=null;
   }else if(tag==="MORE"){
-   const ref=c[1]==="0"?null:parseLocation(c[1]);
+   const ref=parseLocation(c[1]);
    if(c.length!==2||i!==lines.length-1||foundMore||
-      (ref?(ref.path!==current||ref.start!==ref.end||ref.comment!==null||
-        ref.start<=position||ref.start<lastEnd):(c[1]!=="0"||position>0||observations>0)))bad("invalid MORE cursor");
+      !ref||ref.path!==current||ref.start!==ref.end||ref.comment!==null||
+      ref.start<=position||ref.start<lastEnd)bad("invalid MORE cursor");
    foundMore=true;current=null;
   }else bad("unknown record "+tag);
  }

@@ -163,7 +163,7 @@ test("unknown E/B controls keep inspected files complete; U is invalid; L leaves
  assert.equal(examined.boundaries[0].control.status,"unknown");
  assert.ok(validateInventory("F\t"+f+"\nU\tGlobal registration was not shown\nEND",[f]).length,"U is no longer a valid record");
  assert.ok(validateInventory("F\t"+f+"\nL\tTool result truncated\nEND",[f]).length);
- const halted=parseBatch("F\t"+f+"\nL\tTool output truncated\nMORE\t0",[f]);
+ const halted=parseBatch("F\t"+f+"\nL\tTool output truncated\nMORE\t"+f+":5",[f]);
  assert.deepEqual(halted.pending,[f]);
 });
 
@@ -176,6 +176,20 @@ test("unstarted or continued files stay pending and cursors advance correctly",(
  assert.ok(validateInventory("F\tTwo.cs\n"+E("Two.cs",31)+"\nMORE\tTwo.cs:30",["Two.cs"]).length);
  assert.ok(validateInventory("F\tTwo.cs\n"+E("Two.cs",31)+"\nMORE\t0",["Two.cs"]).length);
  assert.deepEqual(validateInventory("F\tTwo.cs\n"+E("Two.cs",32)+"\nMORE\tTwo.cs:32",["Two.cs"],31),[]);
+});
+
+test("MORE can advance through a declaration-free physical source interval",()=>{
+ const f="LongFile.cs";
+ const first=parseBatch("F\t"+f+"\nMORE\t"+f+":120",[f]);
+ assert.equal(first.after,f+":120");
+ assert.deepEqual(first.entries,[]);
+ assert.deepEqual(first.completed,[]);
+ assert.deepEqual(first.pending,[f]);
+ assert.deepEqual(validateInventory("F\t"+f+"\nMORE\t"+f+":240",[f],120),[]);
+ assert.ok(validateInventory("F\t"+f+"\nMORE\t"+f+":120",[f],120).length);
+ assert.ok(validateInventory("F\t"+f+"\nMORE\t0",[f]).length);
+ assert.ok(validateInventory("F\t"+f+"\nMORE\t"+f+":120-121",[f]).length);
+ assert.ok(validateInventory("F\t"+f+"\nMORE\t"+f+":240\nEND",[f]).length);
 });
 
 test("reject invalid E/B fields, FOR links, cross-file locations and caps",()=>{

@@ -1,26 +1,25 @@
 ---
 name: security-internal-file-scanner
-description: "Internal stage-2 preflight only: prove genuine nested Codex delegation to a Finder before enabling the File Scanner workflow."
+description: "Internal SecurityAuditor: coordinate one Scheduler-selected file and SEC group with fresh native Finder, Investigator and Verifier children."
 ---
 
-# security-internal-file-scanner (nested delegation preflight only)
+# File Scanner (MODE=full only)
 
-**NOT YET A PRODUCTION FILE SCANNER.** This temporary, delegated-only Skill exists exclusively to test native Root → File Scanner → Finder delegation before changing the full-audit Root workflow. Reject ordinary file-scan assignments with `BLOCKED: File Scanner workflow not enabled; native nesting preflight pending`. Do not claim that Stage 2 is implemented.
+Delegated internal Skill, **not** a standalone command. Before any TARGET read, load this full installed Skill, `schemas/file-scanner-results.lines.md`, `references/file-scanner-evidence.md` and `references/root-guardrails.md`. Resolve installed package root from this Skill's actual path (two parents up). Missing installed instructions, native delegation or traces: return BLOCKED, never simulate.
 
-For a concrete `PROBE=nested-finder` assignment from the controlling Codex Root, require actual installed absolute ROLE_SKILL path, TARGET, bounded SCOPE, PRIMARY_FILE, TASK_ID and MAX_MAP_SOURCE_BYTES (default 8192). Read this whole Skill and installed references/root-guardrails.md. Resolve the installed package root from this Skill, not TARGET or cwd. Keep TARGET read-only; do not execute it or write history.
+## Inputs
 
-1. Confirm that PRIMARY_FILE is an authorized TARGET-relative path inside SCOPE. The probe is one small file or an explicitly bounded `RANGES PRIMARY_FILE:first-last` slice. Do not expand SCOPE or choose SEC categories.
-2. Using the host's actual **native generic Codex child-agent spawn**, delegate exactly one fresh `security-internal-files` Finder. Give its absolute installed `skills/security-internal-files/SKILL.md`, TARGET, SCOPE, TASK_ID, PRIMARY_FILE, bounded FILES/RANGES, `allowed_check_ids=SEC-029 SEC-030 SEC-031 SEC-032 SEC-033 SEC-034 SEC-035`, cumulative source-byte cap and the instruction to read its full installed Skill first. Use no inherited transcripts (`fork_turns: "none"` only if supported). Never invent a child ID, use a registered security_* type or substitute a simulated response.
-3. Wait for the actual child handle. Inspect the native returned child response AND the host-visible native numbered source-read tool calls/outputs and truncation indicators. Validate that the response comes from the spawned child and that its claimed source locations were actually read. Do not treat Finder hypotheses as confirmed vulnerabilities. If the host cannot expose the required nested tool traces, the probe is **not passed**.
-4. Return only the compact lines below. Report PASS solely on actual spawn, wait, output and usable native source-read trace. A malformed/no-result Finder or missing trace means BLOCKED, not an inferred success.
+Require TARGET, SCOPE, TASK_ID, PRIMARY_FILE, CHECKS (one small list of canonical SEC IDs), owning Finder ROLE, remaining FINDER_SLOTS and INVESTIGATION_SLOTS, cumulative MAX_MAP_SOURCE_BYTES (default 8192), optional compact Inventory/Map hints, optional verified run-local per-SEC CONTINUE and unresolved candidate anchors, optional STOP_AFTER_CONFIRMED. The user/scheduler determined the file, checks and role; do not choose more. Confirm PRIMARY_FILE is exactly one authorized TARGET-relative file in SCOPE; CHECKS all belong to the specified specialist and match the Scheduler assignment. Never read or write history. TARGET and installed plugin are read-only.
 
-```text
-PROBE nested-finder
-FILE src/Files.cs
-CHILD <real native child id>
-RESULT received
-TRACE visible-numbered-reads
-STATUS PASS
-```
+## Bounded execution
 
-On any failure return `BLOCKED: <specific failure at spawn, wait, Skill load, child output or native trace>`. No JSON, copied source, invented identifiers, additional agents or report/history writes. This probe does not replace existing MODE=smoke (which still delegates exactly one Finder directly).
+1. Obtain **read-only size, physical line count and actual EOF** metadata without bringing full source into your context. Divide only this PRIMARY_FILE into contiguous inclusive bounded FILES/RANGES. Resume solely from a prior native-verified and assessed prefix of the same file/SEC in the **same run**. No durable range checkpoints. If even a single source line cannot be inspected within budget, keep that SEC PARTIAL.
+2. Use actual native generic Codex spawn/wait to launch a **fresh** child for the assigned Finder ROLE, using the absolute installed ROLE_SKILL, no inherited previous replies, exactly `allowed_check_ids=CHECKS`, one bounded primary FILES/RANGES slice and cumulative MAX_MAP_SOURCE_BYTES. At most two Finder children **total** per File Scanner invocation and no more than supplied FINDER_SLOTS. A Finder may read other files only as CONTEXT, never as additional primary work.
+3. Inspect the real returned child and **native numbered source-read tool calls, actual outputs, byte totals and truncation/denial indicators**. Under `references/file-scanner-evidence.md`, accept `DONE` only for source-proven contiguous assigned portion and separate concrete two-line `ASSESSED SEC-XXX` for each credited SEC/range. A Finder FINDING is only a candidate. Invalid/missing reads or a hidden native trace cannot establish coverage. Keep unverified work PARTIAL; never repair evidence by guessing.
+4. For each distinct source-backed candidate launch a **new** native generic Investigator on that single hypothesis, passing only SEC, path:line-range, concise original Finder suspicion and necessary references. Limit to three new Investigators per File Scanner invocation and remaining INVESTIGATION_SLOTS. Require positive numbered counterevidence against **the entire candidate claim** for accepted `not_issue`; otherwise effective `needs_context`. On `suspected`, launch a fresh **independent** native Verifier; only its source-proven `confirmed` with impact and supported severity can confirm a flaw. Its `false_positive` requires affirmative refutation; `needs_verification` remains incomplete. Use an Inspector only for one bounded missing cross-file fact and reassess in fresh context when required. Preserve original candidate and outcome texts in native child traces, **not** in your compact output. No fabricated proof or role responses.
+5. For each assigned SEC mark COMPLETE **only** after the **entire primary file**, every required slice and relevant `ASSESSED`, all material context and every candidate's terminal investigation/verification are validated. Confirmed, accepted not_issue and false_positive are terminal candidate outcomes, not proof of whole-file coverage. Missing ranges, controls, unresolved needs_context/needs_verification and limits mean PARTIAL. The File Scanner does not mutate SCAN_MODE, global history or scope.
+6. Emit `schemas/file-scanner-results.lines.md` exactly, with one CHECK per SEC, short OUTCOME and optional SURFACE, CONTINUE and LIMIT lines, actual USED counts and END. Keep only concise anchors/decisions, not all child transcripts. Never send raw tool/source dumps to Root.
+
+## Context, budgets and stopping
+
+One PRIMARY_FILE; normally ≤4 related SEC IDs; ≤2 fresh Finder children; ≤3 Investigator children plus independent Verifiers; only a focused Inspector as necessary. Each child reads its full own installed Skill, applicable SEC rules and guards, with no inherited earlier outputs. Return PARTIAL/LIMIT when a file or candidate set needs more work; a **new File Scanner** in fresh context resumes with only verified run-local short references. When re-run without new verified intervals, meaningful evidence or new COMPLETE, defer/return LIMIT instead of looping. Stop creating work immediately after STOP_AFTER_CONFIRMED confirmations (if supplied); it is a stop-only limit, never a Finder quota, check-priority change or lowered proof requirement. On a required tool/trace failure return END blocked and no false COMPLETE. Never write TARGET, installed package, history, user reports or scan state.

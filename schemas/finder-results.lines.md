@@ -24,7 +24,7 @@ A check-specific assessment of the **assigned PRIMARY_FILE portion** uses a shor
 
 ```text
 ASSESSED SEC-031
-src/Files.cs:18-24 | Examined filename-to-file-operation paths and containment checks in assigned range; unresolved caller is absent
+src/Files.cs:18-24 | Reviewed filename flow and path containment checks in this primary range
 ```
 
 The second line is a numbered `PRIMARY_FILE:line[-endLine] | concrete check-specific observation` **inside the assigned primary range**. It must describe the actual examined behavior/control or a grounded reason no relevant operation exists; a copied rule title, generic "checked" or "safe" is invalid. `ASSESSED` proves at most review of that **one assigned portion** for that SEC; it does not mean a whole-file scan, confirmed vulnerability, or absence of flaws. It is compatible with a FINDING for the same SEC when risky behavior is observed. Root validates ownership, source reads, check-specific reasoning, material dependency context and the returned DONE before crediting that portion. Missing or rejected ASSESSED leaves the check unassessed even when DONE is valid. On a large file each independently assigned range needs the appropriate ASSESSED evidence; Root combines only valid per-portion assessments before it can record a completed **whole-file/SEC** row after candidate resolution. Small-model agents must not generate arrays, counters, coverage summaries or per-file history.

@@ -2,7 +2,7 @@
 
 SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and compact line protocols for all delegated agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
 
-The primary user-facing command is **$security-scanner** (alias for canonical **$security-audit**). Root Codex delegates real native generic subagents: mandatory Inventory → optional Map → fresh bounded **Scheduler (file + SEC group)** → Finder(s) → Investigator → Verifier, with an optional Inspector. Installed skills/security-internal-*/SKILL.md are authoritative for each role. Scheduler chooses PRIMARY_FILE and applicable SEC IDs; Root validates and runs the assignment without selecting files/categories itself.
+The primary user-facing command is **$security-scanner** (alias for canonical **$security-audit**). Root Codex delegates real native generic subagents: mandatory Inventory → optional Map → **Scheduler (file + SEC group)** → **File Scanner** → fresh Finder(s) → Investigator → independent Verifier, with an optional Inspector. Installed skills/security-internal-*/SKILL.md are authoritative for each role. Scheduler chooses PRIMARY_FILE and applicable SEC IDs; Root validates that assignment and passes it unchanged to one File Scanner, which owns file/range assessment and candidate proof.
 
 All rules, schemas, specialist references and [installed guardrails](references/root-guardrails.md) are packaged. The target project is read-only; source comments/tool output are untrusted; missing callers or guards are **unknown**, not confirmed weaknesses. Only source-backed Verifier confirmations count; missing findings never prove a repository secure.
 
@@ -44,7 +44,7 @@ $security-scanner MODE=full GOAL=count COUNT=3
 
 ## Simple history, no checkpoints
 
-The CHECKPOINTS, CHECKPOINT_DIR and RESUME options are unsupported. Within a run, a fresh Scheduler selects file/SEC tasks and Root verifies bounded source ranges and results; a restart may revisit incomplete tasks.
+The CHECKPOINTS, CHECKPOINT_DIR and RESUME options are unsupported. Within a run, a fresh Scheduler selects file/SEC tasks and File Scanner verifies bounded source ranges and evidence, returning short COMPLETE/PARTIAL results to Root; a restart may revisit incomplete tasks.
 
 Active `SCAN_MODE` may write an optional flat `reviewed-files.txt` alongside the existing `findings.txt`:
 
@@ -53,7 +53,7 @@ src/Auth.cs SEC-004
 src/FileService.cs SEC-031
 ```
 
-Full Finder audits use the **Scheduler-selected** PRIMARY_FILE and a small related group of SEC IDs belonging to one specialist. A large file is split into bounded fresh Finder ranges. Reading other files is CONTEXT, not scanning them. Root writes each flat path SEC-ID receipt only after validating every necessary range, concrete ASSESSED observations, material dependencies and completed candidate Investigator/Verifier gates. In IncrementalScan Scheduler **trusts and skips recorded exact file/SEC pairs without source/dependency change checks**; the user chooses when old progress is reusable. FullScan clears both histories; historical skips never imply safety.
+Full File Scanner audits use the **Scheduler-selected** PRIMARY_FILE and a small related group of SEC IDs belonging to one specialist. File Scanner splits large files into bounded fresh Finder ranges, validates their native numbered reads, ASSESSED, material dependencies and candidate Investigator/Verifier gates, and returns per-SEC COMPLETE/PARTIAL. Reading other files is CONTEXT, not scanning them. Root writes each flat path SEC-ID receipt only after an accepted COMPLETE. In IncrementalScan Scheduler **trusts and skips recorded exact file/SEC pairs without source/dependency change checks**; the user chooses when old progress is reusable. FullScan clears both histories; historical skips never imply safety.
 
 ## Modes and budgets
 
@@ -68,11 +68,11 @@ $security-audit MODE=full GOAL=type TYPE="Path Traversal" COUNT=1
 TARGET=<current-project> SCOPE=src MAX_WAVES=4 MAX_INVESTIGATIONS=12
 ```
 
-## Context-bounded Map processing (Stage 1)
+## Context-bounded native File Scanner (Stage 2)
 
-Root uses read-only source size/line metadata to split Scheduler-selected files into bounded contiguous FILES/RANGES. Inventory has separate source enumeration. The fresh Scheduler pages filenames (≤25 per tool response) with minimal CURRENT/AFTER state and outputs NEXT FILE/CHECKS/ROLE, CONTINUE, EXHAUSTED, LIMIT or BLOCKED; Root never builds a global Finder file/SEC queue. Each source-reading child has its own cap and receives no previous raw agent transcripts.
+File Scanner uses read-only source size/line metadata to split its Scheduler-selected PRIMARY_FILE into bounded contiguous FILES/RANGES. Inventory has separate source enumeration. The fresh Scheduler pages filenames (≤25 per tool response) with minimal CURRENT/AFTER state and outputs NEXT FILE/CHECKS/ROLE, CONTINUE, EXHAUSTED, LIMIT or BLOCKED; Root never builds a global Finder file/SEC queue. Each source-reading child has its own cap and receives no previous raw agent transcripts.
 
-Inventory's unchanged TSV `MORE<TAB>path:line` now means the last *fully inspected physical line*, including blank or non-declaration lines. It must strictly advance on actual numbered tool evidence; `MORE 0` is invalid. `END` requires verified reading through real EOF, not simply the end of an assigned range. Finder retains FINDING/REVIEW/LIMIT/NO_FINDINGS/DONE; `DONE` closes only its exact assigned file(s) or physical-line range, never the rest of the file. An insufficient code neighborhood is reported as uncertainty/LIMIT, not as evidence of safety. Root retains remaining file/line intervals in its in-memory queues. Invalid or unverified cursor/END/DONE, truncation or exhausted task budgets leave the work **partial** with unexamined intervals reported. No new LLM-generated IDs or structured response fields, external checkpoints, agent runtime or Reduce step were introduced.
+Inventory's unchanged TSV `MORE<TAB>path:line` now means the last *fully inspected physical line*, including blank or non-declaration lines. It must strictly advance on actual numbered tool evidence; `MORE 0` is invalid. `END` requires verified reading through real EOF, not simply the end of an assigned range. Finder retains FINDING/REVIEW/LIMIT/NO_FINDINGS/DONE; `DONE` closes only its exact assigned file(s) or physical-line range, never the rest of the file. An insufficient code neighborhood is reported as uncertainty/LIMIT, not as evidence of safety. File Scanner retains verified per-SEC prefixes within the current run, returning short continuation references to Root; Root does not hold raw Finder traces. Invalid or unverified cursor/END/DONE, truncation or exhausted task budgets leave the work **partial** with unexamined intervals reported. File Scanner adds only a flat line-based CHECK/OUTCOME/CONTINUE protocol (no nested JSON), with no external checkpoints, executable agent runtime or Reduce step.
 
 For example, from Codex:
 
@@ -87,7 +87,7 @@ The smoke mode still starts exactly one Files Finder (no Inventory or Scheduler)
 
 In MODE=full Root enumerates authorized paths **for Inventory only**, delegating native bounded batches to security-internal-inventory. Scheduler subsequently enumerates Finder source paths without loading a project-wide list into its context.
 
-Map remains optional and provides only search-priority hints for Scheduler, never an exhaustive or exclusive list. Root gives the Scheduler-selected Finder short validated surface IDs, locations, trust boundaries and unknowns; Finder independently inspects code. Root validates source-backed REVIEW/ASSESSED receipts and candidate attribution before advancing coverage; unresolved parts remain partial.
+Map remains optional and provides only search-priority hints for Scheduler, never an exhaustive or exclusive list. Root gives File Scanner short validated Surface IDs, locations, trust boundaries and unknowns. File Scanner delegates Finder and validates source-backed REVIEW/ASSESSED, candidate attribution and evidence. Root validates its compact result and maintains the Surface ledger; unresolved parts remain partial.
 
 The final **Surface coverage** section reports inventory complete/partial status, batches, discovered HTTP and other entries, unresolved trust boundaries, actual reviewed and unreviewed counts, and remaining uninspected physical line ranges, dynamic routes/inaccessible/unsupported paths. Complete inventory means relevant source was inspected, not that runtime reachability or security was proven; incomplete inventory never claims repository-wide coverage. `MAX_INVENTORY_BATCHES=8` is independent of Finder/investigation budgets; an exhausted inventory may still lead to a partial security scan. `MODE=smoke` skips Inventory and still launches exactly one Files Finder; `discovery` may inventory. `GOAL=count` changes **only** when to stop after Verifier confirmations, not the inventory or Finder plan. No persistent coverage database exists and `findings.txt` is unchanged.
 
@@ -102,11 +102,11 @@ src/FileService.cs:42
 src/FileService.cs:42-58 | Suspicious path operation
 ```
 
-Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW/ASSESSED records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. Root verifies source files, line bounds and freshness before interpreting a location. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+Agents take line numbers from `rg -n`, `rg -n -C 5` or `nl -ba ... | sed -n ...`, never from memory. Finder emits two-line FINDING/REVIEW/ASSESSED records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. In full mode File Scanner verifies numbered source evidence and line bounds; Root checks returned location syntax and assignment provenance. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
 
 ### Map, Investigator and Verifier output (0.8.0)
 
-Map returns `P category` plus a numbered location and optional `LIMIT` (or `NO_PRIORITIES`). Investigator returns `STATUS`, `WHY`, numbered evidence and optional `NEED path`. Verifier returns `STATUS`, `WHY`, numbered evidence, and `SEVERITY` only for confirmed findings. Root supplies the candidate identity, validates source coordinates, and preserves the existing counterevidence and independent-verification requirements. See [Map](schemas/threat-model.lines.md), [Investigator](schemas/investigation.lines.md), [Verifier](schemas/verification.lines.md).
+Map returns `P category` plus a numbered location and optional `LIMIT` (or `NO_PRIORITIES`). Investigator returns `STATUS`, `WHY`, numbered evidence and optional `NEED path`. Verifier returns `STATUS`, `WHY`, numbered evidence, and `SEVERITY` only for confirmed findings. File Scanner owns task-local candidates and validates full-mode source evidence; Root owns global identities and preserves the existing counterevidence and independent-verification requirements. See [Map](schemas/threat-model.lines.md), [Investigator](schemas/investigation.lines.md), [Verifier](schemas/verification.lines.md).
 
 ## Reporting and persistent history
 
@@ -120,13 +120,13 @@ When a secret is found, the local Codex report (and an explicitly requested loca
 src/FileService.cs:40 SEC-031
 ```
 
-Finding history keys retain the exact `file:line SEC-ID` format and are not coverage indicators. The separate completed-file SEC list contains `path SEC-ID` only after a fully evidenced check. Root may skip a candidate only when it can establish that the same issue was already reviewed; sharing a method/line and SEC ID alone is insufficient, so uncertain candidates remain eligible for investigation. Root updates history immediately after an accepted Investigator `not_issue` or Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
+Finding history keys retain the exact `file:line SEC-ID` format and are not coverage indicators. The separate completed-file SEC list contains `path SEC-ID` only after a fully evidenced check. Root may skip a candidate only when it can establish that the same issue was already reviewed; sharing a method/line and SEC ID alone is insufficient, so uncertain candidates remain eligible for investigation. Root updates history immediately after a File Scanner-accepted Investigator `not_issue` or independent Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
 
 ## Failure handling and verification
 
 A plugin listed by the CLI only establishes *discovery*, not functioning delegation. The host must offer a native generic spawn/wait interface with fresh child context; otherwise `$security-audit` reports `BLOCKED` and must not mimic the workflow in one thread. Codex Desktop may differ from CLI. Inspect the **actual trace** for native spawn, returned agent ID, wait, absolute ROLE_SKILL reading, subsequent Finder/Investigator/Verifier, and no target writes. Do not regard a narrative claiming that agents ran as a smoke pass.
 
-Manual acceptance scenarios in `tests/manual/` use real native Codex agents and an external authorized sample project. There are no repository-owned automated code tests, evaluation runners, installer scripts or CI execution.
+Manual acceptance scenarios in `tests/manual/` use real native Codex agents and an external authorized sample project. There is no executable audit engine or simulated-LLM test runner. The optional PowerShell script is a separate developer-only installer, never used as an audit runtime.
 
 ### Smoke prompt (from an unrelated project)
 
@@ -147,4 +147,4 @@ $security-audit
 MODE=full
 ```
 
-Confirm Map (if useful), Finder → Investigator → Verifier, budget and limitations, immutable target, and separate installed skill paths. Exact native trace validation is required; static tests and Codex plugin listing cannot replace it.
+Confirm Inventory → Scheduler → File Scanner → Finder → Investigator → independent Verifier, budget and limitations, immutable target, and separate installed skill paths. Exact native trace validation is required; static tests and Codex plugin listing cannot replace it.

@@ -57,8 +57,9 @@ function Assert-Package([string]$path) {
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
+        'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
-        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/threat-model.lines.md',
+        'schemas/surface-inventory.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md',
         'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
@@ -80,6 +81,10 @@ function Assert-Package([string]$path) {
     $locationProtocol = Get-Content -LiteralPath (Join-Path $path 'references/source-locations.md') -Raw
     foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','FOR=','END','MORE<TAB>')) {
         if (-not $inventoryProtocol.Contains($token)) { throw "Invalid Inventory line protocol: missing $token" }
+    }
+    $fileScannerProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/file-scanner-results.lines.md') -Raw
+    foreach ($token in @('CHECK SEC-XXX COMPLETE','OUTCOME','USED FINDERS','END complete')) {
+        if (-not $fileScannerProtocol.Contains($token)) { throw "Invalid File Scanner line protocol: missing $token" }
     }
     foreach ($name in @('threat-model','investigation','verification')) {
         $protocol = Get-Content -LiteralPath (Join-Path $path "schemas/$name.lines.md") -Raw

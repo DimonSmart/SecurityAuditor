@@ -3,7 +3,7 @@
 Run the installed declarative SecurityAuditor against an authorized, separate, read-only C# project using **real native generic Codex subagents**. The sample must contain two relevant source files, one file larger than MAX_MAP_SOURCE_BYTES, a checkable candidate and enough paths for filename pagination. Capture actual spawn/wait agent IDs, ROLE_SKILL paths, numbered source-read traces, and the external per-project history before and after. Do not run, build or edit TARGET. Do not simulate LLM outputs.
 
 1. **FullScan:** MODE=full SCAN_MODE=FullScan truncates both history files once before any child is spawned.
-2. **Scheduler:** Observe a fresh security-internal-scheduler child returning exactly one NEXT FILE/CHECKS/ROLE. Verify that Root delegates precisely this primary file, matching specialist and SEC group without making its own selection.
+2. **Scheduler:** Observe a fresh security-internal-scheduler child returning exactly one NEXT FILE/CHECKS/ROLE. Verify that Root delegates precisely this file, specialist ROLE and SEC group to File Scanner, without its own file selection.
 3. **Finder:** One real specialist Finder assesses several related assigned SEC checks. Source-backed ASSESSED blocks exist independently for each completed check, and DONE is accepted only for observed numbered primary source reads.
 4. **Receipts:** Every complete PRIMARY_FILE + SEC-ID creates one reviewed-files.txt line only after **all** primary ranges, material related context and candidate Investigator/Verifier gates are complete. A confirmed vulnerability does not prohibit a review receipt. Source reads of other files as CONTEXT do not earn receipts.
 5. **IncrementalScan:** Rerun with saved valid pairs. Scheduler skips exactly those pairs without comparing source, dependencies, rules, hashes, Git diff or timestamps; an unrecorded different SEC in the same file remains eligible.
@@ -25,4 +25,4 @@ Run on the same authorized real C# project, not mocked protocols. The following 
 14. **More than 25 files:** observe native filename enumeration in pages no larger than 25 with a CONTINUE/AFTER cursor, including one page containing no applicable files; EXHAUSTED only after proven scope end and no deferred pair.
 15. **Partially populated IncrementalScan history:** past exact file/SEC rows are skipped without freshness checks; unrecorded SEC IDs in the same file remain selectable; malformed history returns BLOCKED.
 
-Do not mark these scenarios passed merely because the textual contract has been changed. Stage-2 nested delegation must separately pass `tests/manual/nested-delegation.md` before Root is rewired.
+Do not mark these scenarios passed merely because the textual contract has been changed. Stage-2 full scans now use File Scanner, so record the actual nested Finder children and trace visibility as specified in `tests/manual/file-scanner.md`; this document is not a test result.

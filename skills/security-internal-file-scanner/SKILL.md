@@ -3,7 +3,9 @@ name: security-internal-file-scanner
 description: "Internal SecurityAuditor: coordinate one Scheduler-selected file and SEC group with fresh native Finder, Investigator and Verifier children."
 ---
 
-# File Scanner (MODE=full only)
+# security-internal-file-scanner
+
+MODE=full delegated file coordinator.
 
 Delegated internal Skill, **not** a standalone command. Before any TARGET read, load this full installed Skill, `schemas/file-scanner-results.lines.md`, `references/file-scanner-evidence.md` and `references/root-guardrails.md`. Resolve installed package root from this Skill's actual path (two parents up). Missing installed instructions, native delegation or traces: return BLOCKED, never simulate.
 

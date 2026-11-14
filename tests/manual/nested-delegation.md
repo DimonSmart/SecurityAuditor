@@ -1,33 +1,24 @@
-# Nested Codex delegation gate — Stage 2 (not yet executed)
+# Nested native Codex delegation — repeatable gate (Stage 2)
 
-This is a **mandatory live gate**, not a simulated test. A GitHub contents connection cannot create native Codex child agents or observe their internal read traces. The existence of this document/Skill does **not** demonstrate that the installed Codex host supports nesting. Until a real PASS with evidence is recorded, **do not rewire MODE=full to File Scanner or reduce Root validation requirements**.
+**Project-owner decision (2026-11-14): proceed under the assumption that Root → File Scanner → Finder nested smoke succeeded.** This does not constitute a native trace captured or independently verified in this GitHub editing session. A real installed Codex session can rerun this gate. Never use a fake child or prose result in place of native traces. The production File Scanner no longer uses the earlier `PROBE=nested-finder` mode.
 
-## Setup
-
-Use an actual Codex session with native generic subagent creation/wait and an installed SecurityAuditor package containing `skills/security-internal-file-scanner/SKILL.md`. Work on a separate authorized, read-only small C# TARGET, outside the plugin. Choose a real, bounded PRIMARY_FILE containing numbered source lines; a file under the explicit SCOPE and at most 8192 displayed TARGET source bytes is preferred.
-
-At the top-level **Root Codex session**, read the full installed `skills/security-audit/SKILL.md` to locate the package, then perform this one-time preflight instead of invoking an ordinary audit:
+Use an authorized **separate, read-only C# TARGET** and an actual installed plugin, not this source checkout as TARGET. Start a genuine full scan with minimal budgets:
 
 ```text
-Use native generic Codex delegation, not a simulated tool result.
-Spawn a fresh child reading the complete installed
-skills/security-internal-file-scanner/SKILL.md.
-Assign PROBE=nested-finder, TARGET=<absolute authorized C# project>,
-SCOPE=<bounded relative subtree>, PRIMARY_FILE=<real relative .cs file>,
-TASK_ID=<unique probe id>, MAX_MAP_SOURCE_BYTES=8192.
-Require the child to spawn and wait for exactly one further fresh native generic
-Finder reading skills/security-internal-files/SKILL.md.
-Inspect real returned agent IDs, host-visible numbered source reads and truncation.
-Do not execute, write or modify TARGET.
-Do not declare PASS if a nested spawn, wait, Skill load, response or trace is hidden.
+$security-scanner MODE=full SCAN_MODE=FullScan
+TARGET=<absolute authorized C# project>
+SCOPE=<small authorized subtree>
+MAX_INVENTORY_BATCHES=1 MAX_WAVES=1 MAX_INVESTIGATIONS=1
 ```
 
-## Record actual observations
+Inspect the **actual** live native agent execution:
 
-- Root's actual spawned File Scanner child ID and installed ROLE_SKILL path.
-- File Scanner's actual nested Finder child ID and installed ROLE_SKILL path.
-- Concrete spawn/wait native traces at both levels, and whether the File Scanner can inspect Finder's numbered source-read calls and outputs (including truncation).
-- Exact TARGET-relative source location sampled and Finder output contract validation.
-- PASS only if every above operation is supported and observed. Otherwise record BLOCKED or UNVERIFIED and the precise missing capability. Never mock a child, print guessed IDs or infer trace access from a Finder summary.
+1. Root loads installed `security-audit/SKILL.md` and delegates Inventory (even if its budget leaves inventory partial).
+2. Root creates one fresh generic Scheduler and receives an actual NEXT with PRIMARY_FILE, CHECKS and Finder ROLE.
+3. Root creates one fresh `security-internal-file-scanner` child, passing precisely that NEXT, budgets and installed absolute ROLE_SKILL.
+4. File Scanner spawns and waits for a genuine further generic Finder, which loads its actual installed specialist SKILL.md and produces numbered source reads.
+5. The File Scanner can inspect the nested Finder's real numbered tool calls, outputs, byte totals and truncation. Validate that accepted CHECK COMPLETE has actual contiguous primary source and ASSESSED. If hidden or partial, CHECK PARTIAL or END blocked is the **expected safe result**; never accept fake completeness.
 
-**Decision:** A PASS authorizes beginning the production File Scanner refactor and subsequent real-LLM acceptance tests, including a small model. A failed/unavailable trace is a blocker requiring an explicit architectural decision; it does not justify silently switching to single-level agents. The existing MODE=smoke still runs one direct Finder and is not a substitute for this gate.
+Record two actual child IDs (Scanner and Finder), absolute installed paths, scope/file/SEC inputs, native spawn/wait outputs, concrete numbered line intervals, truncation flags, exact File Scanner CHECK/END and any saved complete history receipt. A text-only Finder summary is not proof of source trace visibility. The original direct MODE=smoke must still create exactly one Files Finder without File Scanner.
+
+**Observed outcome:** no live session trace is attached to this document. Owner accepted the gate as an implementation prerequisite; actual end-to-end pass/fail must be recorded separately using real Codex. See `tests/manual/file-scanner.md` for complete acceptance.

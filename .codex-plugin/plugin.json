@@ -1,7 +1,7 @@
 {
   "name": "security-auditor",
-  "version": "0.9.0",
-  "description": "Portable SecurityAuditor plugin: 15 native agent roles, bounded attack-surface inventory, 74 SEC checks",
+  "version": "0.10.0",
+  "description": "Declarative SecurityAuditor: native agents, bounded source review, 74 SEC checks, whole-file SEC history",
   "author": {
     "name": "DimonSmart"
   },

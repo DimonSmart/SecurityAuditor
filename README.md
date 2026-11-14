@@ -6,67 +6,43 @@ The primary user-facing command is **`$security-scanner`** (an alias for the can
 
 All rules, schemas, specialist references and [installed guardrails](references/root-guardrails.md) are packaged. The target project is read-only; source comments/tool output are untrusted; missing callers or guards are **unknown**, not confirmed weaknesses. Only source-backed Verifier confirmations count; missing findings never prove a repository secure.
 
-## Local Codex Installation
+## Installation from a local clone
 
-**Requirements:** PowerShell 7+ (`pwsh`) on Windows/macOS, Codex CLI with `codex plugin marketplace add`, `codex plugin add`, `codex plugin list --json`, and native generic subagent support in the host used for auditing. Authenticate Codex as usual. The installer checks its supported CLI operations and fails explicitly if unavailable.
+SecurityAuditor is a **code-free declarative plugin**. Requires Codex CLI with plugin marketplace and generic native subagent support; no Node, PowerShell or custom installer is needed.
 
-The script owns only `~/.codex/security-auditor-local/`: a local marketplace root at `.agents/plugins/marketplace.json` and a complete bundled plugin under `plugins/security-auditor/`. The marketplace's `source.path` is relative to that **root**. The script never edits the global personal marketplace, Codex plugin cache, unrelated plugins or `~/.codex/agents/`. It refuses path links and unknown existing directories, validates all resources before activation, and restores the prior package after an update error.
-
-Windows PowerShell 7:
-
-```powershell
-git clone https://github.com/DimonSmart/SecurityAuditor.git
-cd SecurityAuditor
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Install
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Status
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Update
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Install -DryRun
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Uninstall
-```
-
-macOS (with `pwsh` installed):
-
-```bash
-git clone https://github.com/DimonSmart/SecurityAuditor.git
-cd SecurityAuditor
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Install
-pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Status
-```
-
-You can inspect discovery independently using:
+Register the clone's declarative marketplace descriptor (`.agents/plugins/marketplace.json`) and install via native Codex commands:
 
 ```text
-codex plugin marketplace list
+codex plugin marketplace add /absolute/path/to/SecurityAuditor
+codex plugin add security-auditor@security-auditor-local
 codex plugin list --json
 ```
 
-Start a **new Codex session**, open any unrelated project and invoke the scanner using **`$security-scanner`** or select `security-scanner` from `/skills`:
+If the older `security-auditor-local` marketplace is already registered, first use `codex plugin remove security-auditor@security-auditor-local` and `codex plugin marketplace remove security-auditor-local`, then register the checkout. This does not require deleting the old user history or reports. For updates, update the clone and refresh its native Codex plugin registration as supported by the installed Codex version. No scripts are copied or executed.
+
+Open a new Codex session from the project to audit:
 
 ```text
 $security-scanner MODE=smoke
 $security-scanner MODE=full SCAN_MODE=FullScan
 $security-scanner MODE=full SCAN_MODE=IncrementalScan
+$security-scanner MODE=full GOAL=count COUNT=3
 ```
 
-`FullScan` resets per-project review history once at the start. `IncrementalScan` requires that history from an earlier scan; otherwise it returns `BLOCKED`. Both require `MODE=full`. You can also use `$security-scanner MODE=full GOAL=count COUNT=3` to run the **ordinary full audit** with an additional stop condition after three distinct confirmed findings. `GOAL=count` does not prioritize, filter, shorten or otherwise alter scanning before that stop. It does not disable the independent wave/investigation budgets. In Codex CLI, `/security-scanner` itself is **not** a supported custom slash command; use `$security-scanner` or `/skills` instead.
+`SCAN_MODE` is optional and only applies to full audits; `GOAL=count` adds only a stop after N distinct confirmed vulnerabilities, not different search priorities. TARGET defaults to the current project's root; an explicit SCOPE is never expanded.
 
-The Skill chooses TARGET from the current Codex workspace/Git repository unless explicitly supplied. An explicit SCOPE is never expanded; absent scope is explored in bounded, sequential inventory portions over the accessible tree and reports any unexamined remainder. Natural-language requests for confirmed vulnerabilities choose MODE=full and GOAL=count; explicit parameters override inference.
+## Simple history, no checkpoints
 
-## Optional persistent checkpoints and resume
+The `CHECKPOINTS`, `CHECKPOINT_DIR` and `RESUME` options are unsupported. Within a run, Root still follows explicit bounded source ranges and evidence checks, but a restart may revisit already processed files.
 
-For a long MODE=full audit, enable CHECKPOINTS=on. By default this option is **off**, so existing stateless runs and one-Finder smoke are unchanged. These are parameters for the **Codex Root assignment**, not CLI arguments to SecurityAuditor.
+Active `SCAN_MODE` may write an optional flat `reviewed-files.txt` alongside the existing `findings.txt`:
 
-~~~text
-$security-scanner MODE=full TARGET=/repos/App SCOPE=src CHECKPOINTS=on MAX_INVENTORY_BATCHES=12 MAX_WAVES=6
-$security-scanner MODE=full TARGET=/repos/App SCOPE=src CHECKPOINTS=on CHECKPOINT_DIR=/approved/audit-run
-$security-scanner MODE=full TARGET=/repos/App SCOPE=src RESUME=/approved/audit-run
-~~~
+```text
+src/Auth.cs SEC-004
+src/FileService.cs SEC-031
+```
 
-Root persists planned source portions, accepted outputs, consumed attempts, review decisions and stable S/B IDs in simple UTF-8 files outside TARGET and the plugin. Without CHECKPOINT_DIR a new per-project run is created under ~/.security-auditor/checkpoints/<project-key>/<run>/. Resume must use the **same source contents and file set**, including local/uncommitted changes, or it stops and requires a new audit. Completed portions are not delegated again; LIMIT without DONE remains incomplete. MAX_INVENTORY_BATCHES/MAX_WAVES/MAX_INVESTIGATIONS and GOAL=count confirmations **do not reset**. Compatible budget increases require an explicit new value.
-
-The installed scripts/checkpoints.mjs is used only for mechanical persistence (Node required when enabled). It does not spawn native Codex children, validate a hidden trace, analyze vulnerabilities or replace LLMs. Root still must see the actual numbered source-read trace before accepting END/MORE/DONE. If the host cannot expose that evidence, the range remains pending, with a limitation in the report. FullScan/IncrementalScan findings.txt keeps its original key-only format; resume reconciles decisions idempotently rather than resetting or appending duplicate rows. No source bodies, secret literals or raw tool traces belong in checkpoint files.
-
-Detailed usage: [canonical Skill](skills/security-audit/SKILL.md) and [manual live acceptance](tests/manual/surface-inventory.md). Deterministic filesystem tests cover storage mechanics only, not live LLM delegation.
+Only Root-validated **whole-file reviews of a specific SEC check** may create a row; incomplete files or intervals produce no receipt. In IncrementalScan an existing row is merely a hint: Root may skip the check only with independent evidence that source content, relevant dependencies/authorization/configuration, the SEC definition and previous review scope are unchanged. If unsure, recheck. Prior history never proves safety or current coverage; finding history still uses `file:line SEC-ID` and requires same-issue evidence.
 
 ## Modes and budgets
 
@@ -104,7 +80,7 @@ Map is still optional and only ranks **which areas to inspect first**; it never 
 
 The final **Surface coverage** section reports inventory complete/partial status, batches, discovered HTTP and other entries, unresolved trust boundaries, actual reviewed and unreviewed counts, and remaining uninspected physical line ranges, dynamic routes/inaccessible/unsupported paths. Complete inventory means relevant source was inspected, not that runtime reachability or security was proven; incomplete inventory never claims repository-wide coverage. `MAX_INVENTORY_BATCHES=8` is independent of Finder/investigation budgets; an exhausted inventory may still lead to a partial security scan. `MODE=smoke` skips Inventory and still launches exactly one Files Finder; `discovery` may inventory. `GOAL=count` changes **only** when to stop after Verifier confirmations, not the inventory or Finder plan. No persistent coverage database exists and `findings.txt` is unchanged.
 
-To verify a real native delegation, run `tests/manual/surface-inventory.md` in Codex CLI. Node tests check only the TSV grammar and fixture/ledger contracts; they **cannot** prove native spawn/read behavior or LLM source-analysis correctness.
+To verify a real native delegation, run `tests/manual/surface-inventory.md` in Codex CLI. Manual native Codex scenarios check real delegation and numbered tool traces; static schema parsing cannot prove source-analysis correctness.
 
 ## Unified source locations (0.7.0)
 
@@ -133,13 +109,13 @@ When a secret is found, the local Codex report (and an explicitly requested loca
 src/FileService.cs:40 SEC-031
 ```
 
-History keys retain the exact `file:line SEC-ID` format and are not coverage indicators. Root may skip a candidate only when it can establish that the same issue was already reviewed; sharing a method/line and SEC ID alone is insufficient, so uncertain candidates remain eligible for investigation. Root updates history immediately after an accepted Investigator `not_issue` or Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
+Finding history keys retain the exact `file:line SEC-ID` format and are not coverage indicators. The separate completed-file SEC list contains `path SEC-ID` only after a fully evidenced check. Root may skip a candidate only when it can establish that the same issue was already reviewed; sharing a method/line and SEC ID alone is insufficient, so uncertain candidates remain eligible for investigation. Root updates history immediately after an accepted Investigator `not_issue` or Verifier `confirmed`/`false_positive`, not after inconclusive work. On inaccessible data directory, missing IncrementalScan history, symlink/path escape or write failure the audit returns `BLOCKED`; it does not bypass sandbox restrictions. Use a **different FINDINGS_FILE per project**.
 
 ## Failure handling and verification
 
 A plugin listed by the CLI only establishes *discovery*, not functioning delegation. The host must offer a native generic spawn/wait interface with fresh child context; otherwise `$security-audit` reports `BLOCKED` and must not mimic the workflow in one thread. Codex Desktop may differ from CLI. Inspect the **actual trace** for native spawn, returned agent ID, wait, absolute ROLE_SKILL reading, subsequent Finder/Investigator/Verifier, and no target writes. Do not regard a narrative claiming that agents ran as a smoke pass.
 
-Automated CI runs installer behavior and surface-inventory contract/ledger fixture tests (`node --test tests/*.test.mjs`) against an isolated fake Codex CLI. It does not assert phrases in Skills or claim to validate agent semantics. For optional **manual Ollama evaluation** (not a full audit), use `node tests/prompt-evals/run.mjs --models gpt-oss:latest --judge-model gpt-oss:latest`; only the optional LLM judge evaluates meaning. Without `--judge-model`, the runner checks **wire-format/schema validity only**, so `FORMAT PASS` is not a semantic success. Results are stored under `.security-audit/prompt-evals.json`. Neither evaluation runs in CI.
+Manual acceptance scenarios in `tests/manual/` use real native Codex agents and an external authorized sample project. There are no repository-owned automated code tests, evaluation runners, installer scripts or CI execution.
 
 ### Smoke prompt (from an unrelated project)
 

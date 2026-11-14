@@ -34,4 +34,4 @@ Inspect the **real** child-agent spawn/wait trace and all resulting outputs; a n
 5. On an otherwise identical fixture **without** a hardcoded fallback (throw on missing configuration), the scanner must not fabricate a secret value or a vulnerability.
 6. If explicit local `OUTPUT` is requested, it should contain the same value and warning outside the target/plugin. No redaction flag or publication mode should be offered.
 
-This is a manual integration check. Node contract tests do not validate native delegation or user-visible report text.
+This is a manual live integration check; real Codex delegation and user-visible report text must be inspected.

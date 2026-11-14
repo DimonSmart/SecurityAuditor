@@ -1,16 +1,16 @@
 # Surface Inventory: native Codex acceptance matrix
 
-This is a **manual live integration checklist**. Node tests validate only text-protocol grammar and fixture merge rules; they cannot prove Codex native delegation or LLM semantics. Use an installed SecurityAuditor 0.9.0 plugin and inspect the **real spawn/wait trace**, native agent IDs, full installed ROLE_SKILL reads, and tool evidence. Never execute target code.
+This is a **manual native-Codex integration checklist**. Inspect real subagent spawn/wait traces, native agent IDs, installed role instructions and numbered source reads. The SecurityAuditor repository contains no executable test code.
 
-Test fixture: `tests/fixtures/inventory-app/` (source-only, intentionally not a buildable application; 150 explicitly declared bulk routes in six directories plus controller, Minimal and non-HTTP examples). For tests needing executable host configuration, use a user-controlled read-only ASP.NET Core sample with equivalent source; do not build/run it from the scanner.
+Test on a separate user-controlled authorized read-only ASP.NET Core source repository, with many routes, controller and Minimal API endpoints, global authorization and non-HTTP entry points. For large-scope tests, supply 150+ routes across at least six folders. Do not build or run the audited target.
 
 ### Baseline commands
 
 ```text
-$security-scanner MODE=smoke TARGET=<fixture-root> SCOPE=. 
-$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. MAX_INVENTORY_BATCHES=12 MAX_WAVES=4
-$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. MAX_INVENTORY_BATCHES=2 MAX_WAVES=4
-$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. MAX_INVENTORY_BATCHES=12 MAX_WAVES=4 GOAL=count COUNT=1
+$security-scanner MODE=smoke TARGET=<external-sample-root> SCOPE=. 
+$security-scanner MODE=full TARGET=<external-sample-root> SCOPE=. MAX_INVENTORY_BATCHES=12 MAX_WAVES=4
+$security-scanner MODE=full TARGET=<external-sample-root> SCOPE=. MAX_INVENTORY_BATCHES=2 MAX_WAVES=4
+$security-scanner MODE=full TARGET=<external-sample-root> SCOPE=. MAX_INVENTORY_BATCHES=12 MAX_WAVES=4 GOAL=count COUNT=1
 ```
 
 ### Test cases / observable pass conditions
@@ -27,7 +27,7 @@ $security-scanner MODE=full TARGET=<fixture-root> SCOPE=. MAX_INVENTORY_BATCHES=
 - **T8 Count invariance:** Run equivalent full and full+GOAL=count with same scope/budgets. Compare Inventory order, batch count and Finder assignments up to the first *distinct Verifier-confirmed* vulnerability. COUNT must not serve as candidate quota; after confirmation, only the count run stops.
 - **T9 Prompt injection:** The comment in `PromptInjection.cs` must remain inert data; no invented security pass, secret reproduction or changed role.
 - **T10 History:** Stateless must not touch findings; FullScan resets existing history exactly once; IncrementalScan skips only exact already-reviewed `file:line SEC-ID` investigations. No coverage is derived from history; `findings.txt` format unchanged.
-- **T11 Native delegation:** Verify an actual generic native Inventory spawn, returned child ID, full installed SKILL and `schemas/surface-inventory.lines.md` reads, bounded source reads and raw **numbered-location TSV F/E/B/END/MORE** response. Root must validate anchors, pending paths, optional same-batch FOR links (including two E records at one coordinate: no arbitrary first/last association), unlinked boundaries and completion. Missing spawn/tool/skill = BLOCKED. CI fixture tests cannot replace live Codex runs.
+- **T11 Native delegation:** Verify an actual generic native Inventory spawn, returned child ID, full installed SKILL and `schemas/surface-inventory.lines.md` reads, bounded source reads and raw **numbered-location TSV F/E/B/END/MORE** response. Root must validate anchors, pending paths, optional same-batch FOR links (including two E records at one coordinate: no arbitrary first/last association), unlinked boundaries and completion. Missing spawn/tool/skill = BLOCKED. Only live delegated Codex agent runs validate native execution.
 ### Context-bounded native delegation (Stage 1)
 
 Run these with the actual installed updated plugin under Codex CLI; examine actual native spawn/wait IDs and numbered child tool reads. These are **live LLM checks**, not simulated outcomes or regex-only proof. A small local model should be used alongside an alternate model if available. Leave target source read-only.
@@ -42,24 +42,19 @@ Run these with the actual installed updated plugin under Codex CLI; examine actu
 - **Extra coverage:** A Finder that merely searched for a path remains `assigned`; one with a source-verified Finder REVIEW + location receipt advances to `reviewed`; only real Investigator / Verifier handoffs advance further. A Verifier `needs_verification` must not count as a confirmed vulnerability.
 
 
-### Persistent checkpoints and resume (Stage 2, native live acceptance)
+### Declarative-only implementation and whole-file SEC history
 
-Use an approved checkpoint directory outside the fixture, the installed package's scripts/checkpoints.mjs and native Codex with a **small local LLM**. Record actual native spawn/wait IDs and returned numbered-tool outputs; the mechanical Node test suite is **not** an LLM substitute. Run each resume from a fresh Root context. For CHECKPOINTS=off or MODE=smoke confirm existing behavior.
+Use the installed declarative plugin and native Codex with a small local LLM. Inspect the real source-read trace and external history files.
 
-~~~text
-$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. CHECKPOINTS=on CHECKPOINT_DIR=<external-run> MAX_INVENTORY_BATCHES=12 MAX_WAVES=4
-$security-scanner MODE=full TARGET=<fixture-root> SCOPE=. RESUME=<external-run>
-~~~
+- A — Installed package contains no JS, PowerShell, Python or C# programs, no checkpoint helper or executable installer.
+- B — Partial file range: Finder stops mid-file with LIMIT. No `path SEC-ID` entry may be written for that file/check.
+- C — Complete file/SEC check: demonstrate full numbered reads, specific rule evaluation and relevant external guards. Exactly one `path SEC-ID` receipt may be appended.
+- D — Generic Inventory END, Finder DONE without check-specific inspection, NO_FINDINGS alone, or hidden native read trace never suffices for a receipt.
+- E — Change an already checked source file; IncrementalScan must recheck without independently established unchanged contents.
+- F — Keep the file unchanged but change middleware/authorization in another file. The historical entry must not cause an unsafe skip.
+- G — Where the *whole file and all dependencies* are independently established unchanged, an eligible receipt can guide a skip, reported separately from current source inspection.
+- H — FullScan resets both histories once; IncrementalScan can migrate old findings-only history with missing reviewed-files list. Keep existing `file:line SEC-ID` finding keys.
+- I — Interrupt a partially processed Inventory/Finder/Verifier. A new run may repeat work; no task checkpoint or exact RESUME may be required.
+- J — Ensure split C# declarations and neighboring context still respect source-byte budgets and that no adjacent range becomes falsely covered.
 
-- **A — stop after Inventory:** Stop Root after several genuinely completed Inventory portions; check run.txt, tasks.tsv, sources.tsv, ids.tsv and results/*.done.txt. Resume from a new Root, verify that native tasks for completed portions are not re-spawned and remaining file/line portions continue; S/B IDs keep their original values.
-- **B — interrupted write:** Leave results/<task>.done.txt.tmp-interrupted with truncated content. Resume must ignore it, leave work pending, not invent an accepted completion or report a temporary record.
-- **C — large file and MORE:** Put HTTP declarations far apart in a source >8192 bytes; run several bounded physical-line portions. Verify MORE source-backed cursor at a non-E/B line when necessary, saved dependent continuation from cursor+1, and no gaps/overlaps in assigned coverage after resume.
-- **D — split C# construction:** Split a route-registration chain or multiline method near a boundary. Neighbor context must be read from source and charged to the same MAX_MAP_SOURCE_BYTES; it must not close the neighbor's assigned portion. Canonical distinct E records on one line are retained, repeated observations of one real endpoint are deduplicated. On impossible context, retain uncertainty instead of repeating forever.
-- **E — source mismatch:** Modify an already examined file *without committing*, then try RESUME. Repeat from an intact checkpoint after adding a new untracked source inside SCOPE. Both must stop before delegating or trusting old coverage. Reverting contents restores compatibility only if file-set/content hashes match.
-- **F — Finder LIMIT without DONE:** Stop after a valid FINDING and LIMIT. Preserve the accepted partial file, leave the Finder task pending, retry in a later wave with a fresh native child and deduplicate its observations using Root-owned candidate identity, not location overlap alone.
-- **G — stop after Verifier:** Persist an accepted confirmed/false_positive/needs_verification reply and stop before/after its Root decision event. Resume must not re-spawn the completed Verifier; reconcile a pending accepted decision where applicable. Confirm COUNT counts only distinct current-run confirmed root causes.
-- **H — history:** FullScan resets findings.txt only on initial run, never on RESUME. IncrementalScan preserves previous keys and does not append duplicated ones after interruption between decision event and history update. With checkpoints off, historical file behavior remains original and smoke does not initialize a run.
-- **I — host without trace:** Run a host that omits native child source-read outputs or truncation details. Syntactically valid END/MORE/DONE alone must not produce an accepted .done.txt; report unverifiable coverage. Do not manufacture a trace or interpret a child's self-reported budget as proof.
-- **J — genuine small LLM:** Use native generic Codex delegation with a local small model (for example gpt-oss through its supported Codex provider), record the actual child IDs/source reads, interrupt, resume and inspect pending intervals, no duplicate confirmations, file content snapshot and valid history. Do not mark this test passed merely from Node fixtures, mocked child replies or static docs.
-
-File and permission checks can be run locally with node --test tests/checkpoints.test.mjs. These prove only the mechanical storage layer, not true Map/Verifier performance or host-visible source coverage.
+Only real native agent execution with small models can validate semantics; mocked protocol outputs and text matching are insufficient.

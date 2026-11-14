@@ -14,3 +14,15 @@ Run the installed declarative SecurityAuditor against an authorized, separate, r
 10. **Proof and COUNT:** Inspect real independent Investigator and Verifier child traces, unchanged findings.txt key semantics and whole-claim counterevidence for accepted not_issue. With or without GOAL=count, Scheduler selection and Finder ordering must be unchanged until the Nth distinct confirmation, after which the count run stops.
 
 Record observed task identifiers, loaded installed file paths, source intervals, concrete history changes and any unmet pass condition. Reading text or mock parsing alone does not constitute native delegation acceptance.
+
+## Stage-1 continuation regression (live native agents only)
+
+Run on the same authorized real C# project, not mocked protocols. The following are additional required observations; keep the actual agent IDs, tool traces and limits.
+
+11. **Several groups in one file:** after one COMPLETE group, pass CURRENT with DONE_CHECKS for exactly those SEC IDs; the next NEXT stays on that file for remaining applicable groups, even when they belong to another specialist.
+12. **Transition:** when all applicable groups are COMPLETE, Scheduler returns CONTINUE/AFTER=current file; the next fresh Scheduler chooses the next eligible lexical file. No eligible file may be skipped.
+13. **Deferred and no-progress:** an incomplete group stays outside DONE_CHECKS. A repeated assignment without new source intervals, evidence or completed SEC checks is postponed with DEFERRED_CHECKS, and the run advances to another file if possible. HAS_DEFERRED yes prevents EXHAUSTED at end of enumeration; exhaust existing budgets and report LIMIT/partial, never a receipt.
+14. **More than 25 files:** observe native filename enumeration in pages no larger than 25 with a CONTINUE/AFTER cursor, including one page containing no applicable files; EXHAUSTED only after proven scope end and no deferred pair.
+15. **Partially populated IncrementalScan history:** past exact file/SEC rows are skipped without freshness checks; unrecorded SEC IDs in the same file remain selectable; malformed history returns BLOCKED.
+
+Do not mark these scenarios passed merely because the textual contract has been changed. Stage-2 nested delegation must separately pass `tests/manual/nested-delegation.md` before Root is rewired.

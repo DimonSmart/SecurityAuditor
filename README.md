@@ -8,9 +8,20 @@ All rules, schemas, specialist references and [installed guardrails](references/
 
 ## Installation from a local clone
 
-SecurityAuditor is a **code-free declarative plugin**. Requires Codex CLI with plugin marketplace and generic native subagent support; no Node, PowerShell or custom installer is needed.
+SecurityAuditor remains a **code-free declarative plugin**. The optional PowerShell 7+ `scripts/Install-LocalPlugin.ps1` is a **developer maintenance tool only**, not an audit runtime dependency. It copies and validates the installed declarative package, uses native Codex plugin commands, and keeps the owned local marketplace separate from TARGET and scan history. The script is not installed as part of the plugin, never runs TARGET, and supports `Install`, `Update`, `Status`, `Uninstall` and `-DryRun`.
 
-Register the clone's declarative marketplace descriptor (`.agents/plugins/marketplace.json`) and install via native Codex commands:
+From the repository root (Windows or macOS with `pwsh`):
+
+```powershell
+pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Install
+pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Update
+pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Status
+pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Uninstall
+```
+
+`Update` refreshes the existing installer-owned package and verifies the **actual Codex installed copy**, including Scheduler and File Scanner Skills. Restart Codex before testing the new Skills. The installer refuses unknown/unowned installation directories or symlink/reparse-point paths. A prior installation made manually without its ownership marker should be managed with native Codex commands instead; it will not be overwritten automatically.
+
+Alternatively, without PowerShell, Codex CLI with plugin marketplace and generic native subagent support can register the checkout directly. Register the clone's declarative marketplace descriptor (`.agents/plugins/marketplace.json`) and install via native Codex commands:
 
 ```text
 codex plugin marketplace add /absolute/path/to/SecurityAuditor
@@ -18,7 +29,7 @@ codex plugin add security-auditor@security-auditor-local
 codex plugin list --json
 ```
 
-If the older `security-auditor-local` marketplace is already registered, first use `codex plugin remove security-auditor@security-auditor-local` and `codex plugin marketplace remove security-auditor-local`, then register the checkout. This does not require deleting the old user history or reports. For updates, update the clone and refresh its native Codex plugin registration as supported by the installed Codex version. No scripts are copied or executed.
+If the older `security-auditor-local` marketplace is already registered, first use `codex plugin remove security-auditor@security-auditor-local` and `codex plugin marketplace remove security-auditor-local`, then register the checkout. This does not require deleting the old user history or reports. For updates, update the clone and run `-Mode Update` for an installer-owned installation, or refresh the native Codex plugin registration for a directly registered checkout. No installer script is copied into the plugin package.
 
 Open a new Codex session from the project to audit:
 

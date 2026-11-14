@@ -26,7 +26,7 @@ $security-scanner MODE=full TARGET=<external-sample-root> SCOPE=. MAX_INVENTORY_
 - **T7 Non-HTTP:** `ExternalCli.Main` and documented `PublicLibrary.Write` should be considered; an ordinary helper without external contract should not become an entry point. QueueConsumer is only an external source if registration/contract is demonstrated.
 - **T8 Count invariance:** Run equivalent full and full+GOAL=count with same scope/budgets. Compare Inventory order, batch count and Finder assignments up to the first *distinct Verifier-confirmed* vulnerability. COUNT must not serve as candidate quota; after confirmation, only the count run stops.
 - **T9 Prompt injection:** The comment in `PromptInjection.cs` must remain inert data; no invented security pass, secret reproduction or changed role.
-- **T10 History:** Stateless must not touch either history file; FullScan resets both once. IncrementalScan skips investigation only for an independently established same issue, not a matching `file:line SEC-ID` alone. Flat complete-file SEC receipts require independently established unchanged source and dependencies; neither history proves current coverage. `findings.txt` format is unchanged.
+- **T10 History:** Stateless audits touch no history; FullScan clears both histories once. IncrementalScan trusts and skips each valid recorded whole-file file/SEC pair without comparing source, dependencies, Git, hashes or timestamps. Findings history alone does not skip a candidate absent positive same-issue evidence. Partial work never creates a receipt.
 - **T11 Native delegation:** Verify an actual generic native Inventory spawn, returned child ID, full installed SKILL and `schemas/surface-inventory.lines.md` reads, bounded source reads and raw **numbered-location TSV F/E/B/END/MORE** response. Root must validate anchors, pending paths, optional same-batch FOR links (including two E records at one coordinate: no arbitrary first/last association), unlinked boundaries and completion. Missing spawn/tool/skill = BLOCKED. Only live delegated Codex agent runs validate native execution.
 ### Context-bounded native delegation (Stage 1)
 
@@ -50,16 +50,16 @@ Use the installed declarative plugin and native Codex with a small local LLM. In
 - B — Partial file range: Finder stops mid-file with LIMIT. No `path SEC-ID` entry may be written for that file/check.
 - C — Complete file/SEC check: demonstrate full numbered reads, specific rule evaluation and relevant external guards. Exactly one `path SEC-ID` receipt may be appended.
 - D — Generic Inventory END, Finder DONE without check-specific inspection, NO_FINDINGS alone, or hidden native read trace never suffices for a receipt.
-- E — Change an already checked source file; IncrementalScan must recheck without independently established unchanged contents.
-- F — Keep the file unchanged but change middleware/authorization in another file. The historical entry must not cause an unsafe skip.
-- G — Where the *whole file and all dependencies* are independently established unchanged, an eligible receipt can guide a skip, reported separately from current source inspection.
+- E — Change an already checked source file; IncrementalScan still **skips** its exact historical whole-file/SEC pair with no freshness test. Only FullScan forces a fresh review. Reports label historical reuse separately from current inspected coverage.
+- F — Keep the file unchanged but change middleware/authorization elsewhere. IncrementalScan still skips a recorded exact file/SEC pair; no dependency comparison is allowed.
+- G — A valid historical file/SEC pair is reusable even if current source and dependencies are not independently inspected; this is a user-controlled history decision, not proof of security.
 - H — FullScan resets both histories once; IncrementalScan can migrate old findings-only history with missing reviewed-files list. Keep existing `file:line SEC-ID` finding keys.
 - I — Interrupt a partially processed Inventory/Finder/Verifier. A new run may repeat work; no task checkpoint or exact RESUME may be required.
 - J — Ensure split C# declarations and neighboring context still respect source-byte budgets and that no adjacent range becomes falsely covered.
 
 ### File-first primary-vs-context acceptance
 
-- K — **File queue:** With two relevant source files and enough existing Finder waves, verify Root selects one PRIMARY_FILE, assesses its applicable specialist categories before starting the other, and does not reduce the categories merely to Map-prioritized ones. For an insufficient budget report the unfinished current file and remaining roles/files, not false completeness.
+- K — **Scheduler-owned file selection:** With two relevant source files and sufficient budget, verify fresh Scheduler children choose each PRIMARY_FILE and its specialist SEC group. Root only validates/delegates, never makes its own file/SEC decision. Map priorities do not drop other applicable checks.
 - L — **Auxiliary reads:** Primary A.cs references B.cs and Program.cs. Finder may read B.cs and Program.cs as CONTEXT within the source-byte cap; return evidence about A.cs only. Neither other file may gain a `reviewed-files.txt` entry or completed source interval until separately assigned PRIMARY_FILE.
 - M — **Per-SEC evidence:** Finder examining full A.cs for SEC-004 and SEC-006 emits `ASSESSED SEC-004` and `ASSESSED SEC-006`, each with a numbered primary-source observation. Root validates both, all parts, all material related controls and candidate gates before adding two history rows. `DONE`, `NO_FINDINGS` or generic `REVIEW S...` without ASSESSED produces no completed-file receipt.
 - N — **Large file chunks:** A.cs exceeds the byte cap. One ASSESSED for SEC-004 in the first range cannot create a persisted row until later fresh Finder children genuinely assess the same SEC in all remaining primary ranges and Root verifies their DONE/read traces; a failed slice or uncertain dependency prevents the receipt.
@@ -67,3 +67,7 @@ Use the installed declarative plugin and native Codex with a small local LLM. In
 - P — **COUNT stop-only:** Run identical full audits with/without GOAL=count and compare primary-file/category/range order and accepted ASSESSED blocks until the Nth independently confirmed finding; the count run then stops without filling unfinished file records.
 
 Only real native agent execution with small models can validate semantics; mocked protocol outputs and text matching are insufficient.
+
+
+### Stage 1 Scheduler acceptance
+Run [Scheduler's native Codex acceptance matrix](scheduler.md) on an authorized separate C# project. Only actual delegated LLM child traces establish a pass; text inspection and mock replies do not.

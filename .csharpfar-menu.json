@@ -1,0 +1,6 @@
+[
+  {
+    "title": "Local plugin update",
+    "command": "pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Update"
+  }
+]

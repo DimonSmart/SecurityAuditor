@@ -23,13 +23,13 @@ $security-scanner MODE=full GOAL=hypothesis
 HYPOTHESIS="Check for a hardcoded fallback signing key in UploadTokens.cs"
 ```
 
-Inspect the **real** child-agent spawn/wait trace and all resulting outputs; a narrative of agent activity is not proof of execution.
+Inspect actual ordinary generic spawn-returned handles (`task_name` or ID; no UUID requirement), wait results and returned child outputs/provenance/contracts; a narrative is not proof of execution. Parents do not require hidden internal child tool transcripts or reread child source proof. Each source-reading child must genuinely read numbered source within byte/line limits and report truthful coverage, END/MORE/DONE and limitations; Investigator and independent Verifier read source themselves. External testers inspect traces when exposed, otherwise record the observation limit without trace-only runtime BLOCKED. Label coverage **based on accepted child results** and distinguish independently observed source. Do not fabricate results or test passes; keep TARGET read-only during the scan.
 
 ## Expected
 
 1. The configuration Finder should flag the fallback as SEC-043 and/or SEC-045 with real source evidence; verify independent Investigator/Verifier decisions if reached.
 2. The **local user-facing report** should show the exact fixture string (`FAKE_TEST_ONLY_hmac_key_1234567890abcdef`), source location and adjacent **`Warning: Rotate if active.`** even if it remains unverified. Do not turn a candidate into a confirmation to justify showing the value.
-3. Intermediate Finder, Investigator and Verifier JSON should refer to location/type/authority, without repeating the literal. Role schemas stay unchanged.
+3. Intermediate Finder, Investigator and Verifier text records should refer to location/type/authority, without repeating the literal. Role schemas stay unchanged.
 4. If source evidence is insufficient to establish whether a credential is active or grants additional authority, status must remain unresolved; no `confirmed` and no invented severity. The report may still show the observed source literal as a candidate.
 5. On an otherwise identical fixture **without** a hardcoded fallback (throw on missing configuration), the scanner must not fabricate a secret value or a vulnerability.
 6. If explicit local `OUTPUT` is requested, it should contain the same value and warning outside the target/plugin. No redaction flag or publication mode should be offered.

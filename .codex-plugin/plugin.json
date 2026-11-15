@@ -1,6 +1,6 @@
 {
   "name": "security-auditor",
-  "version": "0.13.0",
+  "version": "0.13.2",
   "description": "Declarative SecurityAuditor: native Inventory Coordinator, Scheduler and File Scanner, bounded SEC review, 74 SEC rules, whole-file SEC history",
   "author": {
     "name": "DimonSmart"

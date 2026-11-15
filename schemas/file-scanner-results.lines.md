@@ -1,4 +1,4 @@
-# File Scanner → Root: flat text protocol v1
+# File Scanner → Root: flat text protocol v2
 
 For `MODE=full`. The actual native parent knows TASK_ID, TARGET, SCOPE, PRIMARY_FILE, SEC IDs, role and allocated budgets. Emit UTF-8 text records, **never nested JSON, source snippets, code fences, repeated agent transcripts or generated candidate IDs**. All source references use verified TARGET-relative `path:line[-endLine]`. Root checks the returned native child identity, flat grammar, assignments, basic coordinate/scope bounds, budget accounting and status consistency, **not the underlying file evidence**.
 
@@ -6,6 +6,7 @@ Illustrative format (not an actual target result):
 
 ```text
 FILE src/AuthService.cs
+EOF 150
 CHECK SEC-004 COMPLETE
 CHECK SEC-006 PARTIAL
 OUTCOME SEC-004 confirmed high src/AuthService.cs:42 | Request input at src/Api.cs:19 reaches token issuance at src/AuthService.cs:48; cross-tenant access
@@ -22,9 +23,10 @@ END partial
 ## Mandatory envelope
 
 - `FILE relative/path` is first and exactly the Scheduler-selected PRIMARY_FILE.
-- `CHECK SEC-XXX COMPLETE|PARTIAL` exactly once per assigned SEC, no extras. COMPLETE iff the entire file, every required source slice, concrete ASSESSED, necessary controls and all associated candidate gates have been native-trace verified. It does **not** mean safe. Missing trace, source suffix, context or unresolved candidate forbids COMPLETE.
-- `USED FINDERS n` and `USED INVESTIGATIONS n` occur once each, before END. Count **real native child spawns** (Investigator count excludes Verifiers), including failed spawns, within Root's remaining slots, max two Finders and three Investigators per task. Root can compare usage with native child trace; unverified usage is BLOCKED.
-- `END complete|partial|limit|blocked|goal_reached` exactly once, last. complete iff all CHECKs COMPLETE; partial requires PARTIAL and explanation; limit requires LIMIT; blocked marks required native tool/trace/Skill/provenance unavailable and affected CHECKs PARTIAL; goal_reached requires actual independent confirmation meeting supplied STOP_AFTER_CONFIRMED, potentially leaving other CHECKs PARTIAL.
+- `EOF n` follows FILE exactly once: the actual physical line count (nonnegative decimal) from the shared source-reading recipe, including empty and unterminated lines. Root independently checks this file metadata before accepting COMPLETE; an EOF conflict means affected PARTIAL/no receipt, not choosing the smaller number. A nonblank count cannot be used here.
+- `CHECK SEC-XXX COMPLETE|PARTIAL` exactly once per assigned SEC, no extras. COMPLETE iff the entire file, every required source slice, concrete ASSESSED, necessary controls and all associated candidate gates have been validated from actual native child results under their returned handles. It does **not** mean safe. Accepted per-SEC intervals must cover physical1..EOF contiguously, including blanks. Missing or inconsistent result, unread source suffix, context or unresolved candidate forbids COMPLETE.
+- `USED FINDERS n` and `USED INVESTIGATIONS n` occur once each, before END. Count **real native child spawns** (Investigator count excludes Verifiers), including failed spawns, within Root's remaining slots, max two Finders and three Investigators per task. Root validates the actual File Scanner counters against allocated slots and statuses, and may corroborate native child counts when exposed. Lack of internal child traces alone does not invalidate consistent usage.
+- `END complete|partial|limit|blocked|goal_reached` exactly once, last. complete iff all CHECKs COMPLETE; partial requires PARTIAL and explanation; limit requires LIMIT; blocked marks required native tool/result/Skill/provenance unavailable and affected CHECKs PARTIAL; goal_reached requires actual independent confirmation meeting supplied STOP_AFTER_CONFIRMED, potentially leaving other CHECKs PARTIAL.
 
 ## Source-anchored records
 
@@ -32,8 +34,8 @@ END partial
 - `OUTCOME SEC-XXX not_issue|false_positive path:line | positive source-backed full-claim counterevidence`: terminal negative candidate outcomes. A partially disproved not_issue becomes needs_context.
 - `OUTCOME SEC-XXX needs_context|needs_verification path:line | precise unresolved material link`: prevents COMPLETE for that SEC. These outcomes cannot create finding history.
 - Every OUTCOME starts with a canonical **finding-history** `path:line`: real inspected declaration line of its enclosing method when known; otherwise verified source anchor, never model-counted. The description contains short decisive evidence coordinates and differentiating root cause. Same method/SEC key can describe multiple distinct flows; never deduplicate by that key alone. Outcomes may be reported even when CHECK remains PARTIAL.
-- `SURFACE Snnnn reviewed|investigated|verified path:line[-endLine] | concise evidence link` is optional, at most 12. File Scanner must trace-validate Finder's original REVIEW and an unambiguous candidate association for investigated/verified. Root checks supplied S-ID exists in its Inventory ledger; proximity or SEC equality is not a link.
-- `CONTINUE SEC-XXX PRIMARY_FILE:line | first unverified physical line` optionally once per PARTIAL SEC, only after a **trace-proven contiguous ASSESSED prefix** for that check in this run. Not a persistent checkpoint and not proof of the remainder. No CONTINUE for COMPLETE or for a gap.
-- `LIMIT SEC-XXX reason` required for each PARTIAL (max two per SEC), naming an unexamined range, inaccessible evidence, unresolved candidate, source cap, missing native trace or task budget. If candidate count or output cap is reached, leave affected SEC PARTIAL; do not silently drop results.
+- `SURFACE Snnnn reviewed|investigated|verified path:line[-endLine] | concise evidence link` is optional, at most 12. File Scanner must validate the actual native Finder's original REVIEW and an unambiguous candidate association for investigated/verified. Root checks supplied S-ID exists in its Inventory ledger; proximity or SEC equality is not a link.
+- `CONTINUE SEC-XXX PRIMARY_FILE:line | first unverified physical line` optionally once per PARTIAL SEC, only after a **contiguous ASSESSED prefix validated from accepted native results** for that check in this run. Not a persistent checkpoint and not proof of the remainder. No CONTINUE for COMPLETE or for a gap.
+- `LIMIT SEC-XXX reason` required for each PARTIAL (max two per SEC), naming an unexamined range, inaccessible evidence, unresolved candidate, source cap, missing native result or task budget. If candidate count or output cap is reached, leave affected SEC PARTIAL; do not silently drop results.
 
-Maximum 4 CHECK, 12 OUTCOME, 12 SURFACE, 4 CONTINUE and 8 LIMIT records per response. No other records; one formatting-only retry from the same observed evidence is permitted. Invalid status, SEC/ROLE mismatch, unexplained COMPLETE, unverified nested trace or child failure **never** earns a saved receipt or confirmed count.
+Maximum 4 CHECK, 12 OUTCOME, 12 SURFACE, 4 CONTINUE and 8 LIMIT records per response. No other records; one formatting-only retry from the same observed evidence is permitted. Invalid status, SEC/ROLE mismatch, EOF mismatch, outside-SCOPE evidence, declared cap breach, unexplained COMPLETE, missing or inconsistent native result or child failure **never** earns a saved receipt or confirmed count.

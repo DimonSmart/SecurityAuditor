@@ -5,6 +5,9 @@ description: "Internal SecurityAuditor: select one bounded primary file and spec
 
 # security-internal-scheduler
 
+Before any TARGET enumeration, metadata, search or source read, load the full installed `references/source-reading.md`. Validate every path against unchanged SCOPE, including CONTEXT; outside-SCOPE dependencies stay unknown with LIMIT/needs_context. Use physical line metadata including blanks and pre-display cumulative source-byte/line checks; never rely on output-token truncation.
+
+
 INTERNAL / delegated only. Run in one fresh generic native Codex child. Read this entire installed Skill, the installed references/root-guardrails.md and only relevant canonical SEC rules. Package root is two levels above this Skill, never TARGET or cwd. If resources or read tools are unavailable, return BLOCKED. Do not spawn children, analyze vulnerabilities, validate findings, execute TARGET or write history.
 
 ## Assignment and state

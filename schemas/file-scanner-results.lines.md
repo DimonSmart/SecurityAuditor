@@ -20,6 +20,22 @@ USED INVESTIGATIONS 2
 END partial
 ```
 
+For an explicitly focused GOAL, a normal terminal hypothesis may be confirmed even though all file/SEC checks remain partial:
+
+```text
+FILE UnsafeFileController.cs
+EOF 23
+FOCUS hypothesis
+CHECK SEC-031 PARTIAL
+OUTCOME SEC-031 confirmed high UnsafeFileController.cs:9 | GET request path reaches read sink without containment
+LIMIT SEC-031 goal-limited: remaining SEC-031 flows outside this hypothesis not assessed
+USED FINDERS 1
+USED INVESTIGATIONS 1
+END partial
+```
+
+This is a **format illustration**, not a claim that this specific file was audited.
+
 ## Mandatory envelope
 
 - `FILE relative/path` is first and exactly the Scheduler-selected PRIMARY_FILE.

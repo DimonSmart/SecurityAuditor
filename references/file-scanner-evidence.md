@@ -11,6 +11,14 @@ This detailed protocol belongs to the File Scanner **alone** for full scans, not
 
 For each accepted Finder REVIEW, associate a candidate to that S-ID **only** when the original source-backed FINDING plus independently checked Investigator/Verifier entry→input→sink evidence demonstrably refers to that very entry (or a verified caller path). Matching a file, SEC ID, sink/helper line or proximity is insufficient; a shared helper may support several endpoints but does not prove every caller was checked. The same candidate can be associated with more than one S-ID only after distinct source-backed caller/entry traces. Output the highest supported `SURFACE` stage: `reviewed` on accepted REVIEW, `investigated` after a real accepted Investigator result for that associated candidate, or `verified` after an actual independent Verifier's source-backed result for that same associated candidate. A Verifier `needs_verification` still leaves the vulnerability claim unresolved; a `verified` stage says the independent review occurred, **not** that the surface is secure or a finding is confirmed. Missing S-ID/evidence means no association; never make independent confirmation contingent on Surface attribution. Context reads alone cannot raise the context file's Surface state.
 
+## Focus boundary (mandatory in full-mode delegation)
+
+Root always supplies `GOAL=none|count|type|hypothesis` to File Scanner. A focused goal additionally requires the **exact unchanged** `TYPE` and/or `HYPOTHESIS`, carried to Finder and to Investigator/Verifier for each accepted candidate. Missing, conflicting or dropped focused fields are BLOCKED, not permission to broaden. `GOAL=count` has no vulnerability-focus filter.
+
+A Finder may inspect related caller/guard paths as bounded CONTEXT, but its FINDING and REVIEW must describe only a candidate matching the requested hypothesis/type, not unrelated operations sharing a SEC/check/file. Before launching Investigator, Scanner validates that each candidate supports **the exact focus** rather than a broad SEC label; discard unrelated FINDING without investigation or Surface promotion. Missing in-goal context remains LIMIT/needs_context, not refuted. Any in-goal Investigator/Verifier receives the same original focused claim; no out-of-goal OUTCOME or history key may result.
+
+A focused investigation does not assess every flow in the SEC rule. No `ASSESSED`/DONE/read of a focused path can establish whole-file/SEC completion; return CHECK PARTIAL with goal-limited LIMIT, no CONTINUE/whole-SEC receipt, even if a specific candidate is terminal. A goal-limited PARTIAL is not a denial of a separately supported hypothesis verdict.
+
 ## Candidate gates
 
 All candidate evidence and material context must be inside unchanged SCOPE; CONTEXT does not authorize a Program.cs/caller read outside it. An outside-SCOPE result reference cannot support a terminal decision; use needs_context/LIMIT without that read.

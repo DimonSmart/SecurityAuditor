@@ -12,7 +12,7 @@ INTERNAL / delegated only. Run in one fresh generic native Codex child. Read thi
 
 ## Assignment and state
 
-Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, SCAN_MODE (none, FullScan or IncrementalScan), authorized CHECKED_FILES_FILE when applicable, TYPE/hypothesis filter and optional brief Inventory/Map hints. The work unit is exactly PRIMARY_FILE + SEC-ID; the response selects one file, one small SEC group and its Finder ROLE, for Root to pass unchanged to one File Scanner. GOAL=count is strictly a stopping condition at Root; it never changes selection.
+Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, SCAN_MODE (none, FullScan or IncrementalScan), authorized CHECKED_FILES_FILE when applicable, TYPE/hypothesis filter and optional brief Inventory/Map hints. Under focused `GOAL=type|hypothesis`, the exact validated focus restricts applicable file/SEC choices, but it does not authorize scanning unrelated operations of a chosen SEC group; Root forwards the unchanged focus to File Scanner. `GOAL=count` is not a selection filter. The work unit is exactly PRIMARY_FILE + SEC-ID; the response selects one file, one small SEC group and its Finder ROLE, for Root to pass unchanged to one File Scanner. GOAL=count is strictly a stopping condition at Root; it never changes selection.
 
 Use one of these mutually exclusive cursors:
 

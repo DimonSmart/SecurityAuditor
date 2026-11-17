@@ -18,7 +18,7 @@ REVIEW S0001
 src/FilesController.cs:20-27 | Inspected endpoint, authorization and input flow
 ```
 
-A REVIEW means actual inspection of the assigned surface, not merely search, assignment or Inventory presence. The caller validates S-ID, source range and concrete review evidence before raising coverage; an unsupported/empty comment is insufficient to demonstrate review.
+A REVIEW means actual inspection of the **caller-provided S-ID's specific entry/control/data flow**, not merely search, assignment or Inventory presence. When a supplied surface is actually inspected and unambiguously identified from numbered primary source, emit a REVIEW rather than silently omitting the receipt (within the 25-record cap). Cite the relevant inspected endpoint/flow and preserve method/route/symbol when multiple endpoints share a line. If the entry was not inspected, the S-ID is absent, or its identity is ambiguous, omit REVIEW; do not claim source-backed coverage on hints alone. If the receipt cap is reached, report LIMIT for uncredited surface review rather than silently claiming it. The caller validates S-ID, assigned PRIMARY_FILE/range, actual reviewed entry and concrete evidence before raising coverage; an unsupported/empty comment or a context-only read is insufficient.
 
 A check-specific assessment of the **assigned PRIMARY_FILE portion** uses a short **two-line** block (at most 16, only relevant assigned SEC IDs, no synthetic ID):
 

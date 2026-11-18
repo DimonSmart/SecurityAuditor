@@ -11,4 +11,8 @@ The maintenance script `scripts/Install-LocalPlugin.ps1` requires PowerShell 7+ 
 5. Check that the temporary `security-auditor-codex-*.stderr` capture file is removed on success and failure.
 6. Confirm `-Mode Status` remains read-only and `-Mode Update` preserves existing rollback behavior if a later installation command fails. With stdout-only valid JSON, the installed plugin fingerprint must match the checkout.
 
+7. **Empty stderr:** On a successful `codex plugin list --json` with valid JSON on stdout and **zero bytes on stderr**, `-Mode Status` and `-Mode Update` must not throw a null-valued method exception. The empty redirected stderr file is equivalent to an empty string.
+8. **Empty stdout:** With exit code 0 and no stdout, with or without a warning on stderr, the installer must report `invalid JSON on stdout` and `empty stdout (expected JSON)`, never a null-valued method exception.
+9. **Both streams empty:** A command exiting 0 with neither stdout nor stderr must follow the same explicit empty-stdout failure path, with temporary stderr file cleanup.
+
 No native Codex execution or simulated pass result was recorded when adding this checklist.

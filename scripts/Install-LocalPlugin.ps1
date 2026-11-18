@@ -112,12 +112,36 @@ function Get-PackageFingerprint([string]$path) {
     return ($items -join [Environment]::NewLine)
 }
 function Invoke-Codex([string[]]$CommandArgs) {
-    $out = & $script:codex @CommandArgs 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "codex $($CommandArgs -join ' ') failed (exit=$LASTEXITCODE, exe=$script:codex): $($out | Out-String)" }
-    return (($out | Out-String).Trim())
+    # Native stderr may contain warnings even when --json writes valid JSON to stdout.
+    # Do not merge streams: a warning before the JSON makes ConvertFrom-Json fail.
+    $stderrFile = Join-Path ([IO.Path]::GetTempPath()) ('security-auditor-codex-' + [guid]::NewGuid().ToString('N') + '.stderr')
+    try {
+        $out = & $script:codex @CommandArgs 2> $stderrFile
+        $exitCode = $LASTEXITCODE
+        $stderr = if (Test-Path -LiteralPath $stderrFile -PathType Leaf) {
+            (Get-Content -LiteralPath $stderrFile -Raw).Trim()
+        } else { '' }
+        if ($exitCode -ne 0) {
+            throw "codex $($CommandArgs -join ' ') failed (exit=$exitCode, exe=$script:codex). stdout: $($out | Out-String); stderr: $stderr"
+        }
+        if ($stderr) { Write-Warning "codex $($CommandArgs -join ' '): $stderr" }
+        return (($out | Out-String).Trim())
+    } finally {
+        if (Test-Path -LiteralPath $stderrFile) { Remove-Item -LiteralPath $stderrFile -Force }
+    }
+}
+function Invoke-CodexJson([string[]]$CommandArgs) {
+    $stdout = Invoke-Codex -CommandArgs $CommandArgs
+    try {
+        if ([string]::IsNullOrWhiteSpace($stdout)) { throw 'empty stdout' }
+        return ConvertFrom-Json -InputObject $stdout -ErrorAction Stop
+    } catch {
+        $preview = if ($stdout.Length -gt 240) { $stdout.Substring(0,240) + '...' } else { $stdout }
+        throw "codex $($CommandArgs -join ' ') returned invalid JSON on stdout: $($_.Exception.Message). stdout prefix: $preview"
+    }
 }
 function Get-Installed {
-    $obj = Invoke-Codex -CommandArgs @('plugin','list','--json') | ConvertFrom-Json
+    $obj = Invoke-CodexJson -CommandArgs @('plugin','list','--json')
     foreach ($item in @($obj.installed)) {
         if ($item.pluginId -ceq $pluginId -or
             ($item.name -ceq 'security-auditor' -and $item.marketplaceName -ceq 'security-auditor-local')) {
@@ -127,7 +151,7 @@ function Get-Installed {
     return $null
 }
 function Test-OwnMarketplaceRegistration {
-    $catalog = Invoke-Codex -CommandArgs @('plugin','marketplace','list','--json') | ConvertFrom-Json
+    $catalog = Invoke-CodexJson -CommandArgs @('plugin','marketplace','list','--json')
     foreach ($entry in @($catalog.marketplaces)) {
         if ($null -eq $entry -or $entry.name -cne 'security-auditor-local') { continue }
         if (-not $entry.root) { throw 'Marketplace registration has no root; refusing to modify it.' }
@@ -246,7 +270,7 @@ try {
         $registeredByRun = $true
     }
     if ($wasInstalled) { $null = Invoke-Codex -CommandArgs @('plugin','remove',$pluginId,'--json') }
-    $added = Invoke-Codex -CommandArgs @('plugin','add',$pluginId,'--json') | ConvertFrom-Json
+    $added = Invoke-CodexJson -CommandArgs @('plugin','add',$pluginId,'--json')
     $installedNew=$true
     $installedAfter = Get-Installed
     if (-not $installedAfter) { throw 'Plugin missing from codex plugin list --json after install.' }

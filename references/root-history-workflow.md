@@ -32,7 +32,7 @@ These are `reviewed-files.txt` whole-file receipts: exactly `relative/path SEC-X
 
 Root accepts only `schemas/file-scanner-results.lines.md` from the **actual native File Scanner** that Root spawned for the Scheduler-selected file/SEC/ROLE. Check the returned native child handle/provenance, grammar, authorized path, canonical anchor format, assigned SEC IDs, status consistency, supplied global-budget use and actual returned result availability. Compare its EOF record with the physical count from references/source-reading.md before crediting COMPLETE; reject outside-SCOPE evidence and known limit breaches. A nonblank count or incomplete interval ledger cannot authorize a receipt. File Scanner already validates source-backed child results for assigned numbered ranges, concrete findings/counterevidence, real method line, Investigator `not_issue` gate and independent Verifier. Root must not reproduce its semantic/file-range review.
 
-From an accepted OUTCOME, append immediately the canonical `path:line SEC-ID` finding key after a **terminal candidate review only**:
+From an accepted OUTCOME, append immediately the canonical `path:line SEC-ID` finding key after a **terminal candidate review only**. A focused `GOAL=type|hypothesis` candidate may be terminal with native-proven FINDING/REVIEW and independent source-backed confirmation **even when Finder did not report DONE/ASSESSED**; this does not grant a whole-file/SEC reviewed-files receipt:
 
 | File Scanner OUTCOME | Persist findings.txt? |
 | --- | --- |

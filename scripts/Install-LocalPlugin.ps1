@@ -119,21 +119,23 @@ function Invoke-Codex([string[]]$CommandArgs) {
         $out = & $script:codex @CommandArgs 2> $stderrFile
         $exitCode = $LASTEXITCODE
         $stderr = if (Test-Path -LiteralPath $stderrFile -PathType Leaf) {
-            (Get-Content -LiteralPath $stderrFile -Raw).Trim()
+            # Get-Content -Raw can return $null when stderr is empty.
+            [IO.File]::ReadAllText($stderrFile).Trim()
         } else { '' }
         if ($exitCode -ne 0) {
             throw "codex $($CommandArgs -join ' ') failed (exit=$exitCode, exe=$script:codex). stdout: $($out | Out-String); stderr: $stderr"
         }
         if ($stderr) { Write-Warning "codex $($CommandArgs -join ' '): $stderr" }
-        return (($out | Out-String).Trim())
+        return ([string]($out | Out-String)).Trim()
     } finally {
         if (Test-Path -LiteralPath $stderrFile) { Remove-Item -LiteralPath $stderrFile -Force }
     }
 }
 function Invoke-CodexJson([string[]]$CommandArgs) {
-    $stdout = Invoke-Codex -CommandArgs $CommandArgs
+    # Empty stdout is a valid process result, but not valid JSON; preserve a string.
+    $stdout = [string](Invoke-Codex -CommandArgs $CommandArgs)
     try {
-        if ([string]::IsNullOrWhiteSpace($stdout)) { throw 'empty stdout' }
+        if ([string]::IsNullOrWhiteSpace($stdout)) { throw 'empty stdout (expected JSON)' }
         return ConvertFrom-Json -InputObject $stdout -ErrorAction Stop
     } catch {
         $preview = if ($stdout.Length -gt 240) { $stdout.Substring(0,240) + '...' } else { $stdout }

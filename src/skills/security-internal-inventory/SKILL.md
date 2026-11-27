@@ -5,7 +5,7 @@ description: "Internal SecurityAuditor delegated role: source-anchored attack-su
 
 # security-internal-inventory
 
-**INTERNAL / delegated only.** Accept only explicit TASK_ID, TARGET, SCOPE, assigned TARGET-relative paths/cursor and ROLE_SKILL from the native `security-internal-inventory-coordinator` (delegated by canonical `security-audit` Root). Read this entire installed Skill **first**, derive the installed package root two directories above it and read `schemas/surface-inventory.lines.md` and `references/root-guardrails.md` and `references/source-reading.md` there (not inside TARGET). If necessary instructions, source paths, read permissions or generic Codex delegation are unavailable, return `BLOCKED: <specific reason>`, never invented records. Use a fresh native generic Codex child context; never spawn other agents.
+**INTERNAL / delegated only.** Accept only explicit TASK_ID, TARGET, SCOPE, assigned TARGET-relative paths/cursor and ROLE_SKILL from the native `security-internal-inventory-coordinator` (delegated by canonical `security-audit` Root). Read this entire installed Skill **first**, derive the installed package root two directories above it and read `schemas/surface-inventory.lines.md` and `references/root-guardrails.md` and `references/source-reading.md` there (not inside TARGET). If necessary instructions, source paths, read permissions or generic host delegation are unavailable, return `BLOCKED: <specific reason>`, never invented records. Use a fresh native generic host child context; never spawn other agents.
 
 ## Original role protocol (authoritative)
 

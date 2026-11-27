@@ -1,8 +1,5 @@
 name: Build plugins
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
   release:
     types: [published]
@@ -10,31 +7,30 @@ permissions:
   contents: read
 jobs:
   build:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Build and verify reproducibility
-        shell: pwsh
+        shell: bash
         run: |
-          ./scripts/Build-Plugins.ps1
-          $first = Get-FileHash dist/*.zip | Sort-Object Path
-          ./scripts/Build-Plugins.ps1
-          $second = Get-FileHash dist/*.zip | Sort-Object Path
-          if (Compare-Object $first.Hash $second.Hash) { throw 'Non-deterministic archives' }
+          set -euo pipefail
+          python scripts/build_plugins.py
+          sha256sum dist/*.zip > "$RUNNER_TEMP/plugin-hashes.txt"
+          python scripts/build_plugins.py
+          sha256sum -c "$RUNNER_TEMP/plugin-hashes.txt"
       - uses: actions/upload-artifact@v4
-        if: matrix.os == 'ubuntu-latest'
         with:
           name: plugin-packages
           path: dist/*.zip
+          if-no-files-found: error
   publish:
     if: github.event_name == 'release'
-    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -42,7 +38,9 @@ jobs:
       group: publish-plugins
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -52,21 +50,28 @@ jobs:
         run: |
           version=$(python -c 'import json; print(json.load(open("version.json"))["version"])')
           test "$RELEASE_TAG" = "v$version" || test "$RELEASE_TAG" = "$version"
-      - name: Build release packages
-        run: python scripts/build_plugins.py
+      - name: Build and verify reproducibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/build_plugins.py
+          sha256sum dist/*.zip > "$RUNNER_TEMP/plugin-hashes.txt"
+          python scripts/build_plugins.py
+          sha256sum -c "$RUNNER_TEMP/plugin-hashes.txt"
       - name: Publish marketplace branches and archives
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
+          gh auth setup-git
           for platform in codex claude; do
             directory=$(mktemp -d)
             cp -a "dist/$platform/." "$directory/"
             git -C "$directory" init -q
             git -C "$directory" config user.name "github-actions[bot]"
             git -C "$directory" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git -C "$directory" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+            git -C "$directory" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
             if git -C "$directory" ls-remote --exit-code --heads origin "refs/heads/release/$platform"; then
               git -C "$directory" fetch --depth=1 origin "refs/heads/release/$platform"
               git -C "$directory" reset --soft FETCH_HEAD

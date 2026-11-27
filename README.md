@@ -74,9 +74,11 @@ $security-scanner MODE=full SCAN_MODE=IncrementalScan
 $security-scanner MODE=full GOAL=count COUNT=3
 ```
 
-### Distribution
+### CI and distribution
 
-Push a GitHub release tagged `v<version>` matching `version.json`. After validation on Windows, Linux and macOS, CI publishes ZIP assets and marketplace-only branches `release/codex` and `release/claude`. Register the corresponding branch as a marketplace source: Codex `DimonSmart/SecurityAuditor@release/codex`, Claude `DimonSmart/SecurityAuditor#release/claude` (or use a local checkout of the branch if your host does not accept ref syntax). Branches and assets appear only after a successful release workflow. Official marketplace submission is separate from self-hosted distribution.
+Pushes and pull requests do not trigger CI. Use **Actions → Build plugins → Run workflow** to build and validate both packages on one Linux runner and download the `plugin-packages` artifact; this never publishes a release. Use **Actions → Plugin compatibility → Run workflow** only when cross-platform PowerShell build and installer dry-run checks are needed (Linux, Windows, macOS). These workflows become manually dispatchable after they exist on the default branch. No authenticated native CLI acceptance is implied by these checks.
+
+Publish a GitHub release tagged `v<version>` matching `version.json`. The release workflow builds and validates both packages on a single Linux runner, then publishes ZIP assets and marketplace-only branches `release/codex` and `release/claude`. Register the corresponding branch as a marketplace source: Codex `DimonSmart/SecurityAuditor@release/codex`, Claude `DimonSmart/SecurityAuditor#release/claude` (or use a local checkout of the branch if your host does not accept ref syntax). Branches and assets appear only after a successful release workflow. Official marketplace submission is separate from self-hosted distribution.
 
 Native smoke and full E2E tests must still be executed on each host; static package validation is not evidence of successful delegation. See [cross-host acceptance](tests/manual/platform-packages.md).
 

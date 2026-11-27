@@ -19,6 +19,10 @@ Exactly one real fresh general-purpose Finder; actual native returned ID or hand
 
 Run the same authorized sample in both hosts using MODE=full GOAL=type TYPE="Path Traversal" COUNT=1. Confirm native Inventory Coordinator → Inventory, Root → Scheduler and File Scanner → independent Finder, Investigator, Verifier with exact ROLE_SKILL references, no copied transcripts, intact contracts and budgets. Record any hidden traces as an observation limit. Confirm no TARGET edits/build/run, no simulated children, and no completed whole-file SEC receipt in focused mode. Also exercise the existing manual tests for unfocused history and large files on each host, adapting only the invocation and native tool names.
 
+## CI trigger verification
+
+Check that a push or PR update creates no plugin workflow run. After the workflows are on the default branch, manually dispatch Build plugins and confirm one Linux job runs, publication is skipped and the two ZIPs are uploaded. Optionally dispatch Plugin compatibility and confirm the three OS build and installer dry-runs; no publication. The dry-run does not exercise authenticated native CLI installation.
+
 ## Release verification
 
 After publishing a matching version tag, check both release branches and the ZIP assets. Register each branch from a fresh host installation, verify the discovered plugin version, and repeat smoke.

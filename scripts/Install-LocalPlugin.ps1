@@ -58,6 +58,7 @@ function Assert-Package([string]$path) {
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
         'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
+        'references/platform-delegation.md','references/source-reading.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
         'schemas/surface-inventory.lines.md','schemas/inventory-coordinator-results.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md',

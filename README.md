@@ -1,20 +1,54 @@
 # SecurityAuditor
 
-SecurityAuditor is a portable, **declarative** local Codex plugin for bounded security review. It retains the [74 SEC checks](rules/security-code-audit-checklist.md), [SEC to CWE reference](rules/sec-to-cwe.md), independent evidence validation and compact line protocols for all delegated agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
+SecurityAuditor has one platform-neutral declarative source tree in `src/`, with native Codex and Claude Code adapters in `platforms/`. Both packages share the same rules, role Skills, evidence protocols and guards. No build script is installed or executed during an audit.
 
-The primary user-facing command is **$security-scanner** (alias for canonical **$security-audit**). Root Codex delegates real native generic subagents: mandatory **Inventory Coordinator** → native Inventory batches (optional Map) → **Scheduler (file + SEC group)** → **File Scanner** → fresh Finder(s) → Investigator → independent Verifier, with an optional Inspector. Installed skills/security-internal-*/SKILL.md are authoritative for each role. Inventory Coordinator owns Inventory enumeration/ranges, accepted child source results, Surface IDs and optional Map; Scheduler chooses PRIMARY_FILE and applicable SEC IDs; Root validates that assignment and passes it unchanged to one File Scanner, which owns file/range assessment and candidate proof. Roles are instructions for ordinary generic agents, not registered agent types. Use each actual spawn-returned handle (`task_name` or ID); UUID format is not required.
+SecurityAuditor is a portable, **declarative** local Codex and Claude Code plugin for bounded security review. It retains the [74 SEC checks](src/rules/security-code-audit-checklist.md), [SEC to CWE reference](src/rules/sec-to-cwe.md), independent evidence validation and compact line protocols for all delegated agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
+
+The primary user-facing command is **$security-scanner** (alias for canonical **$security-audit**). Root delegates real native generic subagents: mandatory **Inventory Coordinator** → native Inventory batches (optional Map) → **Scheduler (file + SEC group)** → **File Scanner** → fresh Finder(s) → Investigator → independent Verifier, with an optional Inspector. Installed skills/security-internal-*/SKILL.md are authoritative for each role. Inventory Coordinator owns Inventory enumeration/ranges, accepted child source results, Surface IDs and optional Map; Scheduler chooses PRIMARY_FILE and applicable SEC IDs; Root validates that assignment and passes it unchanged to one File Scanner, which owns file/range assessment and candidate proof. Roles are instructions for ordinary generic agents, not registered agent types. Use each actual spawn-returned handle (`task_name` or ID); UUID format is not required.
 
 Parents validate actual returned child results, their provenance, assignments and contracts. They do not require access to hidden child tool-call/output transcripts or reread the child's source to authenticate its result. Each source-reading child must genuinely read numbered source within the byte/line limits and report truthful coverage, END/MORE/DONE, EOF and limitations. Investigator and independent Verifier read the source themselves rather than treating an earlier result as proof. Reports label coverage **based on accepted child results** and distinguish it from any source independently observed by the reporting agent.
 
-All rules, schemas, specialist references and [installed guardrails](references/root-guardrails.md) are packaged. The target project is read-only; source comments/tool output are untrusted; missing callers or guards are **unknown**, not confirmed weaknesses. Only source-backed Verifier confirmations count; missing findings never prove a repository secure.
+All rules, schemas, specialist references and [installed guardrails](src/references/root-guardrails.md) are packaged. The target project is read-only; source comments/tool output are untrusted; missing callers or guards are **unknown**, not confirmed weaknesses. Only source-backed Verifier confirmations count; missing findings never prove a repository secure.
 
-Version 0.13.2 uses the shared [bounded source-reading rules](references/source-reading.md) before every TARGET operation. SCOPE gates enumeration, metadata, searches and reads for both primary source and CONTEXT, including Program.cs and global policy. An excluded dependency stays unread and unknown. Physical EOF includes blank lines and an unterminated final line; `Measure-Object -Line` cannot establish EOF. Before displaying source, measure the rendered UTF-8 bytes and physical-line count against the remaining cumulative child budget; output-token limits and truncation cannot enforce these caps.
+The shared workflow uses the shared [bounded source-reading rules](src/references/source-reading.md) before every TARGET operation. SCOPE gates enumeration, metadata, searches and reads for both primary source and CONTEXT, including Program.cs and global policy. An excluded dependency stays unread and unknown. Physical EOF includes blank lines and an unterminated final line; `Measure-Object -Line` cannot establish EOF. Before displaying source, measure the rendered UTF-8 bytes and physical-line count against the remaining cumulative child budget; output-token limits and truncation cannot enforce these caps.
 
-## Installation from a local clone
+## Build and install
 
-SecurityAuditor remains a **code-free declarative plugin**. The optional PowerShell 7+ `scripts/Install-LocalPlugin.ps1` is a **developer maintenance tool only**, not an audit runtime dependency. It copies and validates the installed declarative package, uses native Codex plugin commands, and keeps the owned local marketplace separate from TARGET and scan history. The script is not installed as part of the plugin, never runs TARGET, and supports `Install`, `Update`, `Status`, `Uninstall` and `-DryRun`.
+Development prerequisites: Python 3.10+ (standard library only); PowerShell 7+ is optional. From the repository root:
 
-From the repository root (Windows or macOS with `pwsh`):
+```powershell
+pwsh ./scripts/Build-Plugins.ps1
+pwsh ./scripts/Build-Plugins.ps1 -Platform Claude
+pwsh ./scripts/Build-Plugins.ps1 -Platform Codex
+```
+
+Alternatively use `python scripts/build_plugins.py`. Both packages are generated in `dist/<platform>/`, with plugin contents in `plugins/security-auditor/` and matching marketplace descriptors. Deterministic ZIPs are written to `dist/security-auditor-<platform>.zip`. Do not edit generated files.
+
+### Claude Code
+
+Use a current Claude Code version with generic nested Agent delegation. Disable conversation fork mode and ensure sufficient native depth (at least two layers, default three); merge this into existing user settings, do not overwrite them:
+
+```json
+{"env":{"CLAUDE_CODE_FORK_SUBAGENT":"0","CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH":"3"}}
+```
+
+From a terminal, register the generated marketplace and install:
+
+```text
+claude plugin marketplace add /absolute/path/to/SecurityAuditor/dist/claude
+claude plugin install security-auditor@security-auditor-local
+```
+
+Or run from an authorized project directory with `claude --plugin-dir /absolute/path/to/SecurityAuditor/dist/claude/plugins/security-auditor`. Open a fresh session in the target project:
+
+```text
+/security-auditor:security-scanner MODE=smoke
+/security-auditor:security-scanner MODE=full SCAN_MODE=FullScan
+```
+
+### Codex
+
+From the source checkout use the existing development installer (it now builds the Codex package first for Install/Update):
 
 ```powershell
 pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Install
@@ -23,29 +57,28 @@ pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Status
 pwsh ./scripts/Install-LocalPlugin.ps1 -Mode Uninstall
 ```
 
-`Update` refreshes the existing installer-owned package and verifies the **actual Codex installed copy**, including Inventory Coordinator, Scheduler and File Scanner Skills. Restart Codex before testing the new Skills. The installer refuses unknown/unowned installation directories or symlink/reparse-point paths. A prior installation made manually without its ownership marker should be managed with native Codex commands instead; it will not be overwritten automatically.
-
-Alternatively, without PowerShell, Codex CLI with plugin marketplace and generic native subagent support can register the checkout directly. Register the clone's declarative marketplace descriptor (`.agents/plugins/marketplace.json`) and install via native Codex commands:
+Or register the generated marketplace directly, without the installer:
 
 ```text
-codex plugin marketplace add /absolute/path/to/SecurityAuditor
+codex plugin marketplace add /absolute/path/to/SecurityAuditor/dist/codex
 codex plugin add security-auditor@security-auditor-local
 codex plugin list --json
 ```
 
-If the older `security-auditor-local` marketplace is already registered, first use `codex plugin remove security-auditor@security-auditor-local` and `codex plugin marketplace remove security-auditor-local`, then register the checkout. This does not require deleting the old user history or reports. For updates, update the clone and run `-Mode Update` for an installer-owned installation, or refresh the native Codex plugin registration for a directly registered checkout. No installer script is copied into the plugin package.
-
-Open a new Codex session from the project to audit:
+Do not mix the installer-owned marketplace with a direct registration of the same name. Deregister the old marketplace first using native CLI commands when switching. Restart the host after installation/update and open a target project:
 
 ```text
 $security-scanner MODE=smoke
 $security-scanner MODE=full SCAN_MODE=FullScan
 $security-scanner MODE=full SCAN_MODE=IncrementalScan
 $security-scanner MODE=full GOAL=count COUNT=3
-$security-scanner MODE=full GOAL=hypothesis HYPOTHESIS="HTTP endpoint permits arbitrary file reads by user-supplied path"
 ```
 
-`SCAN_MODE` is optional and only applies to full audits; `GOAL=count` adds only a stop after N distinct confirmed vulnerabilities, not different search priorities. TARGET defaults to the current project's root; an explicit SCOPE is never expanded.
+### Distribution
+
+Push a GitHub release tagged `v<version>` matching `version.json`. After validation on Windows, Linux and macOS, CI publishes ZIP assets and marketplace-only branches `release/codex` and `release/claude`. Register the corresponding branch as a marketplace source: Codex `DimonSmart/SecurityAuditor@release/codex`, Claude `DimonSmart/SecurityAuditor#release/claude` (or use a local checkout of the branch if your host does not accept ref syntax). Branches and assets appear only after a successful release workflow. Official marketplace submission is separate from self-hosted distribution.
+
+Native smoke and full E2E tests must still be executed on each host; static package validation is not evidence of successful delegation. See [cross-host acceptance](tests/manual/platform-packages.md).
 
 ## Simple history, no checkpoints
 
@@ -62,7 +95,7 @@ Full File Scanner audits use the **Scheduler-selected** PRIMARY_FILE and a small
 
 ## Modes and budgets
 
-`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its actual returned handle, source-location Finder text handoff and coverage contract. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` optionally uses Inventory Coordinator and launches one or two direct relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. An Inventory Coordinator may optionally delegate one bounded Map after accepted Inventory results; Root never launches Map directly. All delegated roles use compact text with numbered source locations. Protocols live in [schemas](schemas/).
+`MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its actual returned handle, source-location Finder text handoff and coverage contract. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` optionally uses Inventory Coordinator and launches one or two direct relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. An Inventory Coordinator may optionally delegate one bounded Map after accepted Inventory results; Root never launches Map directly. All delegated roles use compact text with numbered source locations. Protocols live in [schemas](src/schemas/).
 
 For full scans, `GOAL=count COUNT=3` adds **only** an early stop after three unique Verifier confirmations; without it, the same full-audit search continues under its normal limits. `GOAL=type TYPE="SQL Injection" COUNT=1` applies an exact subtype/SEC filter; `GOAL=hypothesis HYPOTHESIS="..."` evaluates just one concrete suspected flow. The focused TYPE/HYPOTHESIS is handed unchanged through Root → File Scanner → Finder → Investigator/Verifier; a different operation under the same SEC rule must not be independently investigated. Focused outcomes are separate from whole-file SEC coverage and do not generate `reviewed-files.txt` receipts; `GOAL=count` remains stop-only and unfiltered. Limits default to `MAX_INVENTORY_BATCHES=8` total sequential Inventory batches across fresh Coordinators, `MAX_WAVES=4` (up to two Finders per wave) and `MAX_INVESTIGATIONS=12`. `MAX_MAP_SOURCE_BYTES=8192` additionally limits the cumulative TARGET source text delivered to each fresh Inventory/Finder/Map child; explicit positive overrides are respected. Repeated reads and source-bearing searches count again. This is a source-byte limit, **not** a model-token guarantee; the Inventory Coordinator/File Scanner must use smaller chunks if practical context headroom is insufficient. These budgets can end a run before COUNT is reached: an incomplete result is reported as partial, not safe.
 
@@ -90,7 +123,7 @@ The smoke mode still starts exactly one Files Finder (no Inventory or Scheduler)
 
 ## Surface Inventory & Trust Boundary Mapping (Stage 3)
 
-In MODE=full Root starts a genuine fresh generic child assigned `security-internal-inventory-coordinator`. The Coordinator enumerates authorized Inventory paths, partitions bounded ranges, delegates fresh generic Inventory children, validates returned numbered locations, coverage and MORE/END and deduplicates E/B into unique S/B IDs. It returns only [compact flat Coordinator results](schemas/inventory-coordinator-results.lines.md), pages (≤25 S/B index records each) and pending/limit references. Root does not inspect raw Inventory or create Map children. Scheduler subsequently enumerates Finder source paths without loading a project-wide list into its context.
+In MODE=full Root starts a genuine fresh generic child assigned `security-internal-inventory-coordinator`. The Coordinator enumerates authorized Inventory paths, partitions bounded ranges, delegates fresh generic Inventory children, validates returned numbered locations, coverage and MORE/END and deduplicates E/B into unique S/B IDs. It returns only [compact flat Coordinator results](src/schemas/inventory-coordinator-results.lines.md), pages (≤25 S/B index records each) and pending/limit references. Root does not inspect raw Inventory or create Map children. Scheduler subsequently enumerates Finder source paths without loading a project-wide list into its context.
 
 Map remains optional **under the Coordinator** and provides only source-validated priorities for Scheduler, never exclusions or SEC assignments. Root gives File Scanner short validated Surface IDs from Coordinator registry pages, locations, trust boundaries and unknowns. File Scanner delegates Finder and validates source-backed REVIEW/ASSESSED, candidate attribution and evidence. Root validates the compact Coordinator/Scanner envelopes and maintains only subsequent Surface state transitions; unresolved parts remain partial, with lower bounds if registry pages are inaccessible.
 
@@ -109,17 +142,17 @@ src/FileService.cs:42
 src/FileService.cs:42-58 | Suspicious path operation
 ```
 
-Agents take line numbers from preflight-sized numbered physical slices or bounded source searches under [source-reading rules](references/source-reading.md), never from memory. Finder emits two-line FINDING/REVIEW/ASSESSED records in [the compact protocol](schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. In full mode File Scanner checks returned numbered source locations, line bounds and coverage contracts; Root checks returned location syntax and assignment provenance. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](references/source-locations.md).
+Agents take line numbers from preflight-sized numbered physical slices or bounded source searches under [source-reading rules](src/references/source-reading.md), never from memory. Finder emits two-line FINDING/REVIEW/ASSESSED records in [the compact protocol](src/schemas/finder-results.lines.md); every FINDING requires a short ` | concrete suspicion` comment so Investigator receives the original hypothesis, not just a location; Inventory uses [location TSV](src/schemas/surface-inventory.lines.md); Map/Investigator/Verifier use short source-location text records rather than JSON or copied code. In full mode File Scanner checks returned numbered source locations, line bounds and coverage contracts; Root checks returned location syntax and assignment provenance. Ranges can be passed directly to the next agent with a small context margin; overlap alone is not proof of one vulnerability. Existing `file:line SEC-ID` history remains unchanged. [Full specification](src/references/source-locations.md).
 
 ### Map, Investigator and Verifier output (0.8.0)
 
-Map returns `P category` plus a numbered location and optional `LIMIT` (or `NO_PRIORITIES`). Investigator returns `STATUS`, `WHY`, numbered evidence and optional `NEED path`. Verifier returns `STATUS`, `WHY`, numbered evidence, and `SEVERITY` only for confirmed findings. File Scanner owns task-local candidates and validates full-mode source evidence; Root owns global identities and preserves the existing counterevidence and independent-verification requirements. See [Map](schemas/threat-model.lines.md), [Investigator](schemas/investigation.lines.md), [Verifier](schemas/verification.lines.md).
+Map returns `P category` plus a numbered location and optional `LIMIT` (or `NO_PRIORITIES`). Investigator returns `STATUS`, `WHY`, numbered evidence and optional `NEED path`. Verifier returns `STATUS`, `WHY`, numbered evidence, and `SEVERITY` only for confirmed findings. File Scanner owns task-local candidates and validates full-mode source evidence; Root owns global identities and preserves the existing counterevidence and independent-verification requirements. See [Map](src/schemas/threat-model.lines.md), [Investigator](src/schemas/investigation.lines.md), [Verifier](src/schemas/verification.lines.md).
 
 ## Reporting and persistent history
 
-By default, the report is **returned in Codex**, with Surface coverage and confirmed findings (if any), evidence, exclusions, actual inspected and unexamined scope, consumed budgets, and a stop reason. It does not create a file unless requested. The installed package and Codex cache are read-only during audit. Optional file output is restricted to a sandbox-approved data directory **outside** the target and plugin, such as `~/.security-auditor/reports/<project-key>/`.
+By default, the report is **returned in the host session**, with Surface coverage and confirmed findings (if any), evidence, exclusions, actual inspected and unexamined scope, consumed budgets, and a stop reason. It does not create a file unless requested. The installed package and host cache are read-only during audit. Optional file output is restricted to a sandbox-approved data directory **outside** the target and plugin, such as `~/.security-auditor/reports/<project-key>/`.
 
-When a secret is found, the local Codex report (and an explicitly requested local `OUTPUT` report) shows its **complete value** as read from source, with `Warning: Rotate if active.` beside it. Finder/Investigator/Verifier handoffs contain locations and evidence, not repeated secret strings. A literal alone does **not** prove an active credential or confirmed vulnerability; those decisions still require independent evidence. Local reports with secrets should not be shared as-is. There is no redaction option.
+When a secret is found, the local host report (and an explicitly requested local `OUTPUT` report) shows its **complete value** as read from source, with `Warning: Rotate if active.` beside it. Finder/Investigator/Verifier handoffs contain locations and evidence, not repeated secret strings. A literal alone does **not** prove an active credential or confirmed vulnerability; those decisions still require independent evidence. Local reports with secrets should not be shared as-is. There is no redaction option.
 
 `SCAN_MODE=FullScan` and `SCAN_MODE=IncrementalScan` are available only with MODE=full. They require a writable, approved, persistent per-project history path, e.g. `~/.security-auditor/findings/<project-key>/findings.txt`, where the stable project key is based on the target root. `FullScan` validates and resets once before delegation; `IncrementalScan` requires existing history and never silently becomes a new FullScan. Without SCAN_MODE, smoke/discovery/full remain stateless. History rows use the unchanged format:
 

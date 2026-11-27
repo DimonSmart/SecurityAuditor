@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7+ is required.' }
 
-$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../dist/codex/plugins/security-auditor'))
 $homeDir = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
 if (-not $InstallRoot) { $InstallRoot = Join-Path $homeDir '.codex/security-auditor-local' }
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
@@ -16,7 +16,7 @@ $marker = Join-Path $InstallRoot '.security-auditor-owned.json'
 $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
-$dirs = @('.codex-plugin','skills','rules','schemas','agents','references')
+$dirs = @('.codex-plugin','skills','rules','schemas','roles','references')
 $roles = @('inventory-coordinator','inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
@@ -61,7 +61,7 @@ function Assert-Package([string]$path) {
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md',
         'schemas/surface-inventory.lines.md','schemas/inventory-coordinator-results.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md',
-        'agents/01-authentication.md','agents/10-resilience.md','agents/verifier.md')) {
+        'roles/01-authentication.md','roles/10-resilience.md','roles/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
     }
     foreach ($publicSkill in @('security-audit','security-scanner')) {
@@ -227,6 +227,7 @@ if ($Mode -eq 'Uninstall') {
     Write-Output 'SecurityAuditor uninstalled. Other plugins and legacy agents unchanged.'
     return
 }
+& (Join-Path $PSScriptRoot 'Build-Plugins.ps1') -Platform Codex
 Assert-Package $repo
 if ($Mode -eq 'Update' -and -not $packageExists) { throw 'Nothing to update; use -Mode Install.' }
 $same = $packageExists -and ((Get-PackageFingerprint $bundle) -ceq (Get-PackageFingerprint $repo))

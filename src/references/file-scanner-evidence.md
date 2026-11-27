@@ -1,6 +1,6 @@
 # File Scanner: source and candidate evidence gates
 
-This detailed protocol belongs to the File Scanner **alone** for full scans, not to Root. See `schemas/file-scanner-results.lines.md`, `schemas/finder-results.lines.md`, `schemas/investigation.lines.md`, `schemas/verification.lines.md` and `references/source-locations.md`. Use actual native Codex generic children and read-only TARGET tools; no custom scripts, source execution, mock results or checkpoint engine.
+This detailed protocol belongs to the File Scanner **alone** for full scans, not to Root. See `schemas/file-scanner-results.lines.md`, `schemas/finder-results.lines.md`, `schemas/investigation.lines.md`, `schemas/verification.lines.md` and `references/source-locations.md`. Use actual native host generic children and read-only TARGET tools; no custom scripts, source execution, mock results or checkpoint engine.
 
 ## Per-range proof
 

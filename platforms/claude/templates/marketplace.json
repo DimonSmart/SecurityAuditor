@@ -1,0 +1,14 @@
+{
+  "name": "security-auditor-local",
+  "owner": {
+    "name": "DimonSmart"
+  },
+  "plugins": [
+    {
+      "name": "security-auditor",
+      "source": "./plugins/security-auditor",
+      "description": "Declarative multi-agent security review",
+      "version": "{{VERSION}}"
+    }
+  ]
+}

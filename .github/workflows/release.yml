@@ -1,0 +1,91 @@
+name: Release plugins
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-plugins
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          test "$REF_TYPE" = tag
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          version=$(python -c 'import json; print(json.load(open("version.json"))["version"])')
+          test "$RELEASE_TAG" = "v$version"
+      - name: Build and verify reproducibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/build_plugins.py
+          sha256sum dist/*.zip > "$RUNNER_TEMP/plugin-hashes.txt"
+          python scripts/build_plugins.py
+          sha256sum -c "$RUNNER_TEMP/plugin-hashes.txt"
+      - name: Publish both marketplace branches atomically
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          directory=$(mktemp -d)
+          git -C "$directory" init -q
+          git -C "$directory" config user.name 'github-actions[bot]'
+          git -C "$directory" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$directory" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          for platform in codex claude; do
+            ref="refs/heads/release/$platform"
+            parent=()
+            if git -C "$directory" ls-remote --exit-code --heads origin "$ref"; then
+              git -C "$directory" fetch --depth=1 origin "$ref"
+              previous=$(git -C "$directory" rev-parse FETCH_HEAD)
+              manifest="plugins/security-auditor/.$platform-plugin/plugin.json"
+              previous_version=$(git -C "$directory" show "$previous:$manifest" | python -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+              python -c 'import sys; assert tuple(map(int,sys.argv[1].split("."))) <= tuple(map(int,sys.argv[2].split("."))), "Refusing to downgrade marketplace"' "$previous_version" "${RELEASE_TAG#v}"
+              parent=(-p "$previous")
+            else
+              status=$?
+              test "$status" -eq 2
+            fi
+            git -C "$directory" read-tree --empty
+            git -C "$directory" --work-tree="$GITHUB_WORKSPACE/dist/$platform" add -A
+            tree=$(git -C "$directory" write-tree)
+            if [[ ${#parent[@]} -gt 0 && "$(git -C "$directory" rev-parse "$previous^{tree}")" = "$tree" ]]; then
+              commit=$previous
+            else
+              if [[ ${#parent[@]} -gt 0 && "$previous_version" = "${RELEASE_TAG#v}" ]]; then
+                echo "::error::Same marketplace version has different content: $platform"
+                exit 1
+              fi
+              commit=$(git -C "$directory" commit-tree "$tree" "${parent[@]}" -m "Publish $RELEASE_TAG ($platform)")
+            fi
+            git -C "$directory" update-ref "$ref" "$commit"
+          done
+          git -C "$directory" push --atomic origin refs/heads/release/codex:refs/heads/release/codex refs/heads/release/claude:refs/heads/release/claude
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" dist/*.zip --verify-tag --title "SecurityAuditor ${RELEASE_TAG#v}" --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi

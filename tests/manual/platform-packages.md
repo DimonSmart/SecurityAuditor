@@ -21,8 +21,8 @@ Run the same authorized sample in both hosts using MODE=full GOAL=type TYPE="Pat
 
 ## CI trigger verification
 
-Check that a push or PR update creates no plugin workflow run. After the workflows are on the default branch, manually dispatch Build plugins and confirm one Linux job runs, publication is skipped and the two ZIPs are uploaded. Optionally dispatch Plugin compatibility and confirm the three OS build and installer dry-runs; no publication. The dry-run does not exercise authenticated native CLI installation.
+Check that an ordinary branch push or PR update creates no plugin workflow run. After the workflows are on the default branch, manually dispatch Build plugins and confirm one Linux job runs, publication is skipped and the two ZIPs are uploaded. Optionally dispatch Plugin compatibility and confirm the three OS build and installer dry-runs; no publication. The dry-run does not exercise authenticated native CLI installation.
 
 ## Release verification
 
-After publishing a matching version tag, check both release branches and the ZIP assets. Register each branch from a fresh host installation, verify the discovered plugin version, and repeat smoke.
+Run the root publication script with -DryRun to verify the next tag, then run without it in an authorized release checkout. Confirm that version.json matches the new annotated tag, only the tag starts Release plugins, both marketplace branches update together, and the GitHub Release contains both ZIP assets. Retry the same tag to verify idempotence; dispatch from main or a mismatched version tag must fail before publication. Register each branch from a fresh host installation, verify the discovered plugin version, and repeat smoke.

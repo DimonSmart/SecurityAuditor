@@ -1,0 +1,14 @@
+{
+  "name": "security-auditor",
+  "version": "0.14.0",
+  "description": "Declarative multi-agent security review with 74 SEC checks",
+  "author": {
+    "name": "DimonSmart"
+  },
+  "repository": "https://github.com/DimonSmart/SecurityAuditor",
+  "keywords": [
+    "security",
+    "code-audit",
+    "native-subagents"
+  ]
+}

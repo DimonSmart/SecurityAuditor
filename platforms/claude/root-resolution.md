@@ -1,0 +1,1 @@
+Claude Code substitutes the installed plugin path in this loaded Skill: `${CLAUDE_PLUGIN_ROOT}`. Use that expanded absolute path as the package root; verify the exact installed Skill and resources there. If unresolved, relative or unavailable, return BLOCKED. Do not expect that variable in a shell environment. Forward concrete absolute ROLE_SKILL paths to children.

@@ -1,0 +1,28 @@
+# Cross-host package acceptance
+
+Use a separate authorized external project; never execute or edit TARGET. Test the same release on both native CLIs. Record host version, plugin version, installation path and actual native returned child IDs/results. Record unavailable tools or permissions as BLOCKED, not PASS.
+
+## Static build
+
+1. From a clean checkout run python scripts/build_plugins.py (or the PowerShell wrapper). Confirm the two marketplace trees and ZIPs. Build a second time; compare SHA-256 hashes.
+2. Inspect the ZIPs: exactly one host's manifest, matching version, all 20 Skills and 74 SEC rules, no executable files, no agents/ auto-registration. Use claude plugin validate dist/claude and claude plugin validate dist/claude/plugins/security-auditor if CLI available.
+3. Install using README. For Codex, also exercise the existing owned installer: Install, Status, Update, Uninstall, and the legacy marketplace collision behavior. Do not delete unrelated plugins or history.
+
+## Native smoke
+
+- Codex: $security-scanner MODE=smoke
+- Claude Code: /security-auditor:security-scanner MODE=smoke (disable fork mode and retain at least two subagent layers; foreground completion).
+
+Exactly one real fresh general-purpose Finder; actual native returned ID or handle and completed result, numbered bounded source, no Inventory or Investigator or Verifier, no target writes or history. A discovery listing or narrative is not a pass.
+
+## Native full E2E
+
+Run the same authorized sample in both hosts using MODE=full GOAL=type TYPE="Path Traversal" COUNT=1. Confirm native Inventory Coordinator → Inventory, Root → Scheduler and File Scanner → independent Finder, Investigator, Verifier with exact ROLE_SKILL references, no copied transcripts, intact contracts and budgets. Record any hidden traces as an observation limit. Confirm no TARGET edits/build/run, no simulated children, and no completed whole-file SEC receipt in focused mode. Also exercise the existing manual tests for unfocused history and large files on each host, adapting only the invocation and native tool names.
+
+## CI trigger verification
+
+Check that a push or PR update creates no plugin workflow run. After the workflows are on the default branch, manually dispatch Build plugins and confirm one Linux job runs, publication is skipped and the two ZIPs are uploaded. Optionally dispatch Plugin compatibility and confirm the three OS build and installer dry-runs; no publication. The dry-run does not exercise authenticated native CLI installation.
+
+## Release verification
+
+After publishing a matching version tag, check both release branches and the ZIP assets. Register each branch from a fresh host installation, verify the discovered plugin version, and repeat smoke.

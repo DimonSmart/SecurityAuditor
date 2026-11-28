@@ -1,0 +1,32 @@
+name: Plugin compatibility
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify PowerShell build and reproducibility
+        shell: pwsh
+        run: |
+          ./scripts/Build-Plugins.ps1
+          $first = @(Get-FileHash dist/*.zip | Sort-Object Path)
+          if ($first.Count -ne 2) { throw 'Expected two plugin archives' }
+          ./scripts/Build-Plugins.ps1
+          $second = @(Get-FileHash dist/*.zip | Sort-Object Path)
+          if ($second.Count -ne 2 -or (Compare-Object $first.Hash $second.Hash)) { throw 'Non-deterministic archives' }
+      - name: Validate Codex installer dry-run
+        shell: pwsh
+        run: |
+          ./scripts/Install-LocalPlugin.ps1 -Mode Install -DryRun -InstallRoot (Join-Path $env:RUNNER_TEMP 'security-auditor-dry-run')

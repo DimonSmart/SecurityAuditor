@@ -1,0 +1,1 @@
+Use the actual absolute loaded Skill path in Codex Skill metadata, and derive the package root two directories above the Skill's directory file location (the parent of `skills/`). Verify the exact installed Skill and resources there; never guess a cache location or use cwd. If metadata is absent, return BLOCKED.

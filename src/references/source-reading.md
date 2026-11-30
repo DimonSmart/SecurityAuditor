@@ -12,7 +12,7 @@ PRIMARY_FILE, CONTEXT, callers, global policy, Program.cs, startup and configura
 
 Physical line count includes **every empty line**, including consecutive empty lines, and a final line without a newline. An empty file has zero lines. Do not use `Measure-Object -Line`, `rg -n .`, nonblank-line counts or declaration counts for EOF. `wc -l` alone counts line breaks and is insufficient for an unterminated final line.
 
-On PowerShell, after validating `$path` against TARGET/SCOPE, obtain metadata without dumping source:
+On PowerShell, after validating `$path` against TARGET/SCOPE, obtain metadata without displaying source:
 
 ```powershell
 $sourceLines = [IO.File]::ReadAllLines($path)
@@ -24,28 +24,46 @@ $sourceLines = [IO.File]::ReadAllLines($path)
 
 Coordinator and File Scanner retain this physical EOF for their one current file. Root uses the same recipe to check Scanner's returned EOF as coordinate metadata, without rereading substantive proof. A conflicting EOF invalidates affected COMPLETE; never choose the smaller count or reinterpret a source cursor to hide the conflict.
 
-## Size source output before displaying it
+## Shared local operation limits
 
-`MAX_MAP_SOURCE_BYTES` defaults to8192 unless explicitly overridden; pass it unchanged to every source-reading child, including Investigator/Verifier/Inspector. Source byte budget is **cumulative per fresh child** across all source-bearing reads, search snippets, repeated ranges and in-SCOPE context. Installed instructions and filename/size/line-count-only metadata do not consume source bytes. Keep a run-local remaining-byte count; tool `max_output_tokens` is not a byte guard. No stored counters or helper scripts.
+There is **no cumulative source-byte budget** and no `MAX_MAP_SOURCE_BYTES`.
 
-Before each source-bearing call, choose one small physical slice and compute its rendered UTF-8 byte cost inside the host without printing source. Both constraints must hold **before** source reaches the model: at most100 numbered physical lines (or40 source search matches), and rendered bytes no larger than the child's remaining cap. A large file is never one unrestricted `rg -n '^'`, `Get-Content`, `cat` or `nl` output. Search snippets need the same preflight; if their size cannot be bounded, use a numbered slice instead.
+For source work use these limits:
 
-PowerShell example for one already path-validated slice; `$first`, `$last` and `$remainingBytes` are the task's actual positive bounds and remaining source credit, not defaults to copy blindly:
+| Operation | Limit |
+| --- | ---: |
+| File enumeration result | 25 paths per call |
+| Source search | 40 matches per call |
+| Source read | 100 numbered physical lines per call |
+| Source-bearing tool response | 8 KiB rendered UTF-8 per call |
+| Source read + search calls by one fresh terminal source-reading agent | 10 total |
+
+The 10-call allowance applies to PRIMARY_FILE and all in-SCOPE CONTEXT/dependencies together. A source read/search invocation consumes one call even when it is denied, truncated or otherwise unusable. Filename-only enumeration, file size/physical-line metadata and reads of installed SecurityAuditor instructions do **not** consume the 10 source calls. Parents must not use a new child merely to reset a no-progress retry; a fresh child is appropriate when continuing genuine validated progress that exceeds one child's local context/operation allowance.
+
+The 8 KiB limit is per response, not cumulative. Number prefixes, separators and newlines count toward rendered output. Prefer a smaller slice/search when the host cannot guarantee the response size. Never use output-token truncation as the enforcement mechanism: an actually truncated response is incomplete and earns no coverage beyond source lines that are definitely present and validated.
+
+For a numbered read, validate the requested range first and render at most 100 physical lines and at most 8192 UTF-8 bytes. Example:
 
 ```powershell
 $sourceLines = [IO.File]::ReadAllLines($path)
 if ($first -lt 1 -or $last -lt $first -or $last -gt $sourceLines.Length -or ($last - $first + 1) -gt 100) { throw 'Invalid physical slice' }
 $rendered = (($first..$last | ForEach-Object { '{0}: {1}' -f $_, $sourceLines[$_ - 1] }) -join [Environment]::NewLine) + [Environment]::NewLine
-$renderedBytes = [Text.Encoding]::UTF8.GetByteCount($rendered)
-if ($renderedBytes -gt $remainingBytes) { throw 'Reduce the slice before displaying source' }
-"SOURCE_BYTES=$renderedBytes"
+if ([Text.Encoding]::UTF8.GetByteCount($rendered) -gt 8192) { throw 'Reduce the slice before displaying source' }
 [Console]::Write($rendered)
 ```
 
-The SOURCE_BYTES metadata line is not source; it exposes the measured rendered-source cost so the child can update its remaining credit without guessing. Charge the measured rendered bytes after a successful display; never reset credit between calls. A failed preflight prints no source and may be retried with a smaller slice. An actual truncated/denied read earns no completion; already displayed source still consumes credit. Do not truncate output as the way to enforce a cap: it loses physical coverage. If one source line cannot fit, report the unread line/limitation without emitting a false advancing cursor. Only actually read and accounted primary lines advance coverage; context never closes another primary file.
+A failed metadata/preflight calculation does not itself display source. If a single source line cannot fit one 8 KiB response, report that exact unread line/limitation rather than advancing a cursor past it. Search snippets obey both the 40-match and 8 KiB limits; if their rendered size cannot be bounded, switch to a smaller search or numbered source slice.
+
+## Exhaustion and continuation
+
+Large results are split into bounded calls. A terminal source-reading agent that reaches 10 source read/search calls returns all validated results plus the first unverified range/candidate or a concise description of the unexamined area. Local exhaustion is not a reason to stop the audit. A parent may continue the remaining assignment in a fresh context, preserving only validated compact state and source references.
+
+Only actually read and accounted primary lines advance source coverage. CONTEXT never closes another primary file. A partial result with useful progress should resume from that progress rather than repeat accepted work. If a no-progress attempt fails, the parent may retry it at most once when useful under `root-guardrails.md`; a fresh context does not reset that no-progress retry allowance.
 
 ## Result caps and completion
 
-Inventory handles **one explicit file or one range of that file per child**. File size fitting8192 bytes does not mean its E/B records fit the response cap. Stop at25 E or25 B before emitting more records; reserve room for L/MORE. MORE is the last physical line read **and fully accounted for**: every entry/boundary on or before that cursor has been returned or conservatively left unresolved. Read-ahead does not credit omitted observations. If a single line contains more observations than can fit, keep that line pending and explain the limit rather than skipping entries.
+Inventory handles **one explicit file or one range of that file per child**. Stop at 25 E or 25 B before emitting more records; reserve room for L/MORE. MORE is the last physical line read **and fully accounted for**: every entry/boundary on or before that cursor has been returned or conservatively left unresolved. Read-ahead does not credit omitted observations. If a single line contains more observations than can fit, keep that line pending and explain the limit rather than skipping entries.
 
-File Scanner keeps a short per-SEC ledger of actual assigned intervals and accepted DONE/ASSESSED results for its current PRIMARY_FILE. COMPLETE requires the union to cover physical1..EOF contiguously, not merely all currently planned slices or all nonblank lines. A known suffix after the last assessed line remains PARTIAL even when every inspected action is harmless. Candidate not_issue/confirmed cannot fill uninspected source. Every child's source references, including evidence inside WHY/comments, must remain in SCOPE.
+File Scanner keeps a short per-SEC ledger of actual assigned intervals and accepted DONE/ASSESSED results for its current PRIMARY_FILE. COMPLETE requires the union to cover physical 1..EOF contiguously, not merely all currently planned slices or all nonblank lines. A known suffix after the last assessed line remains PARTIAL even when every inspected action is harmless. Candidate not_issue/confirmed cannot fill uninspected source. Every child's source references, including evidence inside WHY/comments, must remain in SCOPE.
+
+A tool's path/match/line/response cap is never proof that no additional results exist. When a result is truncated or a page/range is unfinished, preserve an explicit continuation rather than silently treating it as complete.

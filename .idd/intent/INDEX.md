@@ -34,5 +34,6 @@ opened.
 | IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
 | IDD-0005 | Spec | Scan history | User-controlled FullScan reset and IncrementalScan continuation via completed file/SEC receipts |
 | IDD-0006 | Spec | Surface inventory and trust boundaries | Scoped, budgeted entry-point discovery and evidenced review coverage |
+| IDD-0008 | Spec | Autonomous complete audit | Continue useful work after local limits/errors and report truthful completeness |
 
 - [IDD-0007: Portable plugin packaging](IDD-0007.spec-portable-plugin-packaging.md)

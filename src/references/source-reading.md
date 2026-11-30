@@ -26,7 +26,7 @@ Coordinator and File Scanner retain this physical EOF for their one current file
 
 ## Shared local operation limits
 
-There is **no cumulative source-byte budget** and no `MAX_MAP_SOURCE_BYTES`.
+There is **no cumulative source-byte budget or source-byte budget option**.
 
 For source work use these limits:
 

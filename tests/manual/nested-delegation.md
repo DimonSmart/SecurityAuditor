@@ -33,3 +33,7 @@ Run the gate on a host where native generic spawn/wait returns real handles and 
 - Record PASS only for the observed native delegation/result-contract behavior, with coverage **based on accepted child results** and `internal trace unavailable; child reads not independently observed` where applicable. Do not claim an independent source-read pass, replace a missing child result with prose, or fabricate observations.
 
 **Historical observed outcome:** no live session trace was attached to this document. Owner accepted the gate as an implementation prerequisite; actual end-to-end pass/fail, including the no-internal-trace case, must be recorded separately using real Codex. This plan update records no new run. See `tests/manual/file-scanner.md` for complete acceptance.
+
+## Waiting and reusing a native slot in Codex
+
+Use a host with a small agent-slot limit that supports nesting and a run with more sequential assignments than available slots. Observe a wait returning while a child is still running. Its parent must wait again on the same handle. After terminal delivery, preserve the result and any required page references, release the finished slot where supported, and accept the next assignment. Verify that pending waits caused zero retries, zero duplicate launches and no user prompt. An explicitly failed child must still follow the ordinary bounded recovery rules.

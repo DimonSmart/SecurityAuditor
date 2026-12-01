@@ -2,6 +2,8 @@
 
 Raw Finder-to-parent output is plain UTF-8 lines, not JSON, Markdown or code fences. The caller (File Scanner in full, Root in smoke/discovery) already knows TASK_ID, role, assigned PRIMARY_FILE, exact primary FILES/RANGES, SCOPE and surface IDs. Models do not generate candidate IDs or quote source code.
 
+Use the assigned `PRIMARY_FILE` spelling for locations in that file. For example, with TARGET `/repo/src/Worker` and PRIMARY_FILE `Runner.cs`, emit `Runner.cs:12`. Prefixing `src/Worker/` would identify a different path inside TARGET. Resolve every context coordinate from the same TARGET.
+
 One finding is **two lines**:
 
 ```text

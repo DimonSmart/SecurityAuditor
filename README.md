@@ -4,6 +4,8 @@ SecurityAuditor has one platform-neutral declarative source tree in `src/`, with
 
 SecurityAuditor is a portable, **declarative** local Codex and Claude Code plugin for bounded security review. It retains the [74 SEC checks](src/rules/security-code-audit-checklist.md), [SEC to CWE reference](src/rules/sec-to-cwe.md), independent evidence validation and compact line protocols for all delegated agent roles. No MCP server, scripted scanning runtime or custom agent registration is required.
 
+To audit a folder, use `$security-scanner TARGET="/path/to/project"` in Codex or `/security-auditor:security-scanner TARGET="/path/to/project"` in Claude Code. With no path, the scanner uses the current workspace. Both commands run a stateless full audit of the selected folder and return a report in the session without a setup question. Use `SCOPE` to narrow the folder, or `MODE=discovery` for a short review of unverified candidates.
+
 The primary user-facing Skill is **security-scanner** (alias for canonical **security-audit**). Root delegates real native generic subagents: mandatory **Inventory Coordinator** → native Inventory batches (optional Map) → **Scheduler (file + SEC group)** → **File Scanner** → fresh Finder(s) → Investigator → independent Verifier, with an optional Inspector. Installed skills/security-internal-*/SKILL.md are authoritative for each role. Inventory Coordinator owns Inventory enumeration/ranges, accepted child source results, Surface IDs and optional Map; Scheduler chooses PRIMARY_FILE and applicable SEC IDs; Root validates that assignment and passes it unchanged to one File Scanner, which owns file/range assessment and candidate proof. Roles are instructions for ordinary generic agents, not registered agent types. Use each actual spawn-returned handle (`task_name` or ID); UUID format is not required.
 
 Parents validate actual returned child results, their provenance, assignments and contracts. They do not require access to hidden child tool-call/output transcripts or reread the child's source to authenticate its result. Each source-reading child must genuinely read numbered source within the byte/line limits and report truthful coverage, END/MORE/DONE, EOF and limitations. Investigator and independent Verifier read the source themselves rather than treating an earlier result as proof. Reports label coverage **based on accepted child results** and distinguish it from any source independently observed by the reporting agent.
@@ -68,11 +70,20 @@ codex plugin list --json
 Do not mix the installer-owned marketplace with a direct registration of the same name. Deregister the old marketplace first using native CLI commands when switching. Restart the host after installation/update and open a target project:
 
 ```text
+$security-scanner TARGET="/path/to/project"
 $security-scanner MODE=smoke
 $security-scanner MODE=full SCAN_MODE=FullScan
 $security-scanner MODE=full SCAN_MODE=IncrementalScan
 $security-scanner MODE=full GOAL=count COUNT=3
 ```
+
+For an unattended, stateless Codex CLI run from a project folder:
+
+```sh
+codex -a never exec --skip-git-repo-check -s read-only -c 'agents.max_depth=2' '$security-scanner TARGET="/absolute/path/to/source folder"'
+```
+
+Full mode needs a host and model that support native tool calls and two levels of child agents. This invocation sets that depth for one session and returns the report to the terminal. The selected folder may be outside the current working directory if the host grants read access.
 
 ### CI and distribution
 
@@ -98,6 +109,8 @@ src/FileService.cs SEC-031
 Full File Scanner audits use the **Scheduler-selected** PRIMARY_FILE and a small related group of SEC IDs belonging to one specialist. File Scanner splits large files into bounded fresh Finder ranges, validates returned coverage, ASSESSED, material dependencies and candidate Investigator/Verifier gates, and returns per-SEC COMPLETE/PARTIAL based on accepted child results. Reading other in-SCOPE files is CONTEXT, not scanning them. Root compares the Scanner's mandatory `EOF n` with reliable physical metadata before accepting COMPLETE and writing a flat path SEC-ID receipt. In IncrementalScan Scheduler **trusts and skips recorded exact file/SEC pairs without source/dependency change checks**; the user chooses when old progress is reusable. FullScan attempts to clear both histories before delegation; if reset cannot be confirmed it applies no historical skips and continues without persistence. Historical skips never imply safety.
 
 ## Modes and budgets
+
+`MODE=full` alone keeps history off. To opt in, set `SCAN_MODE=FullScan` to reset the project's review history or `SCAN_MODE=IncrementalScan` to reuse it. The shorthands “full scan” / “полное сканирование” and “incremental scan” / “инкрементальное сканирование” select those same history modes. Explicit options take priority.
 
 `MODE=smoke` spawns exactly one generic Finder reading `security-internal-files`, then checks its actual returned handle, source-location Finder text handoff and coverage contract. It never calls Investigator/Verifier or asserts a confirmed weakness. `MODE=discovery` optionally uses Inventory Coordinator and launches one or two direct relevant Finders per wave and returns unverified candidates. `MODE=full` follows candidate → Investigator → independent Verifier. An Inventory Coordinator may optionally delegate one bounded Map after accepted Inventory results; Root never launches Map directly. All delegated roles use compact text with numbered source locations. Protocols live in [schemas](src/schemas/).
 

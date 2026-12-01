@@ -6,7 +6,7 @@ Root owns scan MODE/GOAL, TARGET/SCOPE, finite global `MAX_INVENTORY_BATCHES`, S
 
 ## One Root → Coordinator assignment
 
-Send installed absolute ROLE_SKILL, validated TARGET/SCOPE, TASK_ID, remaining inventory batch budget, global used count (default total cap 100), and any bounded verified current-run continuation/page references. Do not pass source text, prior child transcripts or a project-wide list of filenames/SEC checks.
+Send installed absolute ROLE_SKILL, validated TARGET/SCOPE, TASK_ID, remaining global inventory credit (default total cap 100), previously established Inventory attempt count, numeric BATCH_SLOTS for this task, and any bounded verified current-run continuation/page references. Do not pass source text, prior child transcripts or a project-wide list of filenames/SEC checks.
 
 ```text
 ROLE security-internal-inventory-coordinator
@@ -16,11 +16,18 @@ SCOPE src
 TASK_ID unique-native-task
 MAX_INVENTORY_BATCHES_REMAINING 96
 USED_BATCHES 4
+BATCH_SLOTS 2
 ```
 
-Coordinator enumerates/partitions/validates in bounded work slices, normally ≤2 Inventory children per fresh Coordinator. Each terminal source-reading child follows `references/source-reading.md`: ≤100 source lines/read, ≤40 search matches/call, ≤8 KiB source-bearing response and ≤10 source read/search calls total. A fresh continuation receives only verified cursor/state/page references, never prior Inventory answers, source or thought history. The global batch limit is not replenished by a fresh Coordinator.
+Set BATCH_SLOTS to at most two and within the unspent global credit. Only these slots are allocated to this Coordinator. A registry page lookup uses zero Inventory slots. Each terminal source-reading child follows `references/source-reading.md`: ≤100 source lines/read, ≤40 search matches/call, ≤8 KiB source-bearing response and ≤10 source read/search calls total. A fresh continuation receives only verified cursor/state/page references, never prior Inventory answers, source or thought history. The global batch limit is not replenished by a fresh Coordinator.
 
-When a Coordinator returns useful progress and a valid continuation, Root may continue Inventory while doing so remains a good use of remaining Inventory budget. It is not required to finish Inventory before Scheduler. Stop additional Inventory at true completion, Inventory-budget exhaustion, or a specific repeated/unchanged limitation, then continue other audit work. A Coordinator/Inventory failure consumes the relevant batch credit when a child was started; if exact consumption cannot be established from an unavailable result, conservatively charge the allocated Inventory task budget.
+When a Coordinator returns useful progress and a valid continuation, Root may continue Inventory while doing so remains a good use of remaining Inventory budget. It is not required to finish Inventory before Scheduler. Stop additional Inventory at true completion, Inventory-budget exhaustion, or a specific repeated/unchanged limitation, then continue other audit work.
+
+Account for each task once.
+
+- With a valid returned counter, charge returned USED_BATCHES minus incoming USED_BATCHES. Accept only a difference between zero and BATCH_SLOTS.
+- If the Coordinator itself never started, charge zero Inventory attempts.
+- If a launched Coordinator’s usage is unknown, charge its BATCH_SLOTS against remaining global credit. Keep USED_BATCHES at the last established count and report the uncertain charge separately.
 
 ## Accept the compact envelope, not source proofs
 

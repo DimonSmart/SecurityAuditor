@@ -33,6 +33,28 @@ def check(condition, message):
     if not condition:
         raise ValueError(message)
 
+def validate_priority_dictionary(content):
+    blocks = re.findall(r"(?ms)^```tsv\n(.*?)^```$", content)
+    check(len(blocks) == 1, "Priority dictionary needs one TSV block")
+    rows = blocks[0].splitlines()
+    check(bool(rows), "Empty priority dictionary")
+    seen = set()
+    for row in rows:
+        fields = row.split("\t")
+        check(len(fields) == 4, "Priority signal needs ID, weight, category and pattern")
+        signal, weight, category, pattern = fields
+        check(re.fullmatch(r"RISK-\d{3}", signal) and signal not in seen,
+              f"Invalid or duplicate priority signal: {signal}")
+        check(weight in {"1", "5", "10"}, f"Invalid priority weight: {signal}")
+        check(re.fullmatch(r"[a-z][a-z0-9-]*", category), f"Invalid category: {signal}")
+        check(bool(pattern) and "\r" not in pattern, f"Invalid pattern: {signal}")
+        try:
+            expression = re.compile(pattern)
+        except re.error as error:
+            raise ValueError(f"Invalid priority pattern: {signal}") from error
+        check(expression.search("") is None, f"Empty-match priority pattern: {signal}")
+        seen.add(signal)
+
 def source_files():
     for group in GROUPS:
         for path in sorted((ROOT / "src" / group).rglob("*")):
@@ -70,6 +92,7 @@ def build(platform, destination):
 
 def validate(platform, destination, version):
     plugin = destination / "plugins/security-auditor"
+    validate_priority_dictionary(read(plugin / "rules/file-priority-signals.md"))
     actual = {p.parent.name for p in (plugin / "skills").glob("*/SKILL.md")}
     check(actual == SKILLS, f"Skill set mismatch: {actual ^ SKILLS}")
     for name in SKILLS:
@@ -102,7 +125,8 @@ def validate(platform, destination, version):
         check(not forbidden.search(content), f"Wrong host instruction: {file}")
         if file.suffix == ".md":
             # Markdown links relative to the document, and literal installed-resource references.
-            for target in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", content):
+            prose = re.sub(r"(?ms)^```[^\n]*\n.*?^```[ \t]*$", "", content)
+            for target in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", prose):
                 target = target.split("#", 1)[0]
                 if target and not re.match(r"^[a-z]+:|^/", target):
                     check((file.parent / target).exists(), f"Broken link: {file}: {target}")

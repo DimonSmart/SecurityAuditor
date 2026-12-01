@@ -38,8 +38,8 @@ Optionally delegate bounded Inventory and its optional Map to one or more fresh 
 
 Read `references/root-full-workflow.md` and run the following loop through the final report:
 
-1. Attempt Inventory. Ask a fresh Scheduler for the next file and checks.
-2. On `NEXT`, run the File Scanner. Record the assigned checks and any continuation. After `END complete`, call a **fresh Scheduler** with `CURRENT` set to that file and its accumulated `DONE_CHECKS`. This step applies even when SCOPE contains just one file. On `CONTINUE`, call a fresh Scheduler with its verified `AFTER` cursor.
+1. Run the fixed mechanical priority pass in `references/file-priority.md` once. Attempt Inventory, then ask a fresh Scheduler for the next file and checks using the accepted fixed queue or lexical fallback.
+2. On `NEXT`, run the File Scanner. Record the assigned checks and any continuation. After `END complete`, call a **fresh Scheduler** with `CURRENT` set to that file and its accumulated `DONE_CHECKS`. This step applies even when SCOPE contains just one file. On `CONTINUE`, call a fresh Scheduler with its verified `QUEUE_AFTER` position in priority order, or `AFTER` path in lexical order. On `FALLBACK`, apply the one-way restart in `references/file-priority.md`.
 3. For `scope_exhausted`, the report must give the **actual Scheduler handle that returned `EXHAUSTED`** and account for pending work. A Scanner's `END complete` closes only the assigned group. If the last Scheduler response is `NEXT` or `CONTINUE`, keep going unless an explicit goal, user stop, exhausted resources or global barrier applies. For those stops, report the reason and any unknown remaining coverage. Never infer zero remaining work from completed assignments.
 
 ## Report and safety (all modes)

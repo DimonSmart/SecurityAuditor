@@ -38,9 +38,10 @@ Optionally delegate bounded Inventory and its optional Map to one or more fresh 
 
 Read `references/root-full-workflow.md` and run the following loop through the final report:
 
-1. Run the fixed mechanical priority pass in `references/file-priority.md` once. Attempt Inventory, then ask a fresh Scheduler for the next file and checks using the accepted fixed queue or lexical fallback.
-2. On `NEXT`, run the File Scanner. Record the assigned checks and any continuation. After `END complete`, call a **fresh Scheduler** with `CURRENT` set to that file and its accumulated `DONE_CHECKS`. This step applies even when SCOPE contains just one file. On `CONTINUE`, call a fresh Scheduler with its verified `QUEUE_AFTER` position in priority order, or `AFTER` path in lexical order. On `FALLBACK`, apply the one-way restart in `references/file-priority.md`.
-3. For `scope_exhausted`, the report must give the **actual Scheduler handle that returned `EXHAUSTED`** and account for pending work. A Scanner's `END complete` closes only the assigned group. If the last Scheduler response is `NEXT` or `CONTINUE`, keep going unless an explicit goal, user stop, exhausted resources or global barrier applies. For those stops, report the reason and any unknown remaining coverage. Never infer zero remaining work from completed assignments.
+1. Run the fixed mechanical priority pass in `references/file-priority.md` once. Attempt Inventory, then ask a fresh Scheduler for the next file plan using the fixed queue or lexical fallback.
+2. On PLAN, validate the entire response under `references/scheduler-plan.md`. Execute its GROUP rows sequentially through fresh File Scanner calls, continuing or explicitly deferring unfinished checks under existing budgets. Do not call Scheduler between groups. END closes the plan response, not the audit or source coverage.
+3. Once all groups are processed/deferred, advance to that file's accepted POSITION or lexical path and ask a fresh Scheduler for the next file with original SCOPE. CONTINUE advances only a validated enumeration cursor. FALLBACK applies the one-way lexical restart. Retain deferred work and report unstarted groups if a goal or resource limit stops execution.
+4. A scope_exhausted report requires the actual Scheduler handle returning EXHAUSTED and no unresolved work. A Scanner's END complete closes only its assigned group; an all-SKIP plan adds no new coverage. Continue until the explicit goal, user stop, exhausted resources, truthful scope exhaustion or a global barrier.
 
 ## Report and safety (all modes)
 

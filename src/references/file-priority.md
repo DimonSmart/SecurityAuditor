@@ -99,7 +99,7 @@ The UTF-8 queue contains exactly `score<TAB>TARGET-relative-path` per line,
 descending integer score, then C-locale lexical path order. Each file occurs once,
 including every zero-score file. A row is a candidate for scheduling, not coverage.
 The same queue is used throughout this run. Inventory/Map never reorder it. They
-may guide applicable check ordering inside CURRENT. All goal filters still apply.
+may guide applicable check ordering inside the selected file. All goal filters still apply.
 
 Root retains QUEUE_FILE (absolute), QUEUE_COUNT and a numeric QUEUE_AFTER cursor,
 initially zero. A page is at most 25 rows. Row numbers are one-based positions.
@@ -113,8 +113,9 @@ Scheduler checks row positions, nonnegative scores and SCOPE membership. A page
 must contain exactly min(25, QUEUE_COUNT-QUEUE_AFTER) rows. An empty or short page
 before the recorded end is a queue failure. Use a smaller page if required by the
 host response limit, preserving its exact expected length. Never load all rows
-into model context. Root keeps the accepted position for CURRENT until all its
-check groups are complete or deferred. Queue positions and lexical AFTER are
+into model context. Root retains the accepted plan POSITION until all its groups are complete or
+explicitly deferred; it then advances QUEUE_AFTER without another Scheduler call
+for that file. Queue positions and lexical AFTER are
 separate cursor types; never convert one into the other.
 
 ## One-way fallback and lifecycle
@@ -122,7 +123,7 @@ separate cursor types; never convert one into the other.
 On any missing tool, disallowed temporary path, timeout, nonzero process status,
 invalid output or queue-read failure, set ORDER lexical for the rest of the run.
 Discard queue cursors and restart lexical enumeration at the start of SCOPE,
-with neither CURRENT nor AFTER. Preserve accepted findings, counts, deferred work
+with no active file plan and no AFTER. Preserve accepted findings, counts, deferred work
 and any accessible completed-check information. Valid IncrementalScan receipts
 still apply. Other accepted completed checks may be skipped only when Root can
 supply their actual matching current-run evidence. When those records are not

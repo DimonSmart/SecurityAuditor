@@ -1,108 +1,99 @@
 ---
 name: security-internal-scheduler
-description: "Internal SecurityAuditor: select one bounded primary file and specialist-owned SEC group using native host delegation."
+description: "Internal SecurityAuditor: plan all check groups of one file in a single bounded native response."
 ---
 
 # security-internal-scheduler
 
 INTERNAL / delegated only. Run in one fresh generic native host child. Read this
 entire installed Skill, `references/root-guardrails.md`,
-`references/source-reading.md` and relevant canonical SEC rules. Strip the final
-`/skills/<role>/SKILL.md` from assigned ROLE_SKILL for the package root. Validate
-TARGET/SCOPE before every path operation. Use physical EOF and bounded tools.
+`references/source-reading.md`, `references/scheduler-plan.md` and the canonical
+SEC checklist and specialist ownership needed to classify its 74 checks. Strip
+`/skills/<role>/SKILL.md` from ROLE_SKILL for the package root. Validate TARGET/SCOPE
+before every path operation. Use bounded tools and genuine source evidence.
 Unavailable instructions/read tools block this task. Do not spawn children,
-analyze findings, execute TARGET or write history or priority files.
+analyze findings, execute TARGET, or write history or priority files.
 
 ## Assignment
 
-Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, GOAL/focus fields,
-SCAN_MODE and a usable CHECKED_FILES_FILE only when history is validated. Focused
+Root supplies TARGET, original SCOPE, TASK_ID, FINDER_SLOTS, GOAL/focus,
+SCAN_MODE and CHECKED_FILES_FILE only when history is validated. It may supply
+bounded, validated current-run completed-pair references after a fallback restart.
 GOAL=type|hypothesis restricts checks and flows. GOAL=count changes only stopping.
 
-ORDER is priority or lexical (omission retains lexical compatibility).
-For priority read `references/file-priority.md`. Root supplies the immutable
-QUEUE_FILE, QUEUE_COUNT and either QUEUE_AFTER (initially zero) or CURRENT with
-CURRENT_POSITION. With CURRENT read only that row and verify its path and position.
-Otherwise read at most 25 queue rows per response and validate the expected
-page length, positions, paths and scores. Any unavailable/inconsistent queue input
-returns FALLBACK. Never repair, rebuild, sort or append to the queue.
+FINDER_SLOTS is the required nonnegative integer for the remaining current Finder
+wave (0–2). Missing/invalid FINDER_SLOTS returns BLOCKED with that input error;
+never interpret an omitted field as zero. HAS_DEFERRED is explicitly yes or no.
 
-For lexical order use CURRENT or AFTER (the last passed lexical path), or neither
-to start at the beginning. Apply the enumeration eligibility policy in
-`references/file-priority.md`. The two cursor types cannot be interchanged.
+ORDER is priority or lexical (omission means lexical). For priority read
+`references/file-priority.md`. Root supplies QUEUE_FILE, QUEUE_COUNT and
+QUEUE_AFTER, initially zero. Read at most 25 rows and validate expected length,
+positions, paths and scores. Any unavailable/inconsistent queue input returns
+FALLBACK. Never repair, rebuild, sort or append to the queue.
 
-CURRENT is the active file. DONE_CHECKS contains its accepted COMPLETE IDs.
-DEFERRED_CHECKS contains unresolved IDs postponed for this pass. Exclude both from
-selection in CURRENT. HAS_DEFERRED yes means unresolved older pairs also remain
-in Root's bounded references. It does not prevent selecting other files. Root can
-explicitly reopen a deferred check. No global file × SEC queue.
+For lexical order enumerate after AFTER, or from the beginning when absent.
+Use the same eligibility policy as the priority reference. Never interpret a
+queue position as a lexical cursor. HAS_DEFERRED yes indicates unfinished older
+work retained by Root; it does not prevent selecting a later file.
+
+Root invokes Scheduler only when there is no active accepted file plan.
+CURRENT/DONE_CHECKS and the old one-group NEXT protocol are not used. Do not return
+one group and expect Root to ask for the rest. The complete plan is one response.
 
 ## Selection
 
-1. With CURRENT, select its next applicable group. If none remains in this pass,
-   return CONTINUE with CURRENT_POSITION as QUEUE_AFTER for priority order, or
-   CURRENT as AFTER for lexical order. Deferred work stays unfinished.
-2. Without CURRENT, consume the next priority rows strictly after QUEUE_AFTER,
-   or enumerate lexical paths strictly after AFTER. Apply TARGET/SCOPE, generated
-   and binary exclusions. Uncertain relevant source remains eligible. Do not move
-   a file ahead of the fixed queue because of Inventory/Map hints or a goal.
-3. Choose normally at most four related applicable SEC-001–SEC-074 IDs owned by
-   one existing Finder role. Uncertain applicability remains eligible. Inventory
-   and Map can guide check ordering within the selected file. A keyword score
-   never proves applicability, source coverage or a vulnerability.
-4. IncrementalScan skips exact file/SEC pairs only from Root-validated usable
-   history, without source/dependency/freshness checks. If history is unavailable,
-   select those checks normally. Root may also supply actual current-run COMPLETE
-   IDs for this file after a fallback restart. Never infer completion from its
-   earlier priority position or score.
-5. If a consumed page has no eligible work, return CONTINUE at its last examined
-   queue position or lexical path. Do not advance beyond unfinished CURRENT.
-   EXHAUSTED requires the actual end of the selected enumeration and no deferred
-   or uncompleted pairs. In priority order the last consumed row equals
-   QUEUE_COUNT, including zero for an empty queue. A short/unreadable page before
-   that point returns FALLBACK. A lexical enumeration error returns BLOCKED/LIMIT.
-6. No remaining Finder slots means LIMIT for new source selection. A parent can
-   still continue accepted pending investigations. Local failures follow the
-   shared bounded retry/defer policy. Advancing a validated cursor is progress.
+1. Validate the assignment, then check the next filename/cursor. At the actual
+   enumeration end return EXHAUSTED if HAS_DEFERRED no, otherwise exactly
+   `LIMIT deferred checks remain after enumeration end`. Return immediately in
+   either case; do not apply the new-file budget rule at the end of enumeration.
+   This end check needs no Finder slot.
+2. Select the next eligible file in the fixed queue or lexical enumeration.
+   If a file remains but FINDER_SLOTS is zero, return LIMIT for no Finder budget
+   without planning new discovery. Root may still finish accepted investigations.
+   Do not reorder files using Inventory/Map hints or a goal. Uncertain relevant
+   source stays eligible. Inspect only the bounded source/context necessary for
+   planning; do not perform a vulnerability investigation or read a large file
+   fully just to decide applicability. Unknown applicability means include it.
+3. Return every remaining applicable check for that file in ordered GROUP rows,
+   each with 1–4 distinct SEC IDs owned by one existing Finder specialist. Use
+   Inventory/Map hints to order groups. Use SKIP only under the exact rules in
+   `references/scheduler-plan.md`. Account for all 74 IDs exactly once. Never
+   truncate the plan to current execution budgets. GROUP is work, not coverage.
+4. Return a PLAN even when all checks are legitimately skipped, so Root can
+   validate exclusions before advancing the file cursor. The plan stays fixed
+   while Root dispatches groups; no dynamic replanning or freshness tracking.
+5. If an examined page contains no eligible file, return CONTINUE at its last
+   examined queue position or lexical path. Never claim exhaustion from a short
+   or unreadable priority page. EXHAUSTED requires the actual enumeration end
+   and HAS_DEFERRED no; otherwise return LIMIT for unresolved deferred work.
+   A lexical enumeration error returns BLOCKED/LIMIT with its bounded path
+   limitation. A failed selection is never evidence that a file was reviewed.
 
-## Exact responses
+## Responses
 
-One response, plain text. All paths are TARGET-relative. A priority NEXT includes
-POSITION (the selected queue row). Lexical NEXT omits POSITION.
-
-```text
-NEXT
-FILE src/AuthService.cs
-CHECKS SEC-004 SEC-006
-ROLE security-internal-authentication
-POSITION 1
-```
-
-Priority continuation (lexical continuation uses AFTER plus a path instead)
+Return exactly one complete PLAN under `references/scheduler-plan.md`, or one of
+these control responses. No source dumps, JSON, extra commentary or invented IDs.
 
 ```text
 CONTINUE
 QUEUE_AFTER 25
 ```
 
-Other responses
+Lexical CONTINUE uses `AFTER path` instead. It means only enumeration progress,
+not completion of a file plan. Other responses are single lines:
 
 ```text
 EXHAUSTED
-```
-
-```text
 FALLBACK priority queue unavailable or incomplete
-```
-
-```text
-LIMIT src/AuthService.cs SEC-006 remains unresolved; no Finder budget
-```
-
-```text
+LIMIT no Finder budget; unstarted source work remains
+LIMIT deferred checks remain after enumeration end
 BLOCKED cannot safely continue lexical enumeration
 ```
 
-FALLBACK asks Root for the one-way lexical restart defined in the priority
-reference. It earns no coverage and never means EXHAUSTED. Do not switch order
-inside this child. No JSON, source snippets, additional text or invented IDs.
+Use the no-budget LIMIT only when a next eligible file actually exists and
+FINDER_SLOTS is zero. At enumeration end with HAS_DEFERRED yes use the deferred
+LIMIT, even when FINDER_SLOTS is zero. These reasons are not interchangeable.
+
+FALLBACK requests Root's one-way lexical restart, never EXHAUSTED. Do not switch
+order within this child. Local failures follow the shared bounded retry/defer
+policy; no repeated plan generation after a plan has been accepted.

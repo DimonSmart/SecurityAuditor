@@ -8,7 +8,7 @@ Prepare two or more .cs files (one requiring more source work than one terminal 
 
 ## Twelve acceptance scenarios
 
-1. **Scheduler NEXT:** verify Root receives genuine Scheduler-selected PRIMARY_FILE/CHECKS/ROLE and forwards exactly them to a genuine File Scanner, without re-planning.
+1. **Scheduler PLAN:** verify Root receives a genuine complete single-file plan and dispatches one GROUP as PRIMARY_FILE/CHECKS/ROLE and forwards exactly them to a genuine File Scanner, without re-planning.
 2. **Nested Finder:** record actual Root→File Scanner→Finder spawn/wait handles and installed Skill assignments; Scanner validates the actual Finder result and provenance. Run the successful ordinary nested-agent case with unavailable internal transcripts in [nested-delegation.md](nested-delegation.md).
 3. **Large file:** File Scanner checks SCOPE before metadata/search/read and assigns bounded contiguous FILES/RANGES to fresh Finder contexts, including blank and non-sink lines. Physical EOF includes an unterminated final line; `Measure-Object -Line` is forbidden for EOF. Each source display is bounded to ≤8 KiB rendered UTF-8 and ≤100 physical lines, searches to ≤40 matches, and each fresh terminal child stops after 10 source read/search calls. Verified progress continues in a fresh child from the first unverified range; one early ASSESSED cannot complete a whole-file SEC.
 4. **Candidate lifecycle:** one actual Finder source-backed FINDING triggers one fresh Investigator and, when suspected, an independent fresh Verifier. Both independently read source. Check entry, controllable input, guards, sensitive operation, impact, severity and exact source coordinates in their returned results. Only Verifier supports confirmed.

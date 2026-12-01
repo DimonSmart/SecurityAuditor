@@ -33,13 +33,13 @@ Use inert text files; do not build or execute the sample.
 Run in both hosts where available, recording actual handles and results.
 
 1. With ORDER priority and QUEUE_AFTER 0, Scheduler returns a high-score file
-   even when its name is last lexically. NEXT carries its actual POSITION.
-   Current-file groups finish before CONTINUE QUEUE_AFTER advances past it.
+   even when its name is last lexically. PLAN carries its actual POSITION and all check groups.
+   Root processes all stored groups before advancing QUEUE_AFTER past it.
 2. A later page includes zero-score candidates. The actual last position and
    no deferred work are required for EXHAUSTED. A short page before QUEUE_COUNT
    returns FALLBACK. Root never accepts that as scope completion.
 3. Cause queue-read failure after a high-priority `z` file while an earlier
-   lexical `a` file remains. Root restarts lexical enumeration without AFTER,
+   lexical `a` file remains. Root restarts lexical enumeration without an active plan or AFTER,
    retains accepted outcomes and pending work, and can schedule `a`. Repeated
    work consumes normal budgets. The priority pass is attempted only once.
 4. Exercise stateless full, FullScan and IncrementalScan. Valid exact history
@@ -52,7 +52,7 @@ Run in both hosts where available, recording actual handles and results.
 ## Reporting evidence
 
 Record package revision, host, model, input scope, actual queue count/order,
-Scheduler handles, NEXT/POSITION/CONTINUE/EXHAUSTED/FALLBACK results and whether
+Scheduler handles, PLAN/POSITION/CONTINUE/EXHAUSTED/FALLBACK results and whether
 fallback continued. Mark unexecuted host cases explicitly. Compare elapsed time
 to first Finder and final report on equivalent targets with equal budgets; an
 ordering pass alone makes no claim of faster whole-project completion.

@@ -108,6 +108,34 @@ src/FileService.cs SEC-031
 
 Full File Scanner audits use the **Scheduler-selected** PRIMARY_FILE and a small related group of SEC IDs belonging to one specialist. File Scanner splits large files into bounded fresh Finder ranges, validates returned coverage, ASSESSED, material dependencies and candidate Investigator/Verifier gates, and returns per-SEC COMPLETE/PARTIAL based on accepted child results. Reading other in-SCOPE files is CONTEXT, not scanning them. Root compares the Scanner's mandatory `EOF n` with reliable physical metadata before accepting COMPLETE and writing a flat path SEC-ID receipt. In IncrementalScan Scheduler **trusts and skips recorded exact file/SEC pairs without source/dependency change checks**; the user chooses when old progress is reusable. FullScan attempts to clear both histories before delegation; if reset cannot be confirmed it applies no historical skips and continues without persistence. Historical skips never imply safety.
 
+## Fixed file priority
+
+Every full audit first attempts a mechanical file-priority pass, including the
+stateless default, FullScan and IncrementalScan. Standard host tools search a
+[small signal dictionary](src/rules/file-priority-signals.md). Each distinct signal
+adds 10, 5 or 1 points once per file. Files sort by descending score and then by
+TARGET-relative path. Zero-score files stay in the list. The order stays fixed
+throughout the run. Inventory/Map hints can guide checks within a selected file.
+
+The [inline recipe and queue contract](src/references/file-priority.md) use bash,
+rg, jq, awk, sort and timeout or gtimeout. Enumeration, search and aggregation
+have a 120-second execution limit with a 2-second kill grace. Model reasoning and
+command preparation are outside that limit. Early tool yields continue waiting
+on the same process; the host's default timeout does not replace this limit.
+The model receives only status
+and bounded pages of paths/scores. A private temporary list outside TARGET holds
+the queue until the run ends. Missing tools, timeout or queue failure select the
+ordinary lexical traversal from the start of SCOPE. Already accepted results
+survive; some work may be revisited when its completion evidence is unavailable.
+The report identifies this fallback. No setup question or extra user mode is
+needed. Windows hosts can use the recipe when the required shell tools are
+available and otherwise take the same automatic fallback.
+
+Priority controls order only. It earns no coverage and does not change SEC
+applicability, proof requirements or history reuse. Source changes during a run
+and freshness tracking remain outside scope. Native acceptance scenarios are in
+[the priority test plan](tests/manual/file-priority.md).
+
 ## Modes and budgets
 
 `MODE=full` alone keeps history off. To opt in, set `SCAN_MODE=FullScan` to reset the project's review history or `SCAN_MODE=IncrementalScan` to reuse it. The shorthands “full scan” / “полное сканирование” and “incremental scan” / “инкрементальное сканирование” select those same history modes. Explicit options take priority.
@@ -125,7 +153,7 @@ TARGET=<current-project> SCOPE=src MAX_WAVES=100 MAX_INVESTIGATIONS=200
 
 ## Context-bounded native File Scanner (Stage 2)
 
-File Scanner uses read-only source size/line metadata to split its Scheduler-selected PRIMARY_FILE into bounded contiguous FILES/RANGES. Inventory Coordinator independently owns Inventory enumeration, slices, child-result validation and registry, not Root. The fresh Scheduler pages filenames (≤25 per tool response) with minimal CURRENT/AFTER state and outputs NEXT FILE/CHECKS/ROLE, CONTINUE, EXHAUSTED, LIMIT or BLOCKED; Root never builds a global Finder file/SEC queue. Each source-reading child has its own local 10-call source allowance and per-response caps, and receives no previous raw agent transcripts.
+File Scanner uses read-only source size/line metadata to split its Scheduler-selected PRIMARY_FILE into bounded contiguous FILES/RANGES. Inventory Coordinator independently owns Inventory enumeration, slices, child-result validation and registry, not Root. The fresh Scheduler pages filenames (≤25 per tool response) with a CURRENT file and either a queue-position or lexical AFTER cursor, and outputs NEXT FILE/CHECKS/ROLE, CONTINUE, EXHAUSTED, LIMIT, BLOCKED or FALLBACK; Root never builds a global Finder file/SEC queue. Each source-reading child has its own local 10-call source allowance and per-response caps, and receives no previous raw agent transcripts.
 
 Each Inventory child receives **one primary file or one physical range of that file**. Inventory's unchanged v5 TSV `MORE<TAB>path:line` means the last *fully read and accounted physical line*, including blank or non-declaration lines. At most 25 E and 25 B records are allowed, counted separately; stop before an omitted observation and retain its line as pending, even if local read allowance remains. Read-ahead cannot advance MORE past omitted entries or boundaries. The child derives the cursor from actual contiguous numbered reads; `MORE 0` is invalid. `END` requires reading and accounting through real EOF, not simply the end of an assigned range. Finder retains FINDING/REVIEW/LIMIT/NO_FINDINGS/DONE; `DONE` closes only its exact assigned file(s) or physical-line range, never the rest of the file. An insufficient code neighborhood is reported as uncertainty/LIMIT, not as evidence of safety. File Scanner retains accepted per-SEC prefixes within the current run, returning short continuation references to Root; Root does not hold raw Finder traces. Invalid or inconsistent returned cursor/END/DONE, reported truncation or exhausted task budgets leave the work **partial** with unexamined intervals reported. File Scanner's flat protocol v2 requires `FILE` followed by `EOF n`, then CHECK/OUTCOME/CONTINUE and other defined records, with no external checkpoints, executable agent runtime or Reduce step.
 
@@ -142,7 +170,7 @@ The smoke mode still starts exactly one Files Finder (no Inventory or Scheduler)
 
 In MODE=full Root attempts a genuine fresh generic child assigned `security-internal-inventory-coordinator`; a blocked/failed Inventory path is reported but does not gate Scheduler/File Scanner work when source scanning remains available. The Coordinator enumerates authorized Inventory paths, partitions bounded ranges, delegates fresh generic Inventory children, validates returned numbered locations, coverage and MORE/END and deduplicates E/B into unique S/B IDs. It returns only [compact flat Coordinator results](src/schemas/inventory-coordinator-results.lines.md), pages (≤25 S/B index records each) and pending/limit references. Root does not inspect raw Inventory or create Map children. Scheduler subsequently enumerates Finder source paths without loading a project-wide list into its context.
 
-Map remains optional **under the Coordinator** and provides only source-validated priorities for Scheduler, never exclusions or SEC assignments. Root gives File Scanner short validated Surface IDs from Coordinator registry pages, locations, trust boundaries and unknowns. File Scanner delegates Finder and validates source-backed REVIEW/ASSESSED, candidate attribution and evidence. Root validates the compact Coordinator/Scanner envelopes and maintains only subsequent Surface state transitions; unresolved parts remain partial, with lower bounds if registry pages are inaccessible.
+Map remains optional **under the Coordinator** and provides source-validated hints for check ordering within the selected file. The fixed priority queue retains its file order. Root gives File Scanner short validated Surface IDs from Coordinator registry pages, locations, trust boundaries and unknowns. File Scanner delegates Finder and validates source-backed REVIEW/ASSESSED, candidate attribution and evidence. Root validates the compact Coordinator/Scanner envelopes and maintains only subsequent Surface state transitions; unresolved parts remain partial, with lower bounds if registry pages are inaccessible.
 
 Coordinator compact protocol v2 exposes `SURFACE Snnnn path:line | kind | control-prefix | descriptor`; control prefixes are `observed`, `unknown`, `requires_review` or `not_applicable`. `UNRESOLVED_CONTROLS` counts distinct accepted E **plus** B with `unknown` or `requires_review` after deduplication. It must reconcile with accessible index pages; inaccessible or incomplete registration cannot justify a guessed zero. See the [0.13.2 regression plan](tests/manual/protocol-0.13.2.md) for physical EOF, scope, local source limits and registry-count checks against the unchanged external 0.13.1 sample.
 

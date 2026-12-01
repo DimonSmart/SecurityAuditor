@@ -8,6 +8,16 @@ Resolve the actual absolute TARGET and explicit SCOPE once. For **each** enumera
 
 PRIMARY_FILE, CONTEXT, callers, global policy, Program.cs, startup and configuration all obey the same SCOPE. A relative tool path or a trusted parent's suggestion does not waive this check. A dependency outside SCOPE is unreadable for this task: report LIMIT/needs_context, preserve unknown controls, and do not confirm or refute a claim using that unseen dependency. Do not search parent directories, widen SCOPE or ask a sibling to do that read. Installed plugin instructions are outside TARGET and are loaded from the actual installed package, not searched for in TARGET.
 
+## Mechanical priority exception
+
+Before Inventory in full mode, Root may perform the fixed host-tool pass in
+`references/file-priority.md`. The path gate and read-only boundary still apply.
+Aggregate searches may inspect more than 40 matches or 25 paths internally, but
+emit only READY/count status to Root and at most 25 path/score rows per Scheduler
+page. No source lines, matched values or secrets enter output or temporary files.
+This mechanical pass has a separate 120-second execution allowance and earns no coverage.
+The ordinary agent source-reading limits below remain in force for all other work.
+
 ## Physical line metadata
 
 Physical line count includes **every empty line**, including consecutive empty lines, and a final line without a newline. An empty file has zero lines. Do not use `Measure-Object -Line`, `rg -n .`, nonblank-line counts or declaration counts for EOF. `wc -l` alone counts line breaks and is insufficient for an unterminated final line.

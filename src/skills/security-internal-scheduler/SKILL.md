@@ -5,59 +5,104 @@ description: "Internal SecurityAuditor: select one bounded primary file and spec
 
 # security-internal-scheduler
 
-Before any TARGET enumeration, metadata, search or source read, load the full installed `references/source-reading.md`. Validate every path against unchanged SCOPE, including CONTEXT; outside-SCOPE dependencies stay unknown with LIMIT/needs_context. Use physical line metadata including blanks and the shared local per-call limits; never rely on output-token truncation.
+INTERNAL / delegated only. Run in one fresh generic native host child. Read this
+entire installed Skill, `references/root-guardrails.md`,
+`references/source-reading.md` and relevant canonical SEC rules. Strip the final
+`/skills/<role>/SKILL.md` from assigned ROLE_SKILL for the package root. Validate
+TARGET/SCOPE before every path operation. Use physical EOF and bounded tools.
+Unavailable instructions/read tools block this task. Do not spawn children,
+analyze findings, execute TARGET or write history or priority files.
 
-INTERNAL / delegated only. Run in one fresh generic native host child. Read this entire installed Skill, the installed `references/root-guardrails.md` and only relevant canonical SEC rules. Strip the final `/skills/<role>/SKILL.md` from the assigned absolute ROLE_SKILL to obtain the installed package root. If resources or read tools are unavailable, return BLOCKED for this Scheduler task. Do not spawn children, analyze vulnerabilities, validate findings, execute TARGET or write history.
+## Assignment
 
-## Assignment and state
+Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, GOAL/focus fields,
+SCAN_MODE and a usable CHECKED_FILES_FILE only when history is validated. Focused
+GOAL=type|hypothesis restricts checks and flows. GOAL=count changes only stopping.
 
-Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, SCAN_MODE (none, FullScan or IncrementalScan), an authorized CHECKED_FILES_FILE only when its history is usable, TYPE/hypothesis filter and optional brief Inventory/Map hints. Under focused `GOAL=type|hypothesis`, the exact validated focus restricts applicable file/SEC choices, but it does not authorize scanning unrelated operations of a chosen SEC group; Root forwards the unchanged focus to File Scanner. `GOAL=count` is not a selection filter.
+ORDER is priority or lexical (omission retains lexical compatibility).
+For priority read `references/file-priority.md`. Root supplies the immutable
+QUEUE_FILE, QUEUE_COUNT and either QUEUE_AFTER (initially zero) or CURRENT with
+CURRENT_POSITION. With CURRENT read only that row and verify its path and position.
+Otherwise read at most 25 queue rows per response and validate the expected
+page length, positions, paths and scores. Any unavailable/inconsistent queue input
+returns FALLBACK. Never repair, rebuild, sort or append to the queue.
 
-The work unit is exactly PRIMARY_FILE + SEC-ID. Across fresh calls, cover every eligible source file in SCOPE and every applicable canonical SEC check within available resources. Inventory/Map/risk hints may influence order only. **Uncertain applicability remains eligible** until a bounded review can establish otherwise. Do not create a global file × SEC queue.
+For lexical order use CURRENT or AFTER (the last passed lexical path), or neither
+to start at the beginning. Apply the enumeration eligibility policy in
+`references/file-priority.md`. The two cursor types cannot be interchanged.
 
-Use one of these mutually exclusive cursors:
+CURRENT is the active file. DONE_CHECKS contains its accepted COMPLETE IDs.
+DEFERRED_CHECKS contains unresolved IDs postponed for this pass. Exclude both from
+selection in CURRENT. HAS_DEFERRED yes means unresolved older pairs also remain
+in Root's bounded references. It does not prevent selecting other files. Root can
+explicitly reopen a deferred check. No global file × SEC queue.
 
-- `CURRENT path`: the active file whose SEC groups have not all been completed or deferred for this pass. `DONE_CHECKS` lists only Root-validated COMPLETE IDs for CURRENT; `DEFERRED_CHECKS` lists unresolved IDs deliberately postponed for this pass. Neither Finder DONE nor File Scanner PARTIAL belongs in DONE_CHECKS. Do not pick a DEFERRED_CHECKS ID again in the same pass. Root can explicitly reopen it later by removing it from DEFERRED_CHECKS.
-- `AFTER path`: the last safely passed lexical source path when there is no active file. Root must retain unresolved older pairs in its run-only deferred ledger before advancing past them. NEVER advance AFTER beyond an active, unaccounted file.
-- Neither cursor: start at the beginning of authorized SCOPE.
+## Selection
 
-`HAS_DEFERRED yes|no` is Root's compact indication of outstanding run-only deferred pairs, including previous files. It is not a queue or a reason to skip other files. CURRENT and AFTER must never be supplied together.
+1. With CURRENT, select its next applicable group. If none remains in this pass,
+   return CONTINUE with CURRENT_POSITION as QUEUE_AFTER for priority order, or
+   CURRENT as AFTER for lexical order. Deferred work stays unfinished.
+2. Without CURRENT, consume the next priority rows strictly after QUEUE_AFTER,
+   or enumerate lexical paths strictly after AFTER. Apply TARGET/SCOPE, generated
+   and binary exclusions. Uncertain relevant source remains eligible. Do not move
+   a file ahead of the fixed queue because of Inventory/Map hints or a goal.
+3. Choose normally at most four related applicable SEC-001–SEC-074 IDs owned by
+   one existing Finder role. Uncertain applicability remains eligible. Inventory
+   and Map can guide check ordering within the selected file. A keyword score
+   never proves applicability, source coverage or a vulnerability.
+4. IncrementalScan skips exact file/SEC pairs only from Root-validated usable
+   history, without source/dependency/freshness checks. If history is unavailable,
+   select those checks normally. Root may also supply actual current-run COMPLETE
+   IDs for this file after a fallback restart. Never infer completion from its
+   earlier priority position or score.
+5. If a consumed page has no eligible work, return CONTINUE at its last examined
+   queue position or lexical path. Do not advance beyond unfinished CURRENT.
+   EXHAUSTED requires the actual end of the selected enumeration and no deferred
+   or uncompleted pairs. In priority order the last consumed row equals
+   QUEUE_COUNT, including zero for an empty queue. A short/unreadable page before
+   that point returns FALLBACK. A lexical enumeration error returns BLOCKED/LIMIT.
+6. No remaining Finder slots means LIMIT for new source selection. A parent can
+   still continue accepted pending investigations. Local failures follow the
+   shared bounded retry/defer policy. Advancing a validated cursor is progress.
 
-## Bounded selection
+## Exact responses
 
-1. For CURRENT, choose the next applicable group in that file, excluding only validated DONE_CHECKS, postponed DEFERRED_CHECKS and valid IncrementalScan completed pairs. If no group remains in this pass, return `CONTINUE` + `AFTER <CURRENT path>`; deferred IDs remain unfinished in Root's run ledger.
-2. Without CURRENT, enumerate authorized TARGET-relative source filenames in stable lexical order, strictly after AFTER. Each native enumeration response contains at most 25 paths. Paginate/refine without keeping the entire tree in context. Exclude clearly generated/binary paths, not uncertain relevant files; do not dump source or a whole directory tree. Do not skip an earlier eligible file to follow a priority hint.
-3. Determine applicable SEC-001–SEC-074 checks from the canonical rules and known file responsibilities. Uncertain applicability remains eligible. Select one coherent group, normally at most four related SEC IDs, all owned by the same existing Finder Skill. Do not invent roles, infer coverage from a filename/search hit, or make checks eligible merely to meet COUNT.
-4. In IncrementalScan, use exact `TARGET-relative-path SEC-XXX` skips **only when Root supplied a currently usable validated reviewed-files history**. Valid recorded pairs are complete and skipped without freshness/file/dependency/rule/Git/hash comparison. If history is absent, becomes unreadable, malformed or otherwise untrustworthy, apply **no historical skips** for affected work and continue selecting it as ordinary work; Root reports the history limitation. Never edit history.
-5. If an enumerated page has no eligible work but more paths can exist, return CONTINUE with its last actually enumerated path; Root resumes in a fresh Scheduler. Return EXHAUSTED only when native enumeration really reached end of SCOPE, `HAS_DEFERRED no`, and no current/uncompleted pairs remain. Unreadable/truncated enumeration is never EXHAUSTED. A local enumeration/tool failure may return BLOCKED/LIMIT for this Scheduler task; Root preserves the cursor and may continue other available work.
-6. Honor remaining Finder slots. If no Finder slot is available, return LIMIT for source-scanning selection; this does not imply other global work (Inventory or already-started verification) is impossible. A repeated unchanged assignment is not progress: Root may perform at most one useful no-progress retry, then defer it and continue other work. A continuation from a newly verified cursor/coverage prefix is progress and is not a retry.
-
-## Exact plain-text response
-
-Return only one of:
+One response, plain text. All paths are TARGET-relative. A priority NEXT includes
+POSITION (the selected queue row). Lexical NEXT omits POSITION.
 
 ```text
 NEXT
 FILE src/AuthService.cs
 CHECKS SEC-004 SEC-006
 ROLE security-internal-authentication
+POSITION 1
 ```
+
+Priority continuation (lexical continuation uses AFTER plus a path instead)
 
 ```text
 CONTINUE
-AFTER src/LastPassed.cs
+QUEUE_AFTER 25
 ```
+
+Other responses
 
 ```text
 EXHAUSTED
 ```
 
 ```text
-LIMIT src/AuthService.cs SEC-006 remains unresolved; no further Finder budget or progress
+FALLBACK priority queue unavailable or incomplete
 ```
 
 ```text
-BLOCKED cannot safely continue authorized filename enumeration
+LIMIT src/AuthService.cs SEC-006 remains unresolved; no Finder budget
 ```
 
-No JSON, arrays, source snippets, invented IDs or additional text. One NEXT per call. Paths remain TARGET-relative within SCOPE; CHECKS must be canonical and owned by ROLE. Scheduler never writes a receipt or certifies a partial check as complete.
+```text
+BLOCKED cannot safely continue lexical enumeration
+```
+
+FALLBACK asks Root for the one-way lexical restart defined in the priority
+reference. It earns no coverage and never means EXHAUSTED. Do not switch order
+inside this child. No JSON, source snippets, additional text or invented IDs.

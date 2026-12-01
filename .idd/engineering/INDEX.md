@@ -10,4 +10,4 @@ Next ID: ENG-0004
 | --- | --- | --- | --- |
 | ENG-0001 | Conditional | Designing or modifying agent delegation and handoff contracts | Minimal handoffs with source/artifact references and simple formats |
 | ENG-0002 | Conditional | Designing or modifying high-volume, context-bounded, or resumable agent processing workflows | Isolated Map batches, persisted results, bounded hierarchical Reduce, and lossless evidence references |
-| ENG-0003 | Always | All SecurityAuditor changes and workflows | Declarative-only plugin; no repository-owned executable code or checkpoint engine; at most flat whole-file/SEC coverage receipts |
+| ENG-0003 | Always | All SecurityAuditor changes and workflows | Declarative-only plugin; no repository-owned executable code or checkpoint engine; flat whole-file/SEC receipts and run-local mechanical file ranking |

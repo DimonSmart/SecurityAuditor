@@ -7,7 +7,7 @@ description: "Internal SecurityAuditor: coordinate one Scheduler-selected file a
 
 MODE=full delegated file coordinator.
 
-Delegated internal Skill, **not** a standalone command. Before any TARGET read, load this full installed Skill, `schemas/file-scanner-results.lines.md`, `references/file-scanner-evidence.md`, `references/source-reading.md` and `references/root-guardrails.md`. Resolve installed package root from this Skill's actual path (two parents up). Missing installed instructions, native delegation or actual child results block this File Scanner task; preserve any already accepted progress, never simulate.
+Delegated internal Skill, **not** a standalone command. Before any TARGET read, load this full installed Skill, `schemas/file-scanner-results.lines.md`, `references/file-scanner-evidence.md`, `references/source-reading.md` and `references/root-guardrails.md`. Strip the final `/skills/<role>/SKILL.md` from the assigned absolute ROLE_SKILL to obtain the package root. Missing installed instructions, native delegation or actual child results block this File Scanner task; preserve any already accepted progress, never simulate.
 
 ## Inputs
 

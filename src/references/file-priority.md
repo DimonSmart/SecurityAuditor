@@ -55,7 +55,7 @@ list_scope() {
   fi
 }
 list_scope | "$py" -I -c "$(cat <<'PY'
-import os, re, sys, xml.etree.ElementTree as ET
+import codecs, os, re, sys, xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 policy, work = map(Path, sys.argv[1:3])
 option = sys.argv[3]
@@ -120,8 +120,14 @@ for p, priority in types.items():
         excluded_tests += 1
         continue
     with Path(p).open("rb") as stream:
-        if b"\0" not in stream.read(8192):
-            eligible[p] = priority
+        prefix = stream.read(8192)
+    if prefix.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        try:
+            prefix = codecs.getincrementaldecoder("utf-16")().decode(prefix).encode("utf-8")
+        except UnicodeError:
+            continue
+    if b"\0" not in prefix:
+        eligible[p] = priority
 if os.environ.get("SELECTION_OUTPUT") == "lexical":
     after, size = os.environ.get("AFTER", ""), int(os.environ.get("PAGE_SIZE", "25"))
     if not 1 <= size <= 25:

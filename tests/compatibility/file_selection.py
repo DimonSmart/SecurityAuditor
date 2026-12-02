@@ -44,10 +44,11 @@ def exercise(package, sandbox):
     production = {"A.cs": "100", "LatestStatus.cs": "100", "Testament.cs": "100",
                   "Два слова.cs": "100", "appsettings.json": "80", "Dockerfile": "80",
                   ".github/workflows/build.yml": "80", "package.json": "70", "db.sql": "90",
-                  "UI.razor": "100", "Pro/src.cs": "100", "Pro/App.csproj": "70"}
+                  "legacy.ps1": "90", "UI.razor": "100", "Pro/src.cs": "100", "Pro/App.csproj": "70"}
     production.update({f"many/p{i:02}.go": "100" for i in range(52)})
     for name in production:
         write(name)
+    (target/"legacy.ps1").write_bytes("Write-Output ok".encode("utf-16"))
     write("Два слова.cs", "Process.Start ProcessStartInfo Process.Start")
     write("appsettings.json", "Process.Start")
     write("package.json", "FromSqlRaw SqlCommand")

@@ -60,3 +60,30 @@ ordering pass alone makes no claim of faster whole-project completion.
 Run the development compatibility check after packaging. Its inert fixtures exercise the literal installed commands for classification, test overrides, path boundaries, ranking, paging, missing scoring tools, partial scores, loss of base and cleanup. On Windows use genuine Git Bash and record the rg version, drive-letter paths, Unicode and spaces. Record unavailable hosts explicitly.
 
 In both native hosts run full and incremental with the same bounded scope. Include mixed tests and docs, a low-score clean file, a partially inventoried file and a local failed child. Force a scoring failure in the test host, observe zero content scores with intact base priorities, then remove access to the base and verify a filtered lexical restart. Compare validated source/check receipts and pending assignments across transitions. Stop only for an allowed reason. On Windows repeat the earlier premature-stop case with GOAL=count COUNT=1: zero findings, remaining credit and a verified Inventory cursor still require another useful task. Record native handles for that continuation and the eventual stop. A single independently verified finding consumes the count exactly once. Disclose all unexecuted cases.
+
+## Observed development checks — 2026-12-01
+
+Canonical changes based on main d55f27c, package version 0.14.2. The exact
+documented recipe passed on macOS with rg 15.2 and jq 1.7 using disposable inert
+text fixtures. Checked distinct signals and aliases, score ties, zero scores,
+Unicode/quoted paths, hidden files, generated exclusions, symlinks, single and
+multiple scope roots, empty scope, 67-file pagination, an actual shortened
+test-only deadline, unreadable input and unsupported newline paths. Package
+validation rejected duplicate IDs, invalid weights and invalid/empty-match
+expressions. These are mechanical checks, not source-audit evidence.
+
+Three fresh native Codex Scheduler children used gpt-6-luna with medium reasoning
+and an isolated installed package. The two-file queue was `10<TAB>z.cs` followed
+by `0<TAB>a.cs`.
+
+- `/root/priority_scheduler` returned NEXT for z.cs with POSITION 1.
+- `/root/priority_queue_failure` received an unavailable queue at cursor 1 and
+  returned FALLBACK, without claiming EXHAUSTED.
+- `/root/priority_lexical_fallback` received the documented restart assignment
+  with ORDER lexical, original SCOPE and no CURRENT/AFTER. It returned NEXT for
+  a.cs, demonstrating that the earlier lexical file remains reachable.
+
+The restart handoff was supplied by the development test parent. This does not
+establish automatic fallback by a full native Root run. Both host packages pass
+static build validation; native Claude, the complete mode/history matrix and
+end-to-end timing comparisons remain unexecuted.

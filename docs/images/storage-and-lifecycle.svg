@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="790" viewBox="0 0 960 790" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif"><title id="title">Storage and data lifecycle</title><desc id="desc">Distinguish physical files from logical agent state and native result references. Solid boxes: files or output; dashed boxes: logical state / host references. History is opt-in.</desc><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#18283d"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#52647a"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#64748b"/></marker><marker id="a-agent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#2563eb"/></marker><marker id="a-root" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#7c3aed"/></marker><marker id="a-tool" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#b45309"/></marker><marker id="a-store" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#0f766e"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#b91c1c"/></marker><marker id="a-bg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#f8fafc"/></marker><marker id="a-paper" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffffff"/></marker></defs><rect width="960" height="790" rx="16" fill="#f8fafc"/><text x="26" y="35" font-size="12" font-weight="700" letter-spacing="2" fill="#2563eb">SECURITYAUDITOR / ARCHITECTURE</text><text x="26" y="68" font-size="28" font-weight="700" fill="#18283d">Storage and data lifecycle</text><text x="26" y="92" font-size="15" fill="#52647a">Distinguish physical files from logical agent state and native result references.</text><rect x="26" y="120" width="440" height="76" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.7"/>
+<rect x="27" y="121" width="5" height="74" rx="2" fill="#64748b"/>
+<text x="42" y="145" font-size="18" font-weight="700" fill="#64748b" text-anchor="start">Installed package (read-only)</text>
+<text x="42" y="168" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Skills, rules, references, schemas</text>
+<rect x="494" y="120" width="440" height="76" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.7"/>
+<rect x="495" y="121" width="5" height="74" rx="2" fill="#64748b"/>
+<text x="510" y="145" font-size="18" font-weight="700" fill="#64748b" text-anchor="start">Target project (read-only)</text>
+<text x="510" y="168" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Authorized source and configuration</text>
+<rect x="26" y="225" width="908" height="325" rx="13" fill="#eef2f8" stroke="#cbd5e1" stroke-dasharray="6 5"/>
+<text x="42" y="248" font-size="13" font-weight="700" fill="#52647a" text-anchor="start">CURRENT RUN / NO DURABLE CHECKPOINTS</text>
+<rect x="42" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.7" stroke-dasharray="7 5"/>
+<rect x="43" y="263" width="5" height="88" rx="2" fill="#7c3aed"/>
+<text x="58" y="287" font-size="18" font-weight="700" fill="#7c3aed" text-anchor="start">Root state</text>
+<text x="58" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Budgets, cursors, outcomes</text>
+<text x="58" y="329" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Deferred checks, surface states</text>
+<rect x="340" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.7"/>
+<rect x="341" y="263" width="5" height="88" rx="2" fill="#b45309"/>
+<text x="356" y="287" font-size="18" font-weight="700" fill="#b45309" text-anchor="start">Temporary queue.tsv</text>
+<text x="356" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Physical disk; paths and scores</text>
+<text x="356" y="329" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root creates; Scheduler pages</text>
+<rect x="638" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.7" stroke-dasharray="7 5"/>
+<rect x="639" y="263" width="5" height="88" rx="2" fill="#2563eb"/>
+<text x="654" y="287" font-size="18" font-weight="700" fill="#2563eb" text-anchor="start">Native child results</text>
+<text x="654" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Actual host handles; compact</text>
+<text x="654" y="329" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Records accessible when supported</text>
+<rect x="42" y="400" width="280" height="90" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="7 5"/>
+<rect x="43" y="401" width="5" height="88" rx="2" fill="#0f766e"/>
+<text x="58" y="425" font-size="18" font-weight="700" fill="#0f766e" text-anchor="start">Surface Registry</text>
+<text x="58" y="448" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Coordinator S/B index pages</text>
+<text x="58" y="467" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root reads validated references</text>
+<rect x="340" y="400" width="280" height="90" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="7 5"/>
+<rect x="341" y="401" width="5" height="88" rx="2" fill="#0f766e"/>
+<text x="356" y="425" font-size="18" font-weight="700" fill="#0f766e" text-anchor="start">SEC coverage ledger</text>
+<text x="356" y="448" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Scanner accepted intervals</text>
+<text x="356" y="467" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Compact continuation to Root</text>
+<rect x="638" y="400" width="280" height="90" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="7 5"/>
+<rect x="639" y="401" width="5" height="88" rx="2" fill="#0f766e"/>
+<text x="654" y="425" font-size="18" font-weight="700" fill="#0f766e" text-anchor="start">Candidate state</text>
+<text x="654" y="448" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Scanner evidence references</text>
+<text x="654" y="467" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root accepted outcomes / dedup</text>
+<path d="M246 196 L246 225" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a-line)"/>
+<path d="M714 196 L714 225" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#a-line)"/>
+<path d="M322 307 L340 307" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#a-tool)"/>
+<path d="M182 400 L182 352" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#a-store)"/>
+<path d="M480 400 L480 375 L240 375 L240 352" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#a-store)"/>
+<path d="M778 400 L778 375 L285 375 L285 352" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#a-store)"/>
+<path d="M778 352 L778 400" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a-agent)"/>
+<text x="42" y="525" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Temporary queue is deleted at run end; logical state is not a persistent database.</text>
+<rect x="26" y="582" width="590" height="150" rx="13" fill="#eef2f8" stroke="#cbd5e1" stroke-dasharray="6 5"/>
+<text x="42" y="605" font-size="13" font-weight="700" fill="#52647a" text-anchor="start">OPTIONAL PERSISTENT HISTORY / OUTSIDE TARGET</text>
+<rect x="42" y="618" width="270" height="91" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.7"/>
+<rect x="43" y="619" width="5" height="89" rx="2" fill="#0f766e"/>
+<text x="58" y="643" font-size="18" font-weight="700" fill="#0f766e" text-anchor="start">findings.txt</text>
+<text x="58" y="666" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Terminal candidate-review keys</text>
+<text x="58" y="685" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root writes accepted outcomes</text>
+<rect x="330" y="618" width="270" height="91" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.7"/>
+<rect x="331" y="619" width="5" height="89" rx="2" fill="#0f766e"/>
+<text x="346" y="643" font-size="17" font-weight="700" fill="#0f766e" text-anchor="start">reviewed-files.txt</text>
+<text x="346" y="666" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Whole-file SEC receipts</text>
+<text x="346" y="685" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root writes; Scheduler skips</text>
+<rect x="654" y="618" width="280" height="91" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.7"/>
+<rect x="655" y="619" width="5" height="89" rx="2" fill="#7c3aed"/>
+<text x="670" y="643" font-size="18" font-weight="700" fill="#7c3aed" text-anchor="start">Final report</text>
+<text x="670" y="666" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Host session by default</text>
+<text x="670" y="685" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Explicit local OUTPUT file</text>
+<path d="M182 550 L182 582" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a-store)"/>
+<path d="M480 582 L480 550" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a-store)"/>
+<path d="M794 550 L794 618" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a-root)"/>
+<text x="26" y="744" font-size="14" font-weight="600" fill="#52647a" text-anchor="start">FullScan resets history; IncrementalScan reads valid receipts without freshness checks.</text><line x1="26" y1="751" x2="934" y2="751" stroke="#cbd5e1"/><text x="26" y="773" font-size="13" fill="#52647a">Solid boxes: files or output; dashed boxes: logical state / host references. History is opt-in.</text></svg>

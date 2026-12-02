@@ -110,26 +110,9 @@ Full File Scanner audits use the **Scheduler-selected** PRIMARY_FILE and a small
 
 ## Fixed file priority
 
-Every full audit first attempts a mechanical file-priority pass, including the
-stateless default, FullScan and IncrementalScan. Standard host tools search a
-[small signal dictionary](src/rules/file-priority-signals.md). Each distinct signal
-adds 10, 5 or 1 points once per file. Files sort by descending score and then by
-TARGET-relative path. Zero-score files stay in the list. The order stays fixed
-throughout the run. Inventory/Map hints can guide checks within a selected file.
+Full, stateless and incremental runs use the same [primary file policy](src/rules/file-eligibility.md). Production source, templates, scripts, application configuration, infrastructure and dependency manifests enter the queue. Test projects and files are excluded unless `INCLUDE_TESTS=true` or an explicit test scope is selected without an explicit false. Documentation can supply authorized context but earns no coverage receipt.
 
-The [inline recipe and queue contract](src/references/file-priority.md) use bash,
-rg, jq, awk, sort and timeout or gtimeout. Enumeration, search and aggregation
-have a 120-second execution limit with a 2-second kill grace. Model reasoning and
-command preparation are outside that limit. Early tool yields continue waiting
-on the same process; the host's default timeout does not replace this limit.
-The model receives only status
-and bounded pages of paths/scores. A private temporary list outside TARGET holds
-the queue until the run ends. Missing tools, timeout or queue failure select the
-ordinary lexical traversal from the start of SCOPE. Already accepted results
-survive; some work may be revisited when its completion evidence is unavailable.
-The report identifies this fallback. No setup question or extra user mode is
-needed. Windows hosts can use the recipe when the required shell tools are
-available and otherwise take the same automatic fallback.
+The [installed inline commands](src/references/file-priority.md) first build a base queue. Each distinct [signal](src/rules/file-priority-signals.md) contributes its weight once. Order is descending content score, descending file-type priority, then ascending path. Zero-score files stay in scope. Failed scoring preserves the type order and discards all partial scores. A lost base queue triggers filtered lexical enumeration. Each transition restarts its cursor, retaining verified results, deferred work and spent budgets. Reports state the effective policy, observed counts, actual order and reason for fallback. Run-private temporary files contain paths, scores and the public dictionary; normal exits clean them up.
 
 Priority controls order only. It earns no coverage and does not change SEC
 applicability, proof requirements or history reuse. Source changes during a run

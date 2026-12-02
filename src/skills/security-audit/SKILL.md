@@ -15,6 +15,7 @@ Canonical user-facing Skill, also invoked by `security-scanner` alias. The produ
 2. Resolve options once from the original request, before delegation or history I/O. Explicit options take precedence over prose.
 
    - Use explicit `MODE` when given. With no MODE, an explicit `SCAN_MODE` or `GOAL` selects `full`. Otherwise use `smoke` or `discovery` only when clearly requested. The default is **MODE=full**, including a bare invocation or a request to scan a folder.
+   - Resolve INCLUDE_TESTS=true|false, default false. Retain whether SCOPE and the option were explicit; apply the selected-test-root exception in installed `rules/file-eligibility.md`. Reject other boolean values before work. Pass this selection unchanged to Coordinator and Scheduler.
    - History is off by default. In full mode only, use explicit `SCAN_MODE=FullScan|IncrementalScan` if supplied. Otherwise use FullScan for an unambiguous request for “full scan” / “полное сканирование”, or IncrementalScan for “incremental scan” / “инкрементальное сканирование”. A folder name containing any of these words or `MODE=full` alone leaves history off.
    - “Find up to N confirmed vulnerabilities” implies `MODE=full GOAL=count COUNT=N` unless overridden explicitly. On contradictory explicit options (e.g. `MODE=smoke SCAN_MODE=FullScan`) report the conflict and stop before starting work. Keep `invalid_goal` for incompatible, unsupported or ambiguous goals. For a valid request apply defaults and continue directly to the final report without asking the user to select settings or approve the next stage.
 
@@ -38,9 +39,11 @@ Optionally delegate bounded Inventory and its optional Map to one or more fresh 
 
 Read `references/root-full-workflow.md` and run the following loop through the final report:
 
-1. Run the fixed mechanical priority pass in `references/file-priority.md` once. Attempt Inventory, then ask a fresh Scheduler for the next file and checks using the accepted fixed queue or lexical fallback.
+1. Apply the shared eligibility policy; publish the effective test selection, eligibility policy and actual ORDER at startup (update it on fallback). Run the staged mechanical priority pass in `references/file-priority.md` once. Attempt Inventory, then ask a fresh Scheduler for the next file and checks using the accepted fixed queue or lexical fallback.
 2. On `NEXT`, run the File Scanner. Record the assigned checks and any continuation. After `END complete`, call a **fresh Scheduler** with `CURRENT` set to that file and its accumulated `DONE_CHECKS`. This step applies even when SCOPE contains just one file. On `CONTINUE`, call a fresh Scheduler with its verified `QUEUE_AFTER` position in priority order, or `AFTER` path in lexical order. On `FALLBACK`, apply the one-way restart in `references/file-priority.md`.
 3. For `scope_exhausted`, the report must give the **actual Scheduler handle that returned `EXHAUSTED`** and account for pending work. A Scanner's `END complete` closes only the assigned group. If the last Scheduler response is `NEXT` or `CONTINUE`, keep going unless an explicit goal, user stop, exhausted resources or global barrier applies. For those stops, report the reason and any unknown remaining coverage. Never infer zero remaining work from completed assignments.
+
+Before a final full report, identify the actual stop condition: an explicit goal reached, all available work finished, resources exhausted for every remaining useful task, user stop, or a global barrier. Otherwise dispatch the next authorized task. Zero findings, expected token cost inside budget, poor file order, project size, failed scoring, partial Inventory and local failures leave available work pending. A progressing Inventory cursor with budget is available work; interleave it with source scanning. Do not ask for routine continuation.
 
 ## Report and safety (all modes)
 

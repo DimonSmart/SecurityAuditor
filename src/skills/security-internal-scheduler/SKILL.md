@@ -19,7 +19,7 @@ Root supplies TARGET, SCOPE, TASK_ID, remaining Finder slots, GOAL/focus fields,
 SCAN_MODE and a usable CHECKED_FILES_FILE only when history is validated. Focused
 GOAL=type|hypothesis restricts checks and flows. GOAL=count changes only stopping.
 
-ORDER is priority or lexical (omission retains lexical compatibility).
+ORDER is content_priority, file_type_priority or lexical (omission retains lexical compatibility). Both priority strategies use the same numeric page protocol. Apply `rules/file-eligibility.md` and the test selection supplied by Root to every new primary.
 For priority read `references/file-priority.md`. Root supplies the immutable
 QUEUE_FILE, QUEUE_COUNT and either QUEUE_AFTER (initially zero) or CURRENT with
 CURRENT_POSITION. With CURRENT read only that row and verify its path and position.
@@ -43,8 +43,7 @@ explicitly reopen a deferred check. No global file × SEC queue.
    return CONTINUE with CURRENT_POSITION as QUEUE_AFTER for priority order, or
    CURRENT as AFTER for lexical order. Deferred work stays unfinished.
 2. Without CURRENT, consume the next priority rows strictly after QUEUE_AFTER,
-   or enumerate lexical paths strictly after AFTER. Apply TARGET/SCOPE, generated
-   and binary exclusions. Uncertain relevant source remains eligible. Do not move
+   or enumerate lexical paths strictly after AFTER. Apply the shared eligibility policy inside TARGET/SCOPE. Do not move
    a file ahead of the fixed queue because of Inventory/Map hints or a goal.
 3. Choose normally at most four related applicable SEC-001–SEC-074 IDs owned by
    one existing Finder role. Uncertain applicability remains eligible. Inventory
@@ -60,7 +59,7 @@ explicitly reopen a deferred check. No global file × SEC queue.
    EXHAUSTED requires the actual end of the selected enumeration and no deferred
    or uncompleted pairs. In priority order the last consumed row equals
    QUEUE_COUNT, including zero for an empty queue. A short/unreadable page before
-   that point returns FALLBACK. A lexical enumeration error returns BLOCKED/LIMIT.
+   that point returns FALLBACK. At verified end with deferred pairs return LIMIT with the pending reason. Never emit CONTINUE with the incoming cursor. A lexical enumeration error returns BLOCKED/LIMIT.
 6. No remaining Finder slots means LIMIT for new source selection. A parent can
    still continue accepted pending investigations. Local failures follow the
    shared bounded retry/defer policy. Advancing a validated cursor is progress.
@@ -103,6 +102,6 @@ LIMIT src/AuthService.cs SEC-006 remains unresolved; no Finder budget
 BLOCKED cannot safely continue lexical enumeration
 ```
 
-FALLBACK asks Root for the one-way lexical restart defined in the priority
+FALLBACK asks Root for the next one-way strategy transition defined in the priority
 reference. It earns no coverage and never means EXHAUSTED. Do not switch order
 inside this child. No JSON, source snippets, additional text or invented IDs.

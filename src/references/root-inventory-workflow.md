@@ -6,7 +6,7 @@ Root owns scan MODE/GOAL, TARGET/SCOPE, finite global `MAX_INVENTORY_BATCHES`, S
 
 ## One Root → Coordinator assignment
 
-Send installed absolute ROLE_SKILL, validated TARGET/SCOPE, TASK_ID, remaining global inventory credit (default total cap 100), previously established Inventory attempt count, numeric BATCH_SLOTS for this task, and any bounded verified current-run continuation/page references. Do not pass source text, prior child transcripts or a project-wide list of filenames/SEC checks.
+Send the resolved test selection and explicit scope roots. Whenever a validated base is available pass BASE_FILE and its eligible count, including after content scoring failure. Coordinator must enumerate that eligible set in lexical pages, independently of the Scheduler cursor. Otherwise apply the same policy with native filtered enumeration. Send installed absolute ROLE_SKILL, validated TARGET/SCOPE, TASK_ID, remaining global inventory credit (default total cap 100), previously established Inventory attempt count, numeric BATCH_SLOTS for this task, and any bounded verified current-run continuation/page references. Do not pass source text, prior child transcripts or a project-wide list of filenames/SEC checks.
 
 ```text
 ROLE security-internal-inventory-coordinator
@@ -21,7 +21,7 @@ BATCH_SLOTS 2
 
 Set BATCH_SLOTS to at most two and within the unspent global credit. Only these slots are allocated to this Coordinator. A registry page lookup uses zero Inventory slots. Each terminal source-reading child follows `references/source-reading.md`: ≤100 source lines/read, ≤40 search matches/call, ≤8 KiB source-bearing response and ≤10 source read/search calls total. A fresh continuation receives only verified cursor/state/page references, never prior Inventory answers, source or thought history. The global batch limit is not replenished by a fresh Coordinator.
 
-When a Coordinator returns useful progress and a valid continuation, Root may continue Inventory while doing so remains a good use of remaining Inventory budget. It is not required to finish Inventory before Scheduler. Stop additional Inventory at true completion, Inventory-budget exhaustion, or a specific repeated/unchanged limitation, then continue other audit work.
+When a Coordinator returns useful progress and a valid continuation, Root retains that continuation as available work while credit remains and resumes it before claiming no available work. Source scanning may interleave. It is not required to finish Inventory before Scheduler. Stop additional Inventory at true completion, Inventory-budget exhaustion, or a specific repeated/unchanged limitation, then continue other audit work.
 
 Account for each task once.
 

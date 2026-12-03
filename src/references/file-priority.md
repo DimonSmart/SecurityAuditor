@@ -193,7 +193,7 @@ ORDER content_priority uses content.tsv; ORDER file_type_priority uses base.tsv.
 awk -F '\t' -v after="$QUEUE_AFTER" -v size="$PAGE_SIZE" 'NR > after && NR <= after+size {print NR "\t" $0}' "$QUEUE_FILE"
 ```
 
-On transition content_priority → file_type_priority → lexical, abandon CURRENT and both old cursors; restart from the beginning with a fresh Scheduler. Preserve accepted findings, accessible completed checks, pending/deferred work and spent budgets. Skip only exact validated receipts. When the base is intact but ordered storage cannot be published, lexical pages can be read directly:
+Root retains the accepted plan POSITION until all its groups are complete or explicitly deferred; it then advances QUEUE_AFTER without another Scheduler call for that file. On transition content_priority → file_type_priority → lexical, release any finished plan, preserve unfinished groups as deferred and discard old cursors; restart from the beginning with a fresh Scheduler. Never replan an active accepted file merely to obtain its next group. Preserve accepted findings, accessible completed checks, pending/deferred work and spent budgets. Skip only exact validated receipts. When the base is intact but ordered storage cannot be published, lexical pages can be read directly:
 
 ```sh
 set -o pipefail

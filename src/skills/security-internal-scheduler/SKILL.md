@@ -25,14 +25,14 @@ FINDER_SLOTS is the required nonnegative integer for the remaining current Finde
 wave (0–2). Missing/invalid FINDER_SLOTS returns BLOCKED with that input error;
 never interpret an omitted field as zero. HAS_DEFERRED is explicitly yes or no.
 
-ORDER is priority or lexical (omission means lexical). For priority read
+ORDER is content_priority, file_type_priority or lexical (omission means lexical). Both priority strategies use the same numeric page protocol. Apply `rules/file-eligibility.md` and the test selection supplied by Root to every new primary. For either priority order read
 `references/file-priority.md`. Root supplies QUEUE_FILE, QUEUE_COUNT and
 QUEUE_AFTER, initially zero. Read at most 25 rows and validate expected length,
-positions, paths and scores. Any unavailable/inconsistent queue input returns
+positions, paths, content scores and file-type priorities. Any unavailable/inconsistent queue input returns
 FALLBACK. Never repair, rebuild, sort or append to the queue.
 
 For lexical order enumerate after AFTER, or from the beginning when absent.
-Use the same eligibility policy as the priority reference. Never interpret a
+Use the same shared eligibility policy as the priority reference, including resolved test selection and explicit roots. Never interpret a
 queue position as a lexical cursor. HAS_DEFERRED yes indicates unfinished older
 work retained by Root; it does not prevent selecting a later file.
 
@@ -63,7 +63,7 @@ one group and expect Root to ask for the rest. The complete plan is one response
    validate exclusions before advancing the file cursor. The plan stays fixed
    while Root dispatches groups; no dynamic replanning or freshness tracking.
 5. If an examined page contains no eligible file, return CONTINUE at its last
-   examined queue position or lexical path. Never claim exhaustion from a short
+   examined queue position or lexical path, never the incoming cursor. Never claim exhaustion from a short
    or unreadable priority page. EXHAUSTED requires the actual enumeration end
    and HAS_DEFERRED no; otherwise return LIMIT for unresolved deferred work.
    A lexical enumeration error returns BLOCKED/LIMIT with its bounded path
@@ -94,6 +94,6 @@ Use the no-budget LIMIT only when a next eligible file actually exists and
 FINDER_SLOTS is zero. At enumeration end with HAS_DEFERRED yes use the deferred
 LIMIT, even when FINDER_SLOTS is zero. These reasons are not interchangeable.
 
-FALLBACK requests Root's one-way lexical restart, never EXHAUSTED. Do not switch
+FALLBACK requests Root's next one-way strategy transition, never EXHAUSTED. Do not switch
 order within this child. Local failures follow the shared bounded retry/defer
 policy; no repeated plan generation after a plan has been accepted.

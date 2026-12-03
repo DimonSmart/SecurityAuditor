@@ -8,6 +8,7 @@
 - `platforms/`: native host adapters and marketplace templates.
 - `scripts/`: development-only packaging and installer helpers.
 - `tests/manual/`: native host acceptance scenarios.
+- `tests/compatibility/file_selection.py`: development-only checks of installed mechanical eligibility and ordering commands on inert fixtures.
 - `.idd/`: product intent and engineering guardrails.
 - `docs/`: human-facing explanations and SVG illustrations; not runtime instructions.
 
@@ -62,7 +63,7 @@ MODE=full
 
 Confirm Inventory Coordinator → Inventory → optional Map → Scheduler → File Scanner → Finder → Investigator → independent Verifier through actual returned handles/results and validated contracts, budget and limitations, immutable target, and separate installed skill paths. Record optional trace visibility separately. Static tests and Codex plugin listing cannot replace native execution.
 
-Additional manual scenarios: [Scheduler](../tests/manual/scheduler.md), [File Scanner](../tests/manual/file-scanner.md), [Surface Inventory](../tests/manual/surface-inventory.md), [Inventory Coordinator](../tests/manual/inventory-coordinator.md), [priority queue](../tests/manual/file-priority.md), [autonomous continuation](../tests/manual/autonomous-continuation.md), [protocol regression](../tests/manual/protocol-0.13.2.md).
+Additional manual scenarios: [Scheduler](../tests/manual/scheduler.md), [file-plan demo](../tests/manual/file-plan-demo.md), [File Scanner](../tests/manual/file-scanner.md), [Surface Inventory](../tests/manual/surface-inventory.md), [Inventory Coordinator](../tests/manual/inventory-coordinator.md), [priority queue](../tests/manual/file-priority.md), [autonomous continuation](../tests/manual/autonomous-continuation.md), [protocol regression](../tests/manual/protocol-0.13.2.md).
 
 ## Documentation maintenance
 

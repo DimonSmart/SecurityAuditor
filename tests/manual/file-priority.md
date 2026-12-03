@@ -31,8 +31,8 @@ Use inert text files; do not build or execute the sample.
 Run in both hosts where available, recording actual handles and results.
 
 1. With ORDER content_priority and QUEUE_AFTER 0, Scheduler returns a high-score file
-   even when its name is last lexically. NEXT carries its actual POSITION.
-   Current-file groups finish before CONTINUE QUEUE_AFTER advances past it.
+   even when its name is last lexically. PLAN carries its actual POSITION.
+   Root executes or defers the plan's groups before advancing QUEUE_AFTER itself, without another Scheduler call for that file.
 2. A later page includes zero-score candidates. The actual last position and
    no deferred work are required for EXHAUSTED. A short page before QUEUE_COUNT
    returns FALLBACK. Root never accepts that as scope completion.
@@ -50,7 +50,7 @@ Run in both hosts where available, recording actual handles and results.
 ## Reporting evidence
 
 Record package revision, host, model, input scope, actual queue count/order,
-Scheduler handles, NEXT/POSITION/CONTINUE/EXHAUSTED/FALLBACK results and whether
+Scheduler handles, PLAN/POSITION/CONTINUE/EXHAUSTED/FALLBACK results and whether
 fallback continued. Mark unexecuted host cases explicitly. Compare elapsed time
 to first Finder and final report on equivalent targets with equal budgets; an
 ordering pass alone makes no claim of faster whole-project completion.
@@ -72,7 +72,7 @@ test-only deadline, unreadable input and unsupported newline paths. Package
 validation rejected duplicate IDs, invalid weights and invalid/empty-match
 expressions. These are mechanical checks, not source-audit evidence.
 
-Three fresh native Codex Scheduler children used gpt-6-luna with medium reasoning
+Before integration with the single-file PLAN protocol, three fresh native Codex Scheduler children used gpt-6-luna with medium reasoning
 and an isolated installed package. The two-file queue was `10<TAB>z.cs` followed
 by `0<TAB>a.cs`.
 

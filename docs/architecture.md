@@ -8,7 +8,7 @@ SecurityAuditor is a declarative, host-native multi-agent workflow. Its roles ar
 
 ![Native agent hierarchy, mechanical priority pass and report](images/architecture-overview.svg)
 
-Root resolves TARGET/SCOPE, modes, goals and global budgets. In full mode it attempts the mechanical priority pass, then Inventory, then repeatedly calls a fresh Scheduler for a file and applicable SEC group. Root validates the assignment and delegates it unchanged to File Scanner. Scheduler does not launch File Scanner. Inventory Coordinator owns Inventory and optional Map; File Scanner owns its Finder, Investigator, independent Verifier and optional Inspector. Root may separately delegate a bounded Inspector comparison when candidate deduplication needs it.
+Root resolves TARGET/SCOPE, modes, goals and global budgets. In full mode it attempts the mechanical priority pass, then Inventory, then calls a fresh Scheduler for one complete file plan at a time. Root validates all 74 SEC IDs across GROUP/SKIP rows and delegates each group unchanged to File Scanner, without intermediate Scheduler calls. Scheduler does not launch File Scanner. Inventory Coordinator owns Inventory and optional Map; File Scanner owns its Finder, Investigator, independent Verifier and optional Inspector. Root may separately delegate a bounded Inspector comparison when candidate deduplication needs it.
 
 Children return compact results associated with actual native handles. Parents validate provenance, scope, assignments, grammar, counters and consistency, not hidden child transcripts. Source-reading agents independently read numbered source. Root validates physical EOF before crediting full-file completion but does not redo the File Scanner's semantic proof.
 
@@ -18,13 +18,13 @@ Canonical references: [public Skill](../src/skills/security-audit/SKILL.md), [fu
 
 ![Mechanical scoring, temporary queue and lexical fallback](images/priority-pipeline.svg)
 
-The priority pass runs once in every full audit. Native shell tools match a small installed signal dictionary. Each distinct matching signal contributes 10, 5 or 1 points once per file. Every eligible file stays in the queue, including zero-score files. Sort by descending score, then TARGET-relative path. This is a risk heuristic, not evidence of vulnerability or coverage.
+The priority pass runs once in every full audit. Native shell tools match a small installed signal dictionary. Each distinct matching signal contributes 10, 5 or 1 points once per file. Every eligible file stays in the queue, including zero-score files. Apply the shared eligibility policy (tests excluded by default, with explicit exceptions). Sort by descending content score, descending file-type priority, then ascending TARGET-relative path. This is a risk heuristic, not evidence of vulnerability or coverage.
 
-Root holds a reference to the immutable temporary queue, its count and cursor. Scheduler consumes bounded pages (up to 25 rows), selecting applicable checks within the current file. Inventory/Map can influence check order only, not file order or eligibility.
+Root holds the validated eligible base, immutable ordered queue, counts and cursor. Scheduler consumes bounded pages (up to 25 rows) and plans every check for one selected file. Inventory/Map can influence check order only, not file order or eligibility.
 
-The pass uses bash, rg, jq, awk, sort and timeout/gtimeout, with a 120-second execution limit and 2-second kill grace. Model preparation is outside this time limit. Missing tools, unsafe temporary path, failed execution or invalid queue reads trigger a one-way lexical restart, preserving available accepted results. Some work may be revisited. The temporary directory is removed at run end; cleanup failure is reported.
+The pass uses bash, rg, jq, awk, sort and timeout/gtimeout, with a 120-second execution limit and 2-second kill grace. Model preparation is outside this time limit. The strategy transitions one way from content priority to file-type priority to filtered lexical enumeration when the preceding stage is unavailable, preserving the eligible set and accepted results where possible. Some work may be revisited. The temporary directory is removed at run end; cleanup failure is reported.
 
-See [signal dictionary](../src/rules/file-priority-signals.md), [queue contract and inline recipe](../src/references/file-priority.md), [Scheduler Skill](../src/skills/security-internal-scheduler/SKILL.md).
+See [eligibility policy](../src/rules/file-eligibility.md), [signal dictionary](../src/rules/file-priority-signals.md), [queue contract and inline recipe](../src/references/file-priority.md), [Scheduler Skill](../src/skills/security-internal-scheduler/SKILL.md).
 
 ## 3. Attack surface discovery
 
@@ -42,13 +42,13 @@ See [Inventory Coordinator](../src/skills/security-internal-inventory-coordinato
 
 ![Physical ranges, fresh Finders and per-SEC continuation ledger](images/file-scanning.svg)
 
-Scheduler selects one primary file, normally up to four closely related SEC checks owned by one specialist. File Scanner preflights physical EOF (including blanks and an unterminated final line), partitions the file into contiguous bounded ranges and launches fresh Finders. A single Scanner invocation has at most two Finder launch attempts and three new Investigator attempts, subject to remaining global budgets.
+Scheduler selects one primary file and returns all groups (each with 1–4 SEC IDs owned by one specialist) and justified skips. Root executes the plan sequentially. File Scanner preflights physical EOF (including blanks and an unterminated final line), partitions the file into contiguous bounded ranges and launches fresh Finders. A single Scanner invocation has at most two Finder launch attempts and three new Investigator attempts, subject to remaining global budgets.
 
 Source-reading agents have local limits: 25 paths/listing, 40 matches/search, 100 numbered physical lines/read, 8 KiB/source response, and 10 source read/search calls per fresh terminal agent. There is no cumulative source-byte budget. Reading another file as CONTEXT does not earn primary coverage, and SCOPE applies to both. See [source-reading rules](../src/references/source-reading.md).
 
 File Scanner tracks accepted DONE/ASSESSED intervals per SEC and candidate outcomes. COMPLETE requires contiguous accepted coverage through real EOF, material dependencies and terminal candidate decisions. Otherwise return PARTIAL and a verified continuation or limit. Fresh agents receive minimal references, not previous raw transcripts. Focused goals can produce valid findings but never whole-file SEC receipts.
 
-Root keeps bounded current-file checks, deferred work, active order cursor and compact continuation references. Scheduler is called again even after one file is complete; EXHAUSTED requires actual end of scope and no deferred work. Local failures defer affected work, not the entire scan.
+Root keeps one active file plan, deferred work, active order cursor and compact continuation references. After processing or deferring every group, Root advances the cursor and requests the next plan; EXHAUSTED requires actual end of scope and no deferred/unstarted work. Local failures defer affected work, not the entire scan.
 
 See [File Scanner Skill](../src/skills/security-internal-file-scanner/SKILL.md), [Scanner result protocol](../src/schemas/file-scanner-results.lines.md), [Finder protocol](../src/schemas/finder-results.lines.md).
 
@@ -70,7 +70,7 @@ All roles exchange project-relative `path:line[-endLine]` references rather than
 | --- | --- | --- |
 | Installed Skills, rules, references, schemas | Root and delegated roles | Read-only installed files |
 | Target source | Authorized readers | Read-only project files |
-| Priority work files and queue.tsv | Root creates; Scheduler pages queue | Private temporary directory outside TARGET and plugin, current run only |
+| Priority work files, base.tsv and content.tsv | Root creates; Scheduler pages queue | Private temporary directory outside TARGET and plugin, current run only |
 | Root coordination state | Root | Bounded run-local budgets, cursors, results, deferred references and surface transitions |
 | Surface Registry | Coordinator; Root reads validated pages | Run-local logical index, accessible native result handles; not a file/database |
 | SEC coverage ledger | File Scanner; Root receives compact results | Run-local accepted intervals and continuation references |

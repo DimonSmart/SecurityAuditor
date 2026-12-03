@@ -1,6 +1,13 @@
 name: Plugin compatibility
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'platforms/**'
+      - 'scripts/build_plugins.py'
+      - 'tests/compatibility/**'
+      - '.github/workflows/compatibility.yml'
 permissions:
   contents: read
 jobs:
@@ -30,3 +37,22 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/Install-LocalPlugin.ps1 -Mode Install -DryRun -InstallRoot (Join-Path $env:RUNNER_TEMP 'security-auditor-dry-run')
+      - name: Install ripgrep on Windows if missing
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command rg -ErrorAction SilentlyContinue)) {
+            choco install ripgrep -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Install ripgrep on Linux if missing
+        if: runner.os == 'Linux'
+        run: command -v rg || sudo apt-get install -y ripgrep
+      - name: Install macOS compatibility tools
+        if: runner.os == 'macOS'
+        run: |
+          command -v rg || brew install ripgrep
+          command -v timeout || command -v gtimeout || brew install coreutils
+      - name: Exercise installed file selection on both packages
+        shell: bash
+        run: python tests/compatibility/file_selection.py

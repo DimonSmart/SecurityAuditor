@@ -37,7 +37,7 @@ A Coordinator `STATUS blocked|partial` is local to Inventory. Preserve every ind
 
 Root retains short validated S-ID → location/descriptor references or real native page handles for on-demand checks, not an unbounded E/B list. A File Scanner SURFACE must match an actual validated S ID from an accessible page and unambiguous attribution; unknown/inaccessible IDs remain unresolved, not promoted.
 
-Pass grounded Map PRIORITY lines to Scheduler only as **nonexclusive** within-file check-order hints. Keep the fixed file queue unchanged. Scheduler still enumerates its own files and selects PRIMARY_FILE / SEC checks / Finder role. Missing/partial Map or Inventory never excludes a file or check. For each accepted Scheduler NEXT, consult accessible Coordinator pages and pass a bounded set of relevant primary-file Surface IDs to File Scanner, at most 12 hints per invocation. Missing IDs/page access limits Surface attribution only; it does not prevent independent source scanning or valid findings.
+Pass grounded Map PRIORITY lines to Scheduler only as **nonexclusive** within-file check-order hints. Keep the fixed file queue unchanged. Scheduler still enumerates its own files and selects PRIMARY_FILE / SEC checks / Finder role. Missing/partial Map or Inventory never excludes a file or check. For each group dispatched from an accepted Scheduler PLAN, consult accessible Coordinator pages and pass a bounded set of relevant primary-file Surface IDs to File Scanner, at most 12 hints per invocation. Missing IDs/page access limits Surface attribution only; it does not prevent independent source scanning or valid findings.
 
 ## Coverage reporting
 

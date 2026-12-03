@@ -4,6 +4,13 @@ Load this installed reference before any TARGET path operation. It applies to Ro
 
 ## Check the path before the operation
 
+TARGET, not the host working directory or repository root, is the base of every
+returned filename and source anchor. A tool may need an absolute path, but never
+copy that tool path or a workspace-relative prefix into the result. For example,
+with TARGET=/workspace/demos/app and PRIMARY_FILE=Program.cs, return Program.cs
+and Program.cs:14, not demos/app/Program.cs. In FILE records echo the assigned
+PRIMARY_FILE exactly. Check this before returning any result or child handoff.
+
 Resolve the actual absolute TARGET and explicit SCOPE once. For **each** enumeration root, metadata path, search root and source/context file, check membership before invoking the tool. SCOPE may name a directory, file or explicit allowed paths. Use path-segment membership, not a string prefix: `src2` is not inside `src`. Reject traversal and symlink/reparse escapes. Use only allowed enumeration roots; do not enumerate the whole TARGET and filter afterward.
 
 PRIMARY_FILE, CONTEXT, callers, global policy, Program.cs, startup and configuration all obey the same SCOPE. A relative tool path or a trusted parent's suggestion does not waive this check. A dependency outside SCOPE is unreadable for this task: report LIMIT/needs_context, preserve unknown controls, and do not confirm or refute a claim using that unseen dependency. Do not search parent directories, widen SCOPE or ask a sibling to do that read. Installed plugin instructions are outside TARGET and are loaded from the actual installed package, not searched for in TARGET.

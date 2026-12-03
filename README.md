@@ -19,7 +19,7 @@ No custom scanning runtime. No MCP server. No modifications to the audited proje
 
 ![Root coordinates the priority pass, Inventory, Scheduler and File Scanner with specialized native agents](docs/images/architecture-overview.svg)
 
-The full audit starts with a mechanical risk-based file ordering and an attempt to map the attack surface. Root then repeatedly asks Scheduler for the next file and SEC group. File Scanner divides the work into bounded source ranges and delegates the candidate lifecycle to fresh agents.
+The full audit starts with a mechanical risk-based file ordering (tests excluded by default) and an attempt to map the attack surface. Root asks Scheduler once per selected file for a complete ordered SEC plan, then executes its groups sequentially. File Scanner divides the work into bounded source ranges and delegates the candidate lifecycle to fresh agents.
 
 ![Finder discovers candidates, Investigator checks evidence, independent Verifier confirms or refutes](docs/images/evidence-verification.svg)
 

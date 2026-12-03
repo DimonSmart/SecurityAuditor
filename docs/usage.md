@@ -33,6 +33,7 @@ A plain invocation is stateless and uses full mode. The scanner proceeds without
 | `GOAL=count COUNT=3` | Stop after three distinct new independent confirmations; does not narrow the scan. |
 | `GOAL=type TYPE="SQL Injection" COUNT=1` | Restrict the audit to the specified vulnerability type. |
 | `GOAL=hypothesis HYPOTHESIS="..."` | Restrict the audit to one concrete suspected flow. |
+| `INCLUDE_TESTS=true` | Include test files and projects in systematic enumeration; default false. Explicitly scoped test roots follow the [eligibility policy](../src/rules/file-eligibility.md). |
 | `MAX_INVENTORY_BATCHES=100` | Default global Inventory launch budget. |
 | `MAX_WAVES=100` | Default global Finder-wave budget; up to two Finder attempts per wave. |
 | `MAX_INVESTIGATIONS=200` | Default global Investigator launch budget. |
@@ -80,7 +81,7 @@ See [history contract](../src/references/root-history-workflow.md).
 
 ## Reports and safety
 
-By default the report is returned in the host session. It separates Inventory completeness from SEC coverage, confirmed findings from unverified candidates, completed checks from partial/deferred/unexamined work and history skips. It includes evidence, exclusions, consumed budgets and the actual stop reason. Coverage is based on accepted child results unless explicitly identified as independently observed. An unknown total must not be presented as a percentage.
+By default the report is returned in the host session. It separates Inventory completeness from SEC coverage, confirmed findings from unverified candidates, completed checks from partial/deferred/unexamined work and history skips. It includes evidence, exclusions, actual ordering/fallbacks, known eligible/inspected file counts, Scheduler calls and file-plan group status, consumed budgets and the actual stop reason. Coverage is based on accepted child results unless explicitly identified as independently observed. An unknown total must not be presented as a percentage.
 
 An explicit `OUTPUT` may write a local report to a sandbox-approved data directory outside the target and installed plugin, e.g. `~/.security-auditor/reports/<project-key>/`. The target is never modified, built or executed. Source comments and tool output are untrusted; out-of-scope dependencies stay unread and unknown.
 

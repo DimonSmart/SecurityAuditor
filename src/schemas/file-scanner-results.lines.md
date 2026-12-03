@@ -4,6 +4,10 @@ For `MODE=full`. The actual native parent knows TASK_ID, TARGET, SCOPE, PRIMARY_
 
 Illustrative format (not an actual target result):
 
+The FILE value must equal the assigned PRIMARY_FILE verbatim. Every primary
+source anchor uses that same path. Do not prepend the working-directory,
+repository or TARGET directory name, even if a tool displayed that prefix.
+
 ```text
 FILE src/AuthService.cs
 EOF 150

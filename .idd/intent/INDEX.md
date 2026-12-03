@@ -29,7 +29,7 @@ opened.
 | Document | Role | Area | Notes |
 | --- | --- | --- | --- |
 | IDD-0001 | Spec | Audit purpose and modes | Cross-cutting entry points and outcomes |
-| IDD-0002 | Spec | Agent coordination and small LLMs | Delegation, coordination ownership, and model flexibility |
+| IDD-0002 | Spec | Agent coordination and small LLMs | Single-file check plans, delegation, coordination ownership, and model flexibility |
 | IDD-0003 | Spec | Finding evidence and verification | Candidate lifecycle and confirmed results |
 | IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
 | IDD-0005 | Spec | Scan history | User-controlled FullScan reset and IncrementalScan continuation via completed file/SEC receipts |

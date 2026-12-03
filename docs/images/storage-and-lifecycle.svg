@@ -11,12 +11,12 @@
 <rect x="42" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.7" stroke-dasharray="7 5"/>
 <rect x="43" y="263" width="5" height="88" rx="2" fill="#7c3aed"/>
 <text x="58" y="287" font-size="18" font-weight="700" fill="#7c3aed" text-anchor="start">Root state</text>
-<text x="58" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Budgets, cursors, outcomes</text>
+<text x="58" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Budgets, cursor, file plan</text>
 <text x="58" y="329" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Deferred checks, surface states</text>
 <rect x="340" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.7"/>
 <rect x="341" y="263" width="5" height="88" rx="2" fill="#b45309"/>
-<text x="356" y="287" font-size="18" font-weight="700" fill="#b45309" text-anchor="start">Temporary queue.tsv</text>
-<text x="356" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Physical disk; paths and scores</text>
+<text x="356" y="287" font-size="18" font-weight="700" fill="#b45309" text-anchor="start">base.tsv / content.tsv</text>
+<text x="356" y="310" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Paths, scores, type ranks</text>
 <text x="356" y="329" font-size="14" font-weight="400" fill="#52647a" text-anchor="start">Root creates; Scheduler pages</text>
 <rect x="638" y="262" width="280" height="90" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.7" stroke-dasharray="7 5"/>
 <rect x="639" y="263" width="5" height="88" rx="2" fill="#2563eb"/>

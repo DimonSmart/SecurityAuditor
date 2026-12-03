@@ -4,7 +4,7 @@ The single TSV block is the declarative input to `references/file-priority.md`.
 Columns are stable signal ID, weight, category and ripgrep regular expression.
 Expressions are case-sensitive. Alternatives in one expression share one signal ID.
 Each signal contributes its weight once per file. Categories document the dictionary;
-this first version stores only the total score and path in the queue.
+the queue also records the file-type priority and TARGET-relative path.
 
 ```tsv
 RISK-001	10	injection	FromSqlRaw|ExecuteSqlRaw|executeQuery

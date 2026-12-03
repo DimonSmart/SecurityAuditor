@@ -19,9 +19,16 @@ test "${#pruned[@]}" -gt 0
 globs=()
 for name in "${pruned[@]}"; do globs+=(--iglob "!**/$name/**"); done
 py=$(command -v python3 || command -v python)
+# Git Bash/MSYS must not rewrite Python source or TARGET-relative scope arguments.
+# Translate only the two actual absolute filesystem arguments for native Python.
+py_policy="$policy"
+py_work="${RUN_DIR:-.}"
+case "$(uname -s)" in
+  MINGW*|MSYS*) py_policy=$(cygpath -w "$py_policy"); py_work=$(cygpath -w "$py_work");;
+esac
 # Validate lexical membership before any path lookup, then physical components
 # from the root outward. A symlink or Windows reparse point rejects the root.
-"$py" -I -c 'import os, re, stat, sys
+MSYS2_ARG_CONV_EXCL='*' "$py" -I -c 'import os, re, stat, sys
 from pathlib import Path, PurePosixPath
 for raw in sys.argv[1:]:
     p = PurePosixPath(raw)
@@ -54,7 +61,7 @@ list_scope() {
       "${globs[@]}" --files --null -- "${roots[@]}" || { rc=$?; test "$rc" = 1; }
   fi
 }
-list_scope | "$py" -I -c "$(cat <<'PY'
+list_scope | MSYS2_ARG_CONV_EXCL='*' "$py" -I -c "$(cat <<'PY'
 import codecs, os, re, sys, xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 policy, work = map(Path, sys.argv[1:3])
@@ -143,7 +150,7 @@ else:
     print("BASE", len(eligible), "DISCOVERED", len(paths), "EXCLUDED_TEST", excluded_tests,
           "EXCLUDED_TEST_PROJECTS", len(test_projects-eligible.keys()), "EXCLUDED_OTHER", len(paths)-len(eligible)-excluded_tests)
 PY
-)" "$policy" "${RUN_DIR:-.}" "$INCLUDE_TESTS" "$@"
+)" "$py_policy" "$py_work" "$INCLUDE_TESTS" "$@"
 ```
 
 Discovered counts unique names from the authorized ignore-aware enumeration, including hard exclusions it returned. Totals exclude pruned or ignored paths never enumerated. Unknown/inaccessible entries must be disclosed. Explicit test-file selection overrides the default only in that scope. At a mixed directory, ambiguity preserves ordinary files. An implicit whole TARGET that contains several projects does not opt all test projects in. If TARGET itself is a known test project, distinguish an *explicit test SCOPE* from implicit SCOPE=. For implicit scope use false when the public option was omitted; otherwise use auto for explicit scope.

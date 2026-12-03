@@ -32,7 +32,7 @@ MSYS2_ARG_CONV_EXCL='*' "$py" -I -c 'import os, re, stat, sys
 from pathlib import Path, PurePosixPath
 for raw in sys.argv[1:]:
     p = PurePosixPath(raw)
-    if not raw or str(p) != raw or p.is_absolute() or ".." in p.parts or re.search(r"[\x00-\x1f\\]|^[A-Za-z]:", raw):
+    if not raw or str(p) != raw or p.is_absolute() or ".." in p.parts or any(ord(ch) < 32 or ord(ch) == 92 for ch in raw) or (len(raw) >= 2 and raw[0].isascii() and raw[0].isalpha() and raw[1] == ":"):
         sys.exit(2)
     for part in reversed((Path(p), *Path(p).parents)):
         info = os.lstat(part)
@@ -98,7 +98,7 @@ def project_is_test(path):
 paths = sorted({PurePosixPath(b.decode("utf-8")) for b in sys.stdin.buffer.read().split(b"\0") if b}, key=str)
 types, owners, test_projects = {}, {}, set()
 for p in paths:
-    if p.is_absolute() or ".." in p.parts or re.search(r"[\x00-\x1f\\]", str(p)) or not any(p == r or r in p.parents for r in roots):
+    if p.is_absolute() or ".." in p.parts or any(ord(ch) < 32 or ord(ch) == 92 for ch in str(p)) or not any(p == r or r in p.parents for r in roots):
         raise ValueError("unrepresentable or out-of-scope path")
     if matches("exclude", p):
         continue

@@ -22,7 +22,7 @@ The priority pass runs once in every full audit. Native shell tools match a smal
 
 Root holds the validated eligible base, immutable ordered queue, counts and cursor. Scheduler consumes bounded pages (up to 25 rows) and plans every check for one selected file. Inventory/Map can influence check order only, not file order or eligibility.
 
-The pass uses bash, rg, jq, awk, sort and timeout/gtimeout, with a 120-second execution limit and 2-second kill grace. Model preparation is outside this time limit. The strategy transitions one way from content priority to file-type priority to filtered lexical enumeration when the preceding stage is unavailable, preserving the eligible set and accepted results where possible. Some work may be revisited. The temporary directory is removed at run end; cleanup failure is reported.
+The pass uses standard host tools, including Bash, ripgrep, Python 3 for mechanical filename and metadata classification, and text-processing commands. Enumeration has a finite host deadline and content scoring has a separate 120-second limit. Model preparation is outside this time limit. The strategy transitions one way from content priority to file-type priority to filtered lexical enumeration when the preceding stage is unavailable, preserving the eligible set and accepted results where possible. Some work may be revisited. The temporary directory is removed at run end; cleanup failure is reported.
 
 See [eligibility policy](../src/rules/file-eligibility.md), [signal dictionary](../src/rules/file-priority-signals.md), [queue contract and inline recipe](../src/references/file-priority.md), [Scheduler Skill](../src/skills/security-internal-scheduler/SKILL.md).
 

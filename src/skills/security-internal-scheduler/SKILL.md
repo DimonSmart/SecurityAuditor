@@ -31,8 +31,7 @@ QUEUE_AFTER, initially zero. Read at most 25 rows and validate expected length,
 positions, paths, content scores and file-type priorities. Any unavailable/inconsistent queue input returns
 FALLBACK. Never repair, rebuild, sort or append to the queue.
 
-For lexical order enumerate after AFTER, or from the beginning when absent.
-Use the same shared eligibility policy as the priority reference, including resolved test selection and explicit roots. Never interpret a
+For lexical order enumerate after AFTER, or from the beginning when absent. Read `references/file-priority.md` and `rules/file-eligibility.md` for the same filtered lexical enumeration, using BASE_FILE when validated and readable, otherwise native filtered enumeration. Preserve the resolved test selection (auto only if the public option was omitted) and original explicit roots. Never interpret a
 queue position as a lexical cursor. HAS_DEFERRED yes indicates unfinished older
 work retained by Root; it does not prevent selecting a later file.
 

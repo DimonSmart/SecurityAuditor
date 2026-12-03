@@ -6,6 +6,8 @@ on:
       - 'src/**'
       - 'platforms/**'
       - 'scripts/build_plugins.py'
+      - 'scripts/Build-Plugins.ps1'
+      - 'scripts/Install-LocalPlugin.ps1'
       - 'tests/compatibility/**'
       - '.github/workflows/compatibility.yml'
 permissions:

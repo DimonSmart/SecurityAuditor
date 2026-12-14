@@ -1,5 +1,7 @@
 # SecurityAuditor installed-package guardrails
 
+MODE=fast explicitly replaces only V1 coordination, per-SEC coverage and Discovery local limits with `references/root-fast-workflow.md` and `references/execution-profiles.md`. In fast Root directly validates terminal native role results; use the same path, scope, provenance, independent evidence, secrecy and failure gates. V1 DONE/ASSESSED and File Scanner gates below apply only to V1. Fast REVIEWED has source-review semantics, not SEC coverage. Focus is unchanged and never yields whole-file receipts.
+
 Shared invariant: **bounded context at every level**, including Root, Inventory Coordinator and File Scanner. All roles use declarative installed Skills, real native generic host delegation and read-only tools. No simulated agent responses, project-owned scanning runtime, script-based checker, complex JSON contracts, persistent queues or range checkpoints.
 
 - Before any TARGET path operation load the complete installed `references/source-reading.md`. Its path gate applies to PRIMARY_FILE and CONTEXT alike, before enumeration/metadata/search/read; outside-SCOPE policy/caller/configuration stays unread and unknown. Physical EOF must include blank and unterminated lines, never `Measure-Object -Line`. Truncated, denied or otherwise incomplete output never establishes source coverage.

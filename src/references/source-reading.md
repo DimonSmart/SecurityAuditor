@@ -2,6 +2,8 @@
 
 Load this installed reference before any TARGET path operation. It applies to Root metadata, Coordinator, Scheduler, File Scanner and every source-reading child. These are host-native tool recipes, not scripts to install or execute from TARGET. Child results remain bound to real native handles; parents do not need internal child transcripts.
 
+For MODE=fast Discovery only, use the effective limits in `references/execution-profiles.md` instead of the 100-line/8 KiB/10-call constants below (including the numbered read preflight recipe). All other gates and roles retain the existing limits. Root uses the same physical metadata for all assigned intervals; no V1 per-SEC ledger in fast.
+
 ## Check the path before the operation
 
 TARGET, not the host working directory or repository root, is the base of every
@@ -19,7 +21,7 @@ Only eligible primary files earn systematic review. Excluded files may supply sp
 
 ## Mechanical priority exception
 
-Before Inventory in full mode, Root may perform the fixed host-tool pass in
+Before Inventory in full mode, or before Discovery in fast, Root may perform the fixed host-tool pass in
 `references/file-priority.md`. The path gate and read-only boundary still apply.
 Aggregate searches may inspect more than 40 matches or 25 paths internally, but
 emit only strategy/count status to Root and at most 25 path/score rows per Scheduler

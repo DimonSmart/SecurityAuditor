@@ -1,6 +1,6 @@
 # File selection and order
 
-Use the installed `rules/file-eligibility.md` before systematic enumeration and `references/source-reading.md` before any TARGET operation. In every full mode prepare the base order before Inventory. The validated base survives a content-search failure or a lost content queue. Each strategy has its own cursor. Discovery Inventory also applies eligibility, without content scoring.
+Use the installed `rules/file-eligibility.md` before systematic enumeration and `references/source-reading.md` before any TARGET operation. In full prepare the base order before Inventory; in fast prepare it once before Discovery, using the same fixed mechanical pass. The validated base survives a content-search failure or a lost content queue. Each strategy has its own cursor. Discovery Inventory also applies eligibility, without content scoring.
 
 ## Inputs and boundaries
 
@@ -199,6 +199,8 @@ ORDER content_priority uses content.tsv; ORDER file_type_priority uses base.tsv.
 ```sh
 awk -F '\t' -v after="$QUEUE_AFTER" -v size="$PAGE_SIZE" 'NR > after && NR <= after+size {print NR "\t" $0}' "$QUEUE_FILE"
 ```
+
+In fast Root reads these pages directly, retains assigned intervals and a queue cursor, and on fallback re-enumerates while excluding only accepted or active intervals and valid fast history. No Scheduler or SEC checks are involved. The following POSITION rule is V1 only.
 
 Root retains the accepted plan POSITION until all its groups are complete or explicitly deferred; it then advances QUEUE_AFTER without another Scheduler call for that file. On transition content_priority → file_type_priority → lexical, release any finished plan, preserve unfinished groups as deferred and discard old cursors; restart from the beginning with a fresh Scheduler. Never replan an active accepted file merely to obtain its next group. Preserve accepted findings, accessible completed checks, pending/deferred work and spent budgets. Skip only exact validated receipts. When the base is intact but ordered storage cannot be published, lexical pages can be read directly:
 

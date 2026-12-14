@@ -1,11 +1,11 @@
 ---
 name: security-audit
-description: SecurityAuditor with native Inventory Coordinator, Scheduler-selected file/SEC assignments and bounded File Scanner delegation; preserves 74 security checks.
+description: SecurityAuditor with native Inventory Coordinator, Scheduler-selected file/SEC assignments and bounded File Scanner delegation; preserves 74 security checks; experimental fast mode uses wide Discovery and direct independent verification.
 ---
 
 # Portable security audit
 
-Canonical user-facing Skill, also invoked by `security-scanner` alias. The product is a **declarative native host multi-agent workflow**, not a script or custom scanner. In `MODE=full` the chain is: **Root → Inventory Coordinator (Inventory, optional Map) → Scheduler → File Scanner → fresh Finder / Investigator / independent Verifier (optional Inspector)**. In smoke/discovery, retain their original direct Finder delegation. No old conversation copied into delegated contexts.
+Canonical user-facing Skill, also invoked by `security-scanner` alias. The product is a **declarative native host multi-agent workflow**, not a script or custom scanner. In `MODE=full` the chain is: **Root → Inventory Coordinator (Inventory, optional Map) → Scheduler → File Scanner → fresh Finder / Investigator / independent Verifier (optional Inspector)**. In MODE=fast use direct terminal Discovery → Investigator → independent Verifier, coordinated by Root. In smoke/discovery, retain their original direct Finder delegation. No old conversation copied into delegated contexts.
 
 ## Bootstrap (all modes)
 
@@ -16,7 +16,8 @@ Canonical user-facing Skill, also invoked by `security-scanner` alias. The produ
 
    - Use explicit `MODE` when given. With no MODE, an explicit `SCAN_MODE` or `GOAL` selects `full`. Otherwise use `smoke` or `discovery` only when clearly requested. The default is **MODE=full**, including a bare invocation or a request to scan a folder.
    - Resolve INCLUDE_TESTS=true|false, default false. Retain whether SCOPE and the option were explicit; apply the selected-test-root exception in installed `rules/file-eligibility.md`. Reject other boolean values before work. Pass this selection unchanged to Coordinator and Scheduler; use internal auto for the mechanical selection only when the public option was omitted, so explicitly selected test roots remain eligible.
-   - History is off by default. In full mode only, use explicit `SCAN_MODE=FullScan|IncrementalScan` if supplied. Otherwise use FullScan for an unambiguous request for “full scan” / “полное сканирование”, or IncrementalScan for “incremental scan” / “инкрементальное сканирование”. A folder name containing any of these words or `MODE=full` alone leaves history off.
+   - History is off by default. In full or fast mode only, use explicit `SCAN_MODE=FullScan|IncrementalScan` if supplied. Otherwise use FullScan for an unambiguous request for “full scan” / “полное сканирование”, or IncrementalScan for “incremental scan” / “инкрементальное сканирование”. A folder name containing any of these words or `MODE=full` alone leaves history off.
+   - Accept only MODE=smoke|discovery|full|fast. Explicit fast is never replaced by a prose default. Validate mode-specific budgets and goal fields before delegation or history operations.
    - “Find up to N confirmed vulnerabilities” implies `MODE=full GOAL=count COUNT=N` unless overridden explicitly. On contradictory explicit options (e.g. `MODE=smoke SCAN_MODE=FullScan`) report the conflict and stop before starting work. Keep `invalid_goal` for incompatible, unsupported or ambiguous goals. For a valid request apply defaults and continue directly to the final report without asking the user to select settings or approve the next stage.
 
 3. Read the complete installed `references/platform-delegation.md`, `references/root-guardrails.md` and `references/source-locations.md` and `references/source-reading.md`; verify the canonical `rules/security-code-audit-checklist.md`, relevant installed role Skills and their required schemas exist in this same package. In full mode verify the Coordinator Skill and `schemas/inventory-coordinator-results.lines.md` before attempting Inventory. If those Inventory-specific resources are unavailable, record Inventory blocked and continue Scheduler/File Scanner work when the remaining full-mode resources are usable; do not fabricate Inventory. Read relevant rules only, never paste all 74 into Root. Read `references/root-inventory-workflow.md` if Inventory is used; `references/root-history-workflow.md` only if `SCAN_MODE` is active. File Scanner alone loads `references/file-scanner-evidence.md`. A child must read its own entire absolute ROLE_SKILL before inspecting TARGET.
@@ -26,6 +27,10 @@ Canonical user-facing Skill, also invoked by `security-scanner` alias. The produ
 7. By default report in the host session. Only if a user explicitly requests output to a permitted external per-project report path may Root write OUTPUT. Both reports and optional history live **outside** TARGET, installed plugin/cache, in a validated user-data directory. The project key is SHA-256 of the canonical absolute path of the selected TARGET directory. Never substitute a parent repository root. Reject symlink escapes and collisions. Use host-native file operations, no scripts.
 
 ## Modes and existing public behavior
+
+### MODE=fast — experimental Declarative V2
+
+Read `references/root-fast-workflow.md` in full and follow it through the final report. Do not execute V1 scheduling, Inventory Coordinator, File Scanner or SEC coverage gates in fast. Shared safety and independent proof remain mandatory. No change to the default mode.
 
 ### MODE=smoke — unchanged direct Finder
 

@@ -85,6 +85,9 @@ def exercise(package, sandbox):
     verify_set([".", "ignored.cs"], production)
     assert invoke(score) == [f"READY content_priority {len(production)}"]
     queue = rows("content.tsv")
+    categories = [line.split("\t") for line in (run/"categories.tsv").read_text(encoding="utf-8").splitlines()]
+    assert all(len(row) == 2 and row[0] in production and row[1] for row in categories)
+    assert len({tuple(row) for row in categories}) == len(categories)
     expected = {"package.json": "15", "appsettings.json": "10", "Два слова.cs": "10"}
     assert len(queue) == len(production)
     assert {p: (s, t) for s, t, p in queue} == {

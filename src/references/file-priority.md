@@ -179,7 +179,7 @@ if test -s "$work/eligible"; then
       pattern=$1; shift
       rg --no-config --no-follow --files-with-matches --path-separator=/ -e "$pattern" -- "$@" ||
         { rc=$?; test "$rc" = 1; }
-    ' bash "$pattern" < "$work/eligible" | awk -v w="$weight" '{print w "\t" $0}' >> "$work/weights"
+    ' bash "$pattern" < "$work/eligible" | awk -v w="$weight" -v c="$category" '{print w "\t" $0 "\t" c}' >> "$work/weights"
   done < "$work/signals"
 fi
 awk -F '\t' 'FILENAME == ARGV[1] {rank[$3]=$2; next}
@@ -188,11 +188,17 @@ awk -F '\t' 'FILENAME == ARGV[1] {rank[$3]=$2; next}
   "$work/base.tsv" "$work/weights" | sort -t "$tab" -k1,1nr -k2,2nr -k3,3 > "$work/content.part"
 test "$(wc -l < "$work/content.part")" -eq "$(wc -l < "$work/base.tsv")"
 mv -- "$work/content.part" "$work/content.tsv"
+# Optional categories for fast-mode metadata; scores and queue schema remain unchanged.
+# Emit only path and dictionary category, never source text or matches.
+cut -f2,3 "$work/weights" | LC_ALL=C sort -u > "$work/categories.part"
+mv -- "$work/categories.part" "$work/categories.tsv"
 printf 'READY content_priority %d\n' "$(wc -l < "$work/content.tsv")"
 SCORE
 ```
 
 ## Pages, transitions and cleanup
+
+For fast mode only, after successful content scoring, Root may look up the dictionary categories in categories.tsv for the currently assigned authorized paths (path TAB category, sorted unique). Use exact whole-field path matching with ordinary bounded metadata operations, never interpolate paths as patterns or commands. Return only categories for that package. If absent or invalid, omit hints, not files. Ignore this metadata on any scoring failure or fallback. Do not rerun searches to reconstruct hints.
 
 ORDER content_priority uses content.tsv; ORDER file_type_priority uses base.tsv. Both have ContentScore TAB FileTypePriority TAB RelativePath. The queue is immutable within its strategy. Keep QUEUE_COUNT and a numeric QUEUE_AFTER starting at zero. Verify increasing positions, expected length min(page size, remaining), score, type and authorized path. Never accept a short page as exhaustion. Use at most 25 rows (smaller for a host response limit). Inventory may use the eligible set in lexical filename order and independently accounts its source work. Map never changes file order.
 
@@ -221,7 +227,7 @@ case "$RUN_DIR" in /|"") exit 2;; /*|[A-Za-z]:/*) ;; *) exit 2;; esac
 case "$RUN_DIR/" in "$TARGET/"*|"$PACKAGE/"*) exit 2;; esac
 test -d "$RUN_DIR"
 test ! -L "$RUN_DIR"
-for item in signals eligible weights content.part content.tsv base.part base.tsv; do
+for item in signals eligible weights content.part content.tsv categories.part categories.tsv base.part base.tsv; do
   rm -f -- "$RUN_DIR/$item"
 done
 rmdir -- "$RUN_DIR"

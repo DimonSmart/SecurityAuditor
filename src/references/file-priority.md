@@ -187,11 +187,11 @@ awk -F '\t' 'FILENAME == ARGV[1] {rank[$3]=$2; next}
   END {if (!invalid) for (p in rank) printf "%d\t%s\t%s\n", score[p],rank[p],p}' \
   "$work/base.tsv" "$work/weights" | sort -t "$tab" -k1,1nr -k2,2nr -k3,3 > "$work/content.part"
 test "$(wc -l < "$work/content.part")" -eq "$(wc -l < "$work/base.tsv")"
-mv -- "$work/content.part" "$work/content.tsv"
 # Optional categories for fast-mode metadata; scores and queue schema remain unchanged.
 # Emit only path and dictionary category, never source text or matches.
 cut -f2,3 "$work/weights" | LC_ALL=C sort -u > "$work/categories.part"
 mv -- "$work/categories.part" "$work/categories.tsv"
+mv -- "$work/content.part" "$work/content.tsv"
 printf 'READY content_priority %d\n' "$(wc -l < "$work/content.tsv")"
 SCORE
 ```

@@ -9,6 +9,8 @@ description: "Internal SecurityAuditor delegated role: Independently verify cand
 
 Before any TARGET enumeration, metadata, search or source read, load the full installed `references/source-reading.md`. Validate every path against unchanged SCOPE, including CONTEXT; outside-SCOPE dependencies stay unknown with LIMIT/needs_context. Use physical line metadata including blanks and the shared local source limits. This fresh source-reading agent may make at most 10 source read/search calls; each source-bearing response is at most 8 KiB. Never rely on output-token truncation.
 
+For MODE=fast the parent is Root, not File Scanner. Read the applicable detailed canonical SEC rule(s) and only the relevant installed specialist reference when useful, using `rules/discovery-threat-map.md` for navigation. Preserve the exact focused assignment if supplied. Root applies the same source-backed status/evidence gates to the actual native result. Request a bounded Inspector question through Root only; do not spawn it yourself.
+
 ## Original role protocol (authoritative)
 
 Independently CHALLENGE one candidate and its Investigator report. Both are hypotheses, not evidence.

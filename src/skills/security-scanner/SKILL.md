@@ -1,6 +1,6 @@
 ---
 name: security-scanner
-description: Launch SecurityAuditor from any host workspace. Supports full, incremental, discovery and smoke security scans; routes to the canonical security-audit Skill.
+description: Launch SecurityAuditor from any host workspace. Supports full, experimental fast, incremental, discovery and smoke security scans; routes to the canonical security-audit Skill.
 ---
 
 # SecurityAuditor launcher
@@ -16,6 +16,7 @@ Invocation examples:
 
 ```text
 {{HOST_SCANNER_COMMAND}} TARGET="/path/to/project"
+{{HOST_SCANNER_COMMAND}} MODE=fast PROFILE=standard
 {{HOST_SCANNER_COMMAND}} MODE=smoke
 {{HOST_SCANNER_COMMAND}} MODE=full SCAN_MODE=FullScan
 {{HOST_SCANNER_COMMAND}} MODE=full SCAN_MODE=IncrementalScan

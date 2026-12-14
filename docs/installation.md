@@ -82,7 +82,7 @@ For an unattended, stateless Codex CLI run from a project folder:
 codex -a never exec --skip-git-repo-check -s read-only -c 'agents.max_depth=2' '$security-scanner TARGET="/absolute/path/to/source folder"'
 ```
 
-Full mode needs a host and model that support native tool calls and two levels of child agents. This invocation sets that depth for one session and returns the report to the terminal. The selected folder may be outside the current working directory if the host grants read access.
+V1 full mode needs a host and model that support native tool calls and two levels of child agents. Experimental MODE=fast uses only one child level. Actual concurrent completion must be verified with the native host; sequential operation is the safe fallback. This invocation sets that depth for one session and returns the report to the terminal. The selected folder may be outside the current working directory if the host grants read access.
 
 ## Verify the installation
 

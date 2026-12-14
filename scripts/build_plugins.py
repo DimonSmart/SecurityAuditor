@@ -107,6 +107,9 @@ def validate(platform, destination, version):
     titles = re.findall(r"(?m)^- \[ \] \*\*(SEC-\d{3} — .+?)\*\*", canonical)
     mapped = re.findall(r"(?m)^- (SEC-\d{3} — .+)$", threat_map)
     check(len(titles) == 74 and mapped == titles, "Discovery threat map drift")
+    for rel in ("references/root-fast-workflow.md", "references/execution-profiles.md",
+                "references/fast-candidates-history.md", "schemas/discovery-results.lines.md"):
+        check((plugin / rel).is_file(), f"Missing fast resource: {rel}")
     manifest_path = plugin / (".codex-plugin" if platform == "codex" else ".claude-plugin") / "plugin.json"
     market_path = destination / (".agents/plugins" if platform == "codex" else ".claude-plugin") / "marketplace.json"
     manifest = json.loads(read(manifest_path))

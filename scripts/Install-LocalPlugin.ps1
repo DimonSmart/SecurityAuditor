@@ -17,7 +17,7 @@ $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
 $dirs = @('.codex-plugin','skills','rules','schemas','roles','references')
-$roles = @('inventory-coordinator','inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
+$roles = @('inventory-coordinator','inventory','map','scheduler','file-scanner','discovery','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -57,6 +57,7 @@ function Assert-Package([string]$path) {
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
+        'references/root-fast-workflow.md','references/execution-profiles.md','references/fast-candidates-history.md','rules/discovery-threat-map.md','schemas/discovery-results.lines.md',
         'references/root-full-workflow.md','references/run-coordination.md','references/file-priority.md','references/scheduler-plan.md',
         'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
         'references/platform-delegation.md','references/source-reading.md',

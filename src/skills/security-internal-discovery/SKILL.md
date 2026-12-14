@@ -3,9 +3,9 @@ name: security-internal-discovery
 description: Internal wide source review of a bounded primary package, returning candidate hypotheses and observed security surfaces.
 ---
 
-# Universal Discovery
+# security-internal-discovery — Universal Discovery
 
-Internal only. Require a concrete native assignment from Root: MODE=fast, absolute installed ROLE_SKILL resolving to this entire Skill, TARGET, SCOPE, TASK_ID, PROFILE, effective limits, GOAL and PRIMARY ranges. Load installed `references/root-guardrails.md`, `references/source-reading.md`, `references/execution-profiles.md`, `rules/discovery-threat-map.md` and `schemas/discovery-results.lines.md` before reading TARGET. Resolve package from ROLE_SKILL, never cwd. Missing resources or invalid assignment: BLOCKED. No subagents, target execution, edits, escalation or secrets in results.
+**INTERNAL / delegated only.** Require a concrete native assignment from Root: MODE=fast, absolute installed ROLE_SKILL resolving to this entire Skill, TARGET, SCOPE, TASK_ID, PROFILE, effective limits, GOAL and PRIMARY ranges. Load installed `references/root-guardrails.md`, `references/source-reading.md`, `references/execution-profiles.md`, `rules/discovery-threat-map.md` and `schemas/discovery-results.lines.md` before reading TARGET. Resolve package from ROLE_SKILL, never cwd. Missing resources or invalid assignment: BLOCKED. No subagents, target execution, edits, escalation or secrets in results.
 
 Read numbered PRIMARY source in bounded slices, understanding each component once: entries, actor/input, trust boundaries, sensitive operations, effective controls and plausible unsafe flows. Consider all relevant threat classes together, not a separate pass per SEC. Consult the canonical rule on demand. HINT is priority only. For focused GOAL follow exact TYPE/HYPOTHESIS, acknowledge FOCUS, and exclude unrelated candidates. Read relevant permitted dependencies as CONTEXT only, within the same limits; do not replace PRIMARY. Missing guards or callers remain unknown. A risky API alone is not a candidate; report a concrete source-backed hypothesis even if material proof requires later investigation. Do not prove absence, investigate exhaustively, or confirm anything.
 

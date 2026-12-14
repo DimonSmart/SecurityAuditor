@@ -1,4 +1,6 @@
-# Root's optional scan history (MODE=full only)
+# Root's optional V1 scan history (MODE=full)
+
+For MODE=fast use `references/fast-candidates-history.md` exclusively for file names, receipt formats and gates. Only shared external location validation, opt-in and readback/failure policies below are reused. Do not initialize V1 paths in fast.
 
 Root loads this reference if and only if SCAN_MODE is FullScan or IncrementalScan. Otherwise the audit is stateless: do not read, create, reset or write history. Smoke and discovery do not use it. Validate SCAN_MODE and forbid FINDINGS_FILE/CHECKED_FILES_FILE without active MODE=full before spawning or writing.
 

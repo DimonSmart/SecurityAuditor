@@ -21,10 +21,11 @@ In Claude Code, use the same arguments with `/security-auditor:security-scanner`
 | MODE | Behavior |
 | --- | --- |
 | `full` (default) | Prioritization, Inventory attempt, scheduled file/SEC checks and independent verification. |
+| `fast` (experimental) | Multi-file broad Discovery, integrated observed inventory, direct Investigator and independent Verifier. |
 | `discovery` | Bounded direct Finder work; optional Inventory, unverified candidates only. |
 | `smoke` | Exactly one direct Files Finder, testing native delegation and its returned result; no confirmed vulnerabilities. |
 
-A plain invocation is stateless and uses full mode. The scanner proceeds without a setup question for valid options.
+A plain invocation is stateless and uses full mode; fast requires explicit MODE=fast. The scanner proceeds without a setup question for valid options.
 
 ## Goals and limits
 
@@ -40,7 +41,19 @@ A plain invocation is stateless and uses full mode. The scanner proceeds without
 
 Explicit positive budget overrides are supported. These budgets are independent; exhausting one does not stop other useful work. Focused goals are hard filters and never earn whole-file SEC completion receipts. Explicit options override prose; incompatible explicit options are rejected. See the [public Skill](../src/skills/security-audit/SKILL.md) for exact semantics.
 
-## Reuse previous work
+## Experimental fast mode
+
+```text
+$security-scanner MODE=fast PROFILE=standard MAX_PARALLEL_AGENTS=4
+$security-scanner MODE=fast GOAL=count COUNT=3
+$security-scanner MODE=fast SCAN_MODE=IncrementalScan
+```
+
+Use the same arguments on the other host. Profiles small/standard/large target 4K/12K/24K primary tokens and cap packages at 3/10/20 files; initial slots are 1/4/8 respectively. Unknown model capacity selects small; the actual host may require sequential execution. `MAX_DISCOVERY_TASKS=100`, `MAX_INVESTIGATIONS=200`, `MAX_VERIFICATIONS=200` are independent attempt budgets; `MAX_PARALLEL_AGENTS` caps all active roles. V1 wave/Inventory options do not apply. Focused goals retain strict TYPE/HYPOTHESIS and never earn broad-review receipts. Coverage is physical source review, not per-SEC assessment or a safety certificate. See [fast workflow](../src/references/root-fast-workflow.md).
+
+Fast history is opt-in and isolated under `<project-key>/fast/` (`findings.txt`, `discovery-reviewed-files.txt`). A whole-file receipt requires full broad review and terminal decisions for all associated candidates. Focused and unresolved work earns none. Fast does not accept history filename overrides; FullScan resets only the chosen engine. User remains responsible for freshness. No V1 migration.
+
+## Reuse previous work (V1 full mode)
 
 | SCAN_MODE (full mode only) | Behavior |
 | --- | --- |

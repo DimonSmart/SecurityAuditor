@@ -35,5 +35,6 @@ opened.
 | IDD-0005 | Spec | Scan history | User-controlled FullScan reset and IncrementalScan continuation via completed file/SEC receipts |
 | IDD-0006 | Spec | Surface inventory and trust boundaries | Scoped, budgeted entry-point discovery and evidenced review coverage |
 | IDD-0008 | Spec | Autonomous complete audit | Fixed file priority, continuation after local limits/errors, truthful completeness |
+| IDD-0009 | ADR | Discovery First | Experimental fast pipeline; V1 stays default |
 
 - [IDD-0007: Portable plugin packaging](IDD-0007.spec-portable-plugin-packaging.md)

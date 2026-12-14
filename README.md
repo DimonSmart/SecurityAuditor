@@ -15,7 +15,13 @@ No custom scanning runtime. No MCP server. No modifications to the audited proje
 - **Independent verification:** a suspicious code pattern is a candidate, not a confirmed vulnerability.
 - **Optional incremental scanning:** reuse previously completed file-level checks when appropriate.
 
-## How it works
+## Experimental Declarative V2
+
+Use `MODE=fast` to try wide multi-file Discovery, integrated observations and direct independent candidate verification. The default remains V1 full. The new mode reduces the theoretical amount of repeated analysis; speed and quality claims require real comparative runs. See [fast usage](docs/usage.md#experimental-fast-mode) and [evaluation](docs/declarative-v2-evaluation.md).
+
+![Flat experimental pipeline](docs/images/declarative-v2.svg)
+
+## How V1 works
 
 ![Root coordinates the priority pass, Inventory, Scheduler and File Scanner with specialized native agents](docs/images/architecture-overview.svg)
 
@@ -51,7 +57,7 @@ claude plugin marketplace add /absolute/path/to/SecurityAuditor/dist/claude
 claude plugin install security-auditor@security-auditor-local
 ```
 
-Full audits require native generic nested agents (two child levels). Claude Code requires fork mode disabled and sufficient spawn depth. Restart the host after installation. See [installation and host settings](docs/installation.md) for exact configuration, published marketplaces, local installer and smoke validation.
+V1 full audits require native generic nested agents (two child levels). Claude Code requires fork mode disabled and sufficient spawn depth. Restart the host after installation. See [installation and host settings](docs/installation.md) for exact configuration, published marketplaces, local installer and smoke validation.
 
 ## Quick start
 
@@ -70,7 +76,7 @@ Or in Claude Code:
 /security-auditor:security-scanner MODE=full GOAL=count COUNT=3
 ```
 
-A bare invocation performs a stateless full audit of the current workspace. Use `MODE=smoke` to validate native delegation, `MODE=discovery` for unverified candidates, or `GOAL=type` / `GOAL=hypothesis` for focused review. `SCAN_MODE=FullScan` resets history; `SCAN_MODE=IncrementalScan` reuses it.
+Use `MODE=fast PROFILE=standard` explicitly for the experimental pipeline. A bare invocation performs a stateless full audit of the current workspace. Use `MODE=smoke` to validate native delegation, `MODE=discovery` for unverified candidates, or `GOAL=type` / `GOAL=hypothesis` for focused review. `SCAN_MODE=FullScan` resets history; `SCAN_MODE=IncrementalScan` reuses it.
 
 **IncrementalScan does not check whether source or dependencies changed.** Use FullScan when previous results are no longer reliable. [All options and limits](docs/usage.md).
 

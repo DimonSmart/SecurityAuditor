@@ -4,7 +4,15 @@
 
 SecurityAuditor is a declarative, host-native multi-agent workflow. Its roles are Skills loaded by ordinary fresh generic agents, not registered custom agent types or standalone services. The same canonical source tree serves Codex and Claude Code. The host executes the workflow; no MCP server or custom scanning runtime is required.
 
-## 1. Agent hierarchy and control flow
+## Declarative V2 (experimental fast mode)
+
+![Root directly coordinates bounded discovery, candidate investigation and independent verification](images/declarative-v2.svg)
+
+One mechanical index feeds bounded source packages. Root directly owns a global slot cap and dispatches Discovery, Investigator, independent Verifier and occasional Inspector without mandatory waves or intermediate agents. Entries and trust boundaries are observed during primary review; inventory completeness is separate. Accepted physical ranges are not SEC receipts, and no context-only read earns primary review. History is isolated and written only after complete broad review with terminal candidate decisions. The default full-mode V1 architecture below is unchanged.
+
+Contracts: [fast workflow](../src/references/root-fast-workflow.md), [profiles](../src/references/execution-profiles.md), [result schema](../src/schemas/discovery-results.lines.md), [candidate and history policy](../src/references/fast-candidates-history.md).
+
+## 1. V1 agent hierarchy and control flow
 
 ![Native agent hierarchy, mechanical priority pass and report](images/architecture-overview.svg)
 

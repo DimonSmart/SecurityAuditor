@@ -56,7 +56,7 @@ function Assert-Package([string]$path) {
     }
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
-    foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
+    foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','skills/security-fast-scan/SKILL.md','references/root-guardrails.md','references/source-locations.md',
         'references/root-full-workflow.md','references/run-coordination.md','references/file-priority.md','references/scheduler-plan.md',
         'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
         'references/platform-delegation.md','references/source-reading.md',
@@ -66,7 +66,7 @@ function Assert-Package([string]$path) {
         'roles/01-authentication.md','roles/10-resilience.md','roles/verifier.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
     }
-    foreach ($publicSkill in @('security-audit','security-scanner')) {
+    foreach ($publicSkill in @('security-audit','security-scanner','security-fast-scan')) {
         $skillText = Get-Content -LiteralPath (Join-Path $path "skills/$publicSkill/SKILL.md") -Raw
         if (-not ($skillText -match "(?m)^name: $publicSkill\r?$")) { throw "Invalid public Skill $publicSkill" }
     }
@@ -289,7 +289,7 @@ try {
     if ($movedOld) { Remove-Item -LiteralPath $backup -Recurse -Force }
     Write-Output "Verified Codex installation: $pluginId"
     Write-Output "Marketplace: $InstallRoot"
-    Write-Output 'Restart Codex or open a new session to use $security-scanner (or $security-audit).'
+    Write-Output 'Restart Codex or open a new session to use $security-scanner (or $security-audit) and $security-fast-scan.'
     Warn-OldRoles
 } catch {
     $reason = $_.Exception.Message

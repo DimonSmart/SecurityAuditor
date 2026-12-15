@@ -1,6 +1,6 @@
 # Installation
 
-SecurityAuditor is a native declarative plugin for Codex and Claude Code. The host and model must support native tool calls and two levels of child agents for a full audit. Installing the plugin alone does not establish that delegation works.
+SecurityAuditor is a native declarative plugin for Codex and Claude Code. The host and model must support native tool calls and two levels of child agents for a full audit. Installing the plugin alone does not establish that delegation works. Fast Scan uses the current model's read-only tools and does not require native child-agent support; see [Fast Scan usage](usage.md#fast-scan-autonomous-scan).
 
 [Back to README](../README.md) · [Usage](usage.md) · [Development](development.md)
 

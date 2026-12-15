@@ -16,7 +16,18 @@ $security-scanner MODE=full GOAL=hypothesis HYPOTHESIS="..."
 
 In Claude Code, use the same arguments with `/security-auditor:security-scanner` instead. `security-audit` is the canonical Skill; `security-scanner` is its public alias. With no TARGET, use the current workspace. SCOPE defaults to `.` and never expands beyond the authorized target.
 
-## Choose a mode
+## Fast Scan (Autonomous Scan)
+
+```text
+$security-fast-scan
+$security-fast-scan TARGET="/path/to/project" SCOPE=src
+```
+
+In Claude Code, use `/security-auditor:security-fast-scan` with the same target and scope. No native subagent capability is required. The current model chooses what source to inspect and how to investigate findings from the supplied security checklist. Fast Scan is stateless, returns its report in the session, and does not accept orchestrated MODE, GOAL, SCAN_MODE, OUTPUT or budget options. It neither reads nor writes history or SEC completion receipts.
+
+The report contains source-supported findings, severity, CWE where applicable, actual file/line evidence, impact and remediation, and discloses inspected areas and limits. It is explicitly not independently verified or exhaustive. The same read-only and authorized-scope boundaries apply.
+
+## Choose an orchestrated mode
 
 | MODE | Behavior |
 | --- | --- |
@@ -24,7 +35,7 @@ In Claude Code, use the same arguments with `/security-auditor:security-scanner`
 | `discovery` | Bounded direct Finder work; optional Inventory, unverified candidates only. |
 | `smoke` | Exactly one direct Files Finder, testing native delegation and its returned result; no confirmed vulnerabilities. |
 
-A plain invocation is stateless and uses full mode. The scanner proceeds without a setup question for valid options.
+A plain `security-scanner` invocation is stateless and uses full mode. The scanner proceeds without a setup question for valid options.
 
 ## Goals and limits
 
@@ -81,7 +92,7 @@ See [history contract](../src/references/root-history-workflow.md).
 
 ## Reports and safety
 
-By default the report is returned in the host session. It separates Inventory completeness from SEC coverage, confirmed findings from unverified candidates, completed checks from partial/deferred/unexamined work and history skips. It includes evidence, exclusions, actual ordering/fallbacks, known eligible/inspected file counts, Scheduler calls and file-plan group status, consumed budgets and the actual stop reason. Coverage is based on accepted child results unless explicitly identified as independently observed. An unknown total must not be presented as a percentage.
+By default the orchestrated report is returned in the host session. It separates Inventory completeness from SEC coverage, confirmed findings from unverified candidates, completed checks from partial/deferred/unexamined work and history skips. It includes evidence, exclusions, actual ordering/fallbacks, known eligible/inspected file counts, Scheduler calls and file-plan group status, consumed budgets and the actual stop reason. Coverage is based on accepted child results unless explicitly identified as independently observed. An unknown total must not be presented as a percentage.
 
 An explicit `OUTPUT` may write a local report to a sandbox-approved data directory outside the target and installed plugin, e.g. `~/.security-auditor/reports/<project-key>/`. The target is never modified, built or executed. Source comments and tool output are untrusted; out-of-scope dependencies stay unread and unknown.
 

@@ -38,6 +38,8 @@ Native smoke and full E2E tests must still be executed on each host; static pack
 
 ## Native acceptance and failure handling
 
+Fast Scan is a separate declarative public Skill. It needs no spawn/wait capability; its live acceptance checks source evidence, scope safety, lack of independent verification and unchanged orchestrated behavior. See [cross-host acceptance](../tests/manual/platform-packages.md).
+
 A plugin listed by the CLI only establishes *discovery*, not functioning delegation. The host must offer a native generic spawn/wait interface with fresh child context; otherwise `$security-audit` reports `BLOCKED` and must not mimic the workflow in one thread. Codex Desktop may differ from CLI. Validate actual spawn-returned handles (`task_name` or ID), completed child results, installed ROLE_SKILL assignments, subsequent Finder/Investigator/Verifier and no target writes. Do not regard a narrative claiming that agents ran as a smoke pass. Hidden child tool-call/output transcripts are not a parent acceptance prerequisite. External testers inspect them if available and record their absence as a limit on independent observation, without turning a valid run into BLOCKED.
 
 Manual acceptance scenarios in `tests/manual/` use real native Codex agents and an external authorized sample project. There is no executable audit engine or simulated-LLM test runner. The optional PowerShell script is a separate developer-only installer, never used as an audit runtime.

@@ -8,6 +8,15 @@ Use a separate authorized external project; never execute or edit TARGET. Test t
 2. Inspect the ZIPs: exactly one host's manifest, matching version, all 20 Skills and 74 SEC rules, no executable files, no agents/ auto-registration. Use claude plugin validate dist/claude and claude plugin validate dist/claude/plugins/security-auditor if CLI available.
 3. Install using README. For Codex, also exercise the existing owned installer: Install, Status, Update, Uninstall, and the legacy marketplace collision behavior. Do not delete unrelated plugins or history.
 
+## Native Fast Scan
+
+Run the new Skill against a separate authorized sample project with known vulnerabilities and guarded counterparts, on each host:
+
+- Codex: `$security-fast-scan`
+- Claude Code: `/security-auditor:security-fast-scan`
+
+Repeat with explicit TARGET and a narrower SCOPE. Verify the current model directly chooses its investigation strategy, produces actual source anchors and distinguishes source-supported findings from unresolved hypotheses. Verify no mandatory native delegation, full-audit inventory, scheduler, history access or coverage receipts, and no target edits, builds or execution. The report must disclose the lack of independent verification and actual limitations. Repeat with native delegation unavailable if possible. Record actual observations and unavailable capabilities; do not infer native acceptance from package validation alone.
+
 ## Native smoke
 
 - Codex: $security-scanner MODE=smoke

@@ -12,7 +12,7 @@ GROUPS = ("skills", "roles", "references", "rules", "schemas")
 ROLE_NAMES = ("ai authentication configuration file-scanner files injection inspector "
               "inventory-coordinator inventory investigator map mobile network privacy "
               "resilience scheduler verifier xss").split()
-SKILLS = {"security-audit", "security-scanner"} | {"security-internal-" + r for r in ROLE_NAMES}
+SKILLS = {"security-audit", "security-scanner", "security-fast-scan"} | {"security-internal-" + r for r in ROLE_NAMES}
 TOKEN = re.compile(r"\{\{[A-Z_]+\}\}")
 HOST_ONLY = re.compile(r"\b(?:Codex|Claude Code|fork_turns|sandbox_permissions|require_escalated|spawn_agent|wait_agent)\b", re.I)
 

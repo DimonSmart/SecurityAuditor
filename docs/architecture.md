@@ -2,7 +2,23 @@
 
 [Back to README](../README.md) · [Usage](usage.md) · [Development](development.md)
 
-SecurityAuditor is a declarative, host-native multi-agent workflow. Its roles are Skills loaded by ordinary fresh generic agents, not registered custom agent types or standalone services. The same canonical source tree serves Codex and Claude Code. The host executes the workflow; no MCP server or custom scanning runtime is required.
+SecurityAuditor is a declarative, host-native plugin with orchestrated and autonomous scan strategies. In the orchestrated workflow, its roles are Skills loaded by ordinary fresh generic agents, not registered custom agent types or standalone services. The same canonical source tree serves Codex and Claude Code. The host executes the workflow; no MCP server or custom scanning runtime is required.
+
+## Scan strategies
+
+![Orchestrated Scan versus Autonomous Scan](images/scan-strategies.svg)
+
+| | Orchestrated Scan (full) | Autonomous Scan (Fast Scan) |
+| --- | --- | --- |
+| Search strategy | Prescribed workflow | Chosen by the current model |
+| Coverage | Systematic, with explicit receipts and limits | Targeted, non-exhaustive |
+| Evidence | Independent Verifier | Source-supported assessment by the scanning model |
+| Native delegation | Required | Not required |
+| History | Optional | None |
+
+Fast Scan is a standalone [public Skill](../src/skills/security-fast-scan/SKILL.md) with a security checklist, safety boundaries and report requirements. It has no mandatory inventory, planning, ranking, delegation or coverage ledger. The model selects relevant entry points, files and investigation methods. It is intended for capable models and serves as a single-model baseline; performance is not guaranteed.
+
+The remaining sections describe the existing orchestrated workflow, which is unchanged.
 
 ## 1. Agent hierarchy and control flow
 

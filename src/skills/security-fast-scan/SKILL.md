@@ -63,8 +63,10 @@ Use the requested TARGET (default: current workspace) and SCOPE (default: the en
 ### 8. AI, LLM, and Agentic Systems
 - Direct and indirect prompt injection.
 - Broken trust boundaries between trusted instructions and untrusted data.
-- Insufficient authorization of AI functionality and tools.
+- Insufficient independent authorization of model-driven tool calls and privileged actions.
 - Excessive privileges granted to agents and MCP tools.
+- Broken access isolation in RAG, agent memory, and retrieved context.
+- Untrusted tool descriptions, results, and cross-agent messages influencing privileged actions.
 - Unsafe consumption of model-generated output.
 - Data leakage and uncontrolled resource consumption.
 
@@ -84,12 +86,15 @@ Also look for significant vulnerabilities not explicitly listed above.
 
 ## Requirements
 
+- Maximize significant, actionable findings per unit of time rather than source code coverage.
 - Prioritize Critical and High severity vulnerabilities, followed by significant Medium severity findings.
-- Do not aim for exhaustive coverage of every file or vulnerability category.
-- Do not report theoretical issues as findings without sufficient evidence in the source code.
-- Account for existing security controls and the actual reachability of vulnerable behavior.
-- Do not report duplicate findings that share the same root cause.
-- Do not invent file locations, line numbers or missing evidence. Distinguish unresolved hypotheses from source-supported findings.
+- Look beyond isolated insecure patterns. Consider component interactions, inconsistent security assumptions, and violations of business invariants.
+- Support each finding with concrete source evidence of a violated security boundary, realistic attacker capabilities, and security impact.
+- Consider relevant upstream and downstream security controls. Keep findings with materially unresolved evidence separate as hypotheses.
+- Group findings sharing a demonstrated root cause. Preserve affected locations and identify a preferred fix location when a common remediation is evident.
+- Provide concise, repository-specific remediation. Include code examples only when they materially clarify the recommended fix.
+- Do not invent file locations, line numbers, evidence, or assumptions presented as facts.
+- Stop when further investigation is unlikely to justify its cost. Disclose the actual stop reason.
 
 ## Output
 
@@ -99,11 +104,11 @@ For each source-supported finding, provide:
 
 - Vulnerability title.
 - Severity and CWE identifier (if applicable).
-- Target-relative file path and actual line numbers.
-- Evidence from the source code.
-- Preconditions.
+- Target-relative file paths and actual line numbers.
+- Source evidence, including relevant security controls.
+- Reachability and attack preconditions.
 - Security impact.
-- Recommended remediation.
+- Recommended remediation and preferred fix location, if identifiable.
 
 Sort findings by severity. If a source-backed secret is included verbatim in the local report, append `Warning: Rotate if active.` immediately; never claim it is active without evidence.
 

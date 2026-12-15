@@ -1,6 +1,6 @@
 # Installation
 
-SecurityAuditor is a declarative native plugin for Codex and Claude Code. Every standard audit uses the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. The host must support native generic agents and enough nesting for these stages.
+SecurityAuditor is a declarative native plugin for Codex and Claude Code. Every standard audit uses the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. The host must support native generic agents and enough nesting for these stages. The separate Fast Scan uses the current model's read-only tools and does not require child-agent support; see [Fast Scan usage](usage.md#fast-scan-autonomous-scan).
 
 [Back to README](../README.md) · [Usage](usage.md) · [Development](development.md)
 
@@ -61,7 +61,7 @@ codex plugin add security-auditor@security-auditor-local
 codex plugin list --json
 ```
 
-Do not mix the installer-owned marketplace with a direct registration of the same name. Restart the host after installation/update. Invoke `$security-scanner` in the authorized target project. The installed Skill resolves TARGET to the current workspace by default; explicit TARGET and SCOPE are supported. V2 is the only audit algorithm.
+Do not mix the installer-owned marketplace with a direct registration of the same name. Restart the host after installation/update. Invoke `$security-scanner` in the authorized target project. The installed Skill resolves TARGET to the current workspace by default; explicit TARGET and SCOPE are supported. V2 is the only standard audit algorithm. For a separate autonomous audit, invoke `$security-fast-scan` in Codex or `/security-auditor:security-fast-scan` in Claude Code.
 
 For a read-only unattended Codex CLI run:
 
@@ -73,4 +73,4 @@ Use a model supported by your host for ordinary audits. The historical compariso
 
 ## Verify the installation
 
-Run the [native acceptance scenarios](../tests/manual/declarative-v2.md) in an authorized inert target. A plugin listing proves discovery only. Acceptance requires actual native role launches and returned results for Discovery, Investigator and independent Verifier, with target read-only and no invented coverage.
+Run the [native acceptance scenarios](../tests/manual/declarative-v2.md) in an authorized inert target. Also run the [native Fast Scan checks](../tests/manual/platform-packages.md#native-fast-scan) on each host. A plugin listing proves discovery only. Acceptance requires actual native role launches and returned results for Discovery, Investigator and independent Verifier, with target read-only and no invented coverage.

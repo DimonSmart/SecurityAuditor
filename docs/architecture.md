@@ -2,7 +2,18 @@
 
 [Back to README](../README.md) · [Usage](usage.md) · [Development](development.md)
 
-SecurityAuditor is a declarative host-native multi-agent workflow. Roles are Skills loaded by ordinary fresh generic agents, not registered custom agent types or standalone services. The same canonical source tree serves Codex and Claude Code. The host executes the workflow; no MCP server or custom scanning runtime is required.
+SecurityAuditor is a declarative host-native plugin with a standard multi-agent V2 workflow and a separate autonomous Fast Scan. Roles are Skills loaded by ordinary fresh generic agents, not registered custom agent types or standalone services. The same canonical source tree serves Codex and Claude Code. The host executes the workflow; no MCP server or custom scanning runtime is required.
+
+## Scan strategies
+
+| | Standard V2 audit | Fast Scan |
+| --- | --- | --- |
+| Search strategy | Fixed V2 pipeline | Chosen by the current model |
+| Delegation | Native bounded role agents | No mandatory delegation |
+| Findings | Independently verified confirmations | Source-supported findings; unresolved hypotheses separate |
+| Coverage and history | Tracked coverage; optional review receipts | Targeted, stateless; no coverage receipts |
+
+Fast Scan is a standalone [public Skill](../src/skills/security-fast-scan/SKILL.md) with its own checklist, safety boundaries and report requirements. It does not invoke V2 or its internal Skills. It is intended for capable models and serves as a single-model baseline; performance is not guaranteed. The remaining sections describe the standard V2 pipeline.
 
 ## Standard V2 pipeline
 

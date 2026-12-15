@@ -4,7 +4,16 @@ Build and validate the generated Codex and Claude Code packages from the same ca
 
 ## Static checks
 
-Run `python3 scripts/build_plugins.py --platform all`. Confirm the skill set contains the public audit/launcher plus Discovery, Investigator, Verifier and optional Inspector roles; all 74 canonical SEC entries are present; local package links resolve; no executable audit helper ships in either archive.
+Run `python3 scripts/build_plugins.py --platform all`. Confirm the skill set contains the public audit/launcher and `security-fast-scan` plus Discovery, Investigator, Verifier and optional Inspector roles; all 74 canonical SEC entries are present; local package links resolve; no executable audit helper ships in either archive.
+
+## Native Fast Scan
+
+Run the separate Skill against a separate authorized sample project with known vulnerabilities and guarded counterparts, on each host:
+
+- Codex: `$security-fast-scan`
+- Claude Code: `/security-auditor:security-fast-scan`
+
+Repeat with explicit TARGET and a narrower SCOPE. Verify the current model directly chooses its investigation strategy, produces actual source anchors and distinguishes source-supported findings from unresolved hypotheses. Verify no mandatory native delegation, full-audit inventory, scheduler, history access or coverage receipts, and no target edits, builds or execution. The report must disclose the lack of independent verification and actual limitations. Repeat with native delegation unavailable if possible. Record actual observations and unavailable capabilities; do not infer native acceptance from package validation alone.
 
 ## Native checks
 

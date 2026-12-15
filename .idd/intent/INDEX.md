@@ -36,5 +36,6 @@ opened.
 | IDD-0006 | Spec | Surface observations and trust boundaries | Scoped entry-point observations inside Universal Discovery |
 | IDD-0008 | Spec | Autonomous complete audit | Fixed file priority, continuation after local limits/errors, truthful completeness |
 | IDD-0009 | ADR | Approved V2 architecture | Direct Universal Discovery; sole standard pipeline; benchmark results retained as historical rationale |
+| IDD-0010 | Spec | Autonomous Fast Scan | Separate single-model strategy, targeted findings, no orchestration or history |
 
 - [IDD-0007: Portable plugin packaging](IDD-0007.spec-portable-plugin-packaging.md)

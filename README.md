@@ -1,8 +1,8 @@
 # SecurityAuditor
 
-**Find vulnerabilities in large codebases with specialized AI agents.**
+**Find vulnerabilities with specialized AI agents or an autonomous security scan.**
 
-SecurityAuditor is a declarative security auditor for Codex and Claude Code. Its only standard audit pipeline is File Selection → Universal Discovery → Investigator → independent Verifier. It uses native generic agents, keeps the audited target read-only and requires evidence before confirming a vulnerability.
+SecurityAuditor is a declarative security auditor for Codex and Claude Code. Its standard orchestrated audit pipeline is File Selection → Universal Discovery → Investigator → independent Verifier. It uses native generic agents, keeps the audited target read-only and requires evidence before confirming a vulnerability. A separate Fast Scan Skill lets the current model choose its own targeted analysis strategy without mandatory native delegation.
 
 No custom audit runtime. No MCP server. No modifications to the audited project.
 
@@ -12,6 +12,11 @@ No custom audit runtime. No MCP server. No modifications to the audited project.
 - **Universal Discovery:** every selected file goes directly to bounded source analysis; related flows are considered together.
 - **Independent verification:** a suspicious code pattern is a candidate, not a confirmed vulnerability.
 - **Optional incremental scanning:** reuse only completed Discovery review receipts.
+
+## Choose a scan strategy
+
+- **Standard audit (V2):** bounded Universal Discovery, investigation, independent verification and coverage accounting.
+- **Fast Scan (autonomous):** the current model directly searches for significant vulnerabilities using a self-contained checklist and evidence requirements. It is stateless, does not require subagents, and does not claim exhaustive coverage or independent verification. It also provides a baseline for evaluating the benefits of orchestration.
 
 ## Architecture
 
@@ -51,6 +56,7 @@ Open an authorized project. Run in Codex:
 
 ```text
 $security-scanner
+$security-fast-scan
 $security-scanner TARGET="/path/to/project" SCOPE=src
 $security-scanner GOAL=count COUNT=3
 ```
@@ -59,10 +65,13 @@ Or in Claude Code:
 
 ```text
 /security-auditor:security-scanner
+/security-auditor:security-fast-scan
 /security-auditor:security-scanner GOAL=count COUNT=3
 ```
 
-The default audit is stateless and uses the current workspace when TARGET is omitted. `SCAN_MODE=FullScan` resets review history; `SCAN_MODE=IncrementalScan` reuses valid Discovery receipts.
+Use `security-fast-scan` for a separate, single-model targeted audit with optional TARGET and SCOPE. See [Fast Scan usage](docs/usage.md#fast-scan-autonomous-scan).
+
+The default standard audit is stateless and uses the current workspace when TARGET is omitted. `SCAN_MODE=FullScan` resets review history; `SCAN_MODE=IncrementalScan` reuses valid Discovery receipts.
 
 ## Evaluation
 

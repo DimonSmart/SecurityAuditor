@@ -1,7 +1,7 @@
 {
   "name": "security-auditor",
   "version": "{{VERSION}}",
-  "description": "Declarative V2 security audit with Universal Discovery and independent verification",
+  "description": "Declarative V2 security audit with Universal Discovery and independent verification, plus autonomous Fast Scan",
   "author": {
     "name": "DimonSmart"
   },

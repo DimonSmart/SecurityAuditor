@@ -1,7 +1,7 @@
 {
   "name": "security-auditor",
   "version": "{{VERSION}}",
-  "description": "Declarative multi-agent security review with 74 SEC checks",
+  "description": "Declarative V2 security audit with Universal Discovery and independent verification",
   "author": {
     "name": "DimonSmart"
   },

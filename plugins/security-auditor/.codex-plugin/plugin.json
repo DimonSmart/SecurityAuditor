@@ -1,7 +1,7 @@
 {
   "name": "security-auditor",
-  "version": "0.14.4",
-  "description": "Declarative multi-agent security review with 74 SEC checks",
+  "version": "0.14.5",
+  "description": "Declarative orchestrated security review and autonomous Fast Scan",
   "author": {
     "name": "DimonSmart"
   },

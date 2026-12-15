@@ -4,18 +4,27 @@ Load this installed reference before any TARGET path operation. It applies to Ro
 
 ## Check the path before the operation
 
+TARGET, not the host working directory or repository root, is the base of every
+returned filename and source anchor. A tool may need an absolute path, but never
+copy that tool path or a workspace-relative prefix into the result. For example,
+with TARGET=/workspace/demos/app and PRIMARY_FILE=Program.cs, return Program.cs
+and Program.cs:14, not demos/app/Program.cs. In FILE records echo the assigned
+PRIMARY_FILE exactly. Check this before returning any result or child handoff.
+
 Resolve the actual absolute TARGET and explicit SCOPE once. For **each** enumeration root, metadata path, search root and source/context file, check membership before invoking the tool. SCOPE may name a directory, file or explicit allowed paths. Use path-segment membership, not a string prefix: `src2` is not inside `src`. Reject traversal and symlink/reparse escapes. Use only allowed enumeration roots; do not enumerate the whole TARGET and filter afterward.
 
 PRIMARY_FILE, CONTEXT, callers, global policy, Program.cs, startup and configuration all obey the same SCOPE. A relative tool path or a trusted parent's suggestion does not waive this check. A dependency outside SCOPE is unreadable for this task: report LIMIT/needs_context, preserve unknown controls, and do not confirm or refute a claim using that unseen dependency. Do not search parent directories, widen SCOPE or ask a sibling to do that read. Installed plugin instructions are outside TARGET and are loaded from the actual installed package, not searched for in TARGET.
+
+Only eligible primary files earn systematic review. Excluded files may supply specific bounded context after the same SCOPE/path/ignore checks; context never creates a completion receipt. Read `rules/file-eligibility.md` for systematic selection.
 
 ## Mechanical priority exception
 
 Before Inventory in full mode, Root may perform the fixed host-tool pass in
 `references/file-priority.md`. The path gate and read-only boundary still apply.
 Aggregate searches may inspect more than 40 matches or 25 paths internally, but
-emit only READY/count status to Root and at most 25 path/score rows per Scheduler
+emit only strategy/count status to Root and at most 25 path/score rows per Scheduler
 page. No source lines, matched values or secrets enter output or temporary files.
-This mechanical pass has a separate 120-second execution allowance and earns no coverage.
+This mechanical pass has a bounded enumeration stage and a separate 120-second content-search allowance and earns no coverage.
 The ordinary agent source-reading limits below remain in force for all other work.
 
 ## Physical line metadata

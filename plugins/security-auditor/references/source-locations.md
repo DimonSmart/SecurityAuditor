@@ -12,6 +12,14 @@ Grammar: `relative/path:line[-endLine] [| comment]`. The comment explains the ob
 
 Before any TARGET path operation read `references/source-reading.md` for the SCOPE gate, physical EOF recipe and pre-display byte/line checks. All examples below require those bounds; a source search is not exempt.
 
+For a returned FILE/path-base mismatch, the caller requests the one allowed
+formatting-only correction from that same child before discarding otherwise
+usable records. Supply the original TARGET and assigned path, not replacement
+evidence. The child must use its already observed in-SCOPE source; it may not
+relabel an actual outside-SCOPE read as valid. Credit nothing from mismatched
+records until corrected. If original read provenance cannot establish the
+assigned path, retain the failure. Parents never silently rebase coordinates.
+
 **Models must obtain line numbers from read-only tools, never calculate them or recall them from memory.** Prefer:
 
 ```bash

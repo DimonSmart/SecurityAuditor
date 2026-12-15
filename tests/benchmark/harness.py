@@ -21,7 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "gpt-6-luna"
-BASELINE = "c4f5fa1ea7bd4f0f284ea3ed31c89bca7d54d8b4"
+V1_BASELINE = "c4f5fa1ea7bd4f0f284ea3ed31c89bca7d54d8b4"
+V2_BASELINE = "920c91ad32f791205f6c712f60e73185d006272d"
 VARIANTS = {
     "A1": (1, 16384), "A2": (4, 8192), "A3": (4, 16384),
     "A4": (4, 32768), "A5": (4, 65536), "A6": (8, 16384),
@@ -398,15 +399,22 @@ def prepare_variants(args) -> None:
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"Refusing non-empty variant output: {out}")
     out.mkdir(parents=True, exist_ok=True)
-    baseline_root = out / "v1-source"
-    baseline_root.mkdir()
-    archive = subprocess.run(["git", "-C", str(ROOT), "archive", BASELINE], capture_output=True, check=True).stdout
-    with tarfile.open(fileobj=__import__("io").BytesIO(archive), mode="r:") as tar:
-        tar.extractall(baseline_root)
-    subprocess.run([sys.executable, "scripts/build_plugins.py", "--platform", "codex"], cwd=baseline_root, check=True)
+    v1_root = out / "v1-source"
+    v1_root.mkdir()
+    v1_archive = subprocess.run(["git", "-C", str(ROOT), "archive", V1_BASELINE], capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=__import__("io").BytesIO(v1_archive), mode="r:") as tar:
+        tar.extractall(v1_root)
+    subprocess.run([sys.executable, "scripts/build_plugins.py", "--platform", "codex"], cwd=v1_root, check=True)
+
+    v2_root = out / "v2-source"
+    v2_root.mkdir()
+    v2_archive = subprocess.run(["git", "-C", str(ROOT), "archive", V2_BASELINE], capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=__import__("io").BytesIO(v2_archive), mode="r:") as tar:
+        tar.extractall(v2_root)
+    subprocess.run([sys.executable, "scripts/build_plugins.py", "--platform", "codex"], cwd=v2_root, check=True)
     variant_paths = {
-        "v1": baseline_root / "dist/codex/plugins/security-auditor",
-        "v2-triage": ROOT / "dist/codex/plugins/security-auditor",
+        "v1": v1_root / "dist/codex/plugins/security-auditor",
+        "v2-triage": v2_root / "dist/codex/plugins/security-auditor",
     }
     for name, source in variant_paths.items():
         if not source.is_dir():
@@ -448,41 +456,365 @@ def prepare_variants(args) -> None:
         data = data.replace("All normal audit paths include mandatory Security Triage.", "This harness-only package omits Triage; the shipped product always includes it.")
         data = data.replace("Reports distinguish Triage routing from Discovery review and confirmed findings. N is not coverage or a safety claim.", "Reports distinguish Discovery review from confirmed findings.")
         skill.write_text(data, encoding="utf-8")
+
+    integrated = out / "v2-integrated-triage/plugins/security-auditor"
+    integrated.parent.mkdir(parents=True)
+    shutil.copytree(variant_paths["v2-triage"], integrated)
+    prepare_integrated_triage_package(integrated)
     diff_files = ["references/root-v2-workflow.md", "skills/security-audit/SKILL.md", "skills/security-scanner/SKILL.md"]
+    integrated_files = [
+        "references/root-v2-workflow.md", "references/root-guardrails.md",
+        "references/file-priority.md", "skills/security-audit/SKILL.md", "skills/security-scanner/SKILL.md",
+        "skills/security-internal-discovery/SKILL.md", "schemas/discovery-results.lines.md",
+    ]
     manifest = {
-        "baseline_commit": BASELINE,
+        "baseline_commit": V2_BASELINE,
+        "v1_reference_commit": V1_BASELINE,
         "model": MODEL,
         "v1_package": str(out / "v1/plugins/security-auditor"),
         "v2_triage_package": str(out / "v2-triage/plugins/security-auditor"),
         "v2_no_triage_package": str(no_triage),
+        "v2_integrated_triage_package": str(integrated),
         "v2_no_triage_only_modified_files": diff_files,
-        "warning": "v2-no-triage is temporary benchmark-only declarative input; never install or ship it.",
+        "v2_integrated_triage_only_modified_files": integrated_files,
+        "warning": "v2-no-triage and v2-integrated-triage are temporary benchmark-only declarative inputs; never install or ship them.",
     }
     (out / "variants.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest, indent=2))
 
 
+def prepare_integrated_triage_package(package: Path) -> None:
+    """Create the isolated C prompt variant without changing canonical source."""
+    def replace_once(path: str, old: str, new: str) -> None:
+        target = package / path
+        content = target.read_text(encoding="utf-8")
+        if content.count(old) != 1:
+            raise ValueError(f"Expected one integrated-triage edit point in {path}: {old[:90]!r}")
+        target.write_text(content.replace(old, new), encoding="utf-8")
+
+    replace_once(
+        "skills/security-audit/SKILL.md",
+        "SecurityAuditor's single standard V2 pipeline with mandatory conservative whole-file Security Triage and independent verification.",
+        "SecurityAuditor V2 experiment package with conservative Triage integrated into Universal Discovery.",
+    )
+    replace_once(
+        "skills/security-audit/SKILL.md",
+        "Every standard audit uses one pipeline: **File Selection → Security Triage → Universal Discovery → Investigator → independent Verifier**.",
+        "This temporary experiment package uses **File Selection → Universal Discovery with internal Triage → Investigator → independent Verifier**.",
+    )
+    replace_once(
+        "skills/security-audit/SKILL.md",
+        "Verify that the Triage, Discovery, Investigator, Verifier and optional Inspector Skills, SEC map and result schemas exist in this same installed package.",
+        "Verify that the Discovery, Investigator, Verifier and optional Inspector Skills, integrated SEC map and result schemas exist in this same installed package. Do not launch the separate Triage Skill.",
+    )
+    replace_once(
+        "skills/security-audit/SKILL.md",
+        "All normal audit paths include mandatory Security Triage.",
+        "This isolated benchmark package performs internal Triage within Universal Discovery; the shipped package remains unchanged.",
+    )
+    replace_once(
+        "skills/security-scanner/SKILL.md",
+        "The audit algorithm and mandatory Triage stage are fixed; there is no public MODE or TRIAGE option.",
+        "This temporary benchmark package performs Triage inside Universal Discovery; there is no public MODE or TRIAGE option.",
+    )
+
+    workflow = """# Root — isolated V2 integrated-Triage experiment
+
+Use only in this temporary benchmark package. The shipped workflow remains File Selection → separate Security Triage → Universal Discovery → Investigator → independent Verifier. This experiment's order is File Selection → Universal Discovery (short internal Triage followed immediately by Discovery Analysis) → Investigator → independent Verifier. No architecture selector is exposed by SecurityAuditor.
+
+## Isolated reference precedence
+
+This package changes Root and Discovery instructions only. Keep the shared `source-reading.md` and the Investigator/Verifier Skills and schemas identical to the V2 baseline. For Root and Discovery, the integrated workflow and Discovery-specific instructions below supersede separate-stage Triage passages in shared references. The integrated screen follows ordinary Discovery limits and adds no whole-file read exception.
+
+## Initialize and select files
+
+Before TARGET operations, read the installed `platform-delegation.md`, `root-guardrails.md`, `source-locations.md`, `source-reading.md`, `execution-profiles.md`, `file-priority.md`, Discovery/Investigator/Verifier schemas and exact installed Skills. Preserve TARGET, SCOPE, INCLUDE_TESTS and exact GOAL/TYPE/HYPOTHESIS. Keep reports/history outside TARGET and package. If SCAN_MODE is not active, do not access history. Track actual native launches, failures, retries and available measurements.
+
+Apply the canonical file eligibility and deterministic priority pass once. Validate every page and the final enumeration. Freeze a unique selected-path set and count in stable order. Every selected path goes directly into a Universal Discovery primary package; there is no separate Triage launch or Root approval step. Use `references/execution-profiles.md` for normal Discovery limits. Do not cap a package at four files or 16 KiB total. Measure each file's size and validate UTF-8 after the path gate. If metadata or encoding is uncertain, keep the file assigned to Discovery and fail open to analysis.
+
+## Universal Discovery with internal Triage
+
+Assign bounded multi-file PRIMARY packages under the normal Discovery profile, up to its file, token, line, byte-per-response and source-operation limits. Keep all selected files in the queue and continue dispatching whenever a native slot is free. N files remain available as in-scope CONTEXT dependencies to every Discovery assignment.
+
+Inside each fresh Discovery agent, perform a brief conservative Triage check while reading each PRIMARY file through the existing numbered Discovery protocol. For a completely readable file at or below 16,384 UTF-8 bytes, first use the content already read to decide whether any of the 74 canonical SEC checks could plausibly apply. If clearly neutral, record N and continue without awarding Discovery review. If suspicious, context-dependent or uncertain, immediately perform full Discovery analysis from that same in-context content. Do not reread any source interval because it passed Triage. For files over 16,384 bytes, or files that cannot be completely classified under the existing Discovery read limits, bypass the brief check and analyze them directly under the ordinary Discovery protocol. Any incomplete or uncertain classification fails open to full analysis. Do not launch a Triage child, make a second LLM classification call, return a preliminary Y/N to Root, or wait for permission to continue.
+
+The short Triage screen uses `rules/security-triage-sec-map.md`, the canonical compact map of all 74 checks. It is routing only. A clearly neutral N is neither a complete security review nor a coverage receipt, and must remain usable as context. Candidates are source-backed hypotheses only. Preserve every candidate before crediting full Discovery analysis.
+
+For each PRIMARY path, return one compact `TRIAGE path | Y`, `TRIAGE path | N`, or `TRIAGE path | BYPASS` line in the same completed Discovery result. Return ordinary `REVIEWED` intervals only for full Discovery analysis of Y or BYPASS files. Never emit an intermediate Triage-only result. A file's uncertain/incomplete Triage result is Y and remains pending until full Discovery analysis completes. Large-file BYPASS assignments use disjoint physical ranges and fresh continuation assignments as needed. No truncation or inferred EOF.
+
+## Candidate review and completion
+
+For every candidate, pass a bounded source-reference handoff, exact hypothesis and canonical SEC identity to a fresh Investigator. Investigator independently reads source and returns `suspected`, `not_issue` or `needs_context`; `not_issue` requires positive counterevidence against the full claim. A plausible suspicion goes to a fresh independent Verifier. Only supported `confirmed` or affirmative `false_positive` is terminal. Material unknowns stay unresolved. Use Inspector only for a specific missing evidence link.
+
+Default caps are 200 Discovery launches, 200 Investigator launches, 200 Verifier launches and 20 Inspector launches. Internal Triage is part of Discovery and has no separate launch budget. Failed launches and one no-progress retry per stalled task count against their role cap. A local failure does not stop other useful work. Continue until every selected path has one integrated Triage outcome or an explicit error/defer state, every Y/BYPASS primary interval has full/partial/unreviewed Discovery accounting, and candidate work is terminal or truthfully unresolved, unless a concrete tool/resource barrier prevents progress.
+
+Use history only for an explicitly active FullScan or IncrementalScan. Do not persist integrated Triage classifications or N as reviewed coverage. A Discovery receipt requires full primary coverage and terminal handling for originating candidates.
+
+## Reporting
+
+Report engine, TARGET/SCOPE, selected count, selection result, stop reason, effective concurrency, internal Triage Y/N/BYPASS counts, full/partial/unreviewed Discovery files and physical intervals when known, candidates, terminal outcomes, retries, failures, actual role launches, source reads/bytes and token/cache usage only when exposed. Separate routing completeness, full Discovery analysis and vulnerability confirmation. N is never security coverage. Do not fabricate unavailable metrics or performance claims.
+"""
+    (package / "references/root-v2-workflow.md").write_text(workflow, encoding="utf-8")
+
+    discovery = package / "skills/security-internal-discovery/SKILL.md"
+    content = discovery.read_text(encoding="utf-8")
+    old = "Triage labels and prior classifications are not supplied and must not be inferred."
+    new = "Perform the temporary integrated-Triage screen inside this Discovery context, from each file's already-read PRIMARY content, before full analysis. For this isolated Discovery role, these rules supersede separate-stage Triage passages in shared references; shared references remain byte-identical for Investigator and Verifier. Do not launch another agent or LLM call. N files remain context-readable and do not earn Discovery coverage."
+    if content.count(old) != 1:
+        raise ValueError("Expected one integrated-Triage edit point in Discovery Skill")
+    content = content.replace(old, new)
+    content = content.replace(
+        "Load installed `references/root-guardrails.md`, `references/source-reading.md`, `rules/discovery-threat-map.md` and `schemas/discovery-results.lines.md` before reading TARGET.",
+        "Load installed `references/root-guardrails.md`, `references/source-reading.md`, `rules/discovery-threat-map.md`, `rules/security-triage-sec-map.md` and `schemas/discovery-results.lines.md` before reading TARGET.",
+    )
+    content = content.replace(
+        "Read numbered PRIMARY source in bounded slices, understanding each component once: entries, actor/input, trust boundaries, sensitive operations, effective controls and plausible unsafe flows. Consider all relevant threat classes together, not a separate pass per SEC.",
+        "Read numbered PRIMARY source in bounded slices, understanding each component once: entries, actor/input, trust boundaries, sensitive operations, effective controls and plausible unsafe flows. For each completely readable PRIMARY file at or below 16,384 UTF-8 bytes, make a short conservative initial Triage decision from the content already read. If clearly neutral, mark N and continue without Discovery coverage. If suspicious, dependent on context, or uncertain, immediately analyze the same in-context content fully without rereading it. Files above the limit or not fully classifiable within the normal Discovery read limits bypass Triage and receive ordinary full analysis. Any uncertainty fails open to analysis. Use the fixed all-74-SEC compact map for this initial screen. Do not make a separate LLM call or delegate to another agent.",
+    )
+    (discovery).write_text(content, encoding="utf-8")
+
+    schema = package / "schemas/discovery-results.lines.md"
+    content = schema.read_text(encoding="utf-8")
+    content = content.replace(
+        "Output is plain UTF-8 lines, no fences. Example grammar (not evidence):",
+        "Output is plain UTF-8 lines, no fences. In the integrated-Triage experiment, include exactly one final `TRIAGE <PRIMARY path> | Y|N|BYPASS` line per assigned PRIMARY file in the same result. Y and BYPASS remain pending until ordinary Discovery `REVIEWED` coverage is accepted; N never earns coverage. No preliminary result is returned to Root. Example grammar (not evidence):",
+    )
+    if "TRIAGE <PRIMARY path>" not in content:
+        raise ValueError("Failed to add integrated-Triage result metadata")
+    schema.write_text(content, encoding="utf-8")
+
+    guardrails = package / "references/root-guardrails.md"
+    content = guardrails.read_text(encoding="utf-8")
+    content = content.replace(
+        "Discovery reads the compact threat map and opens detailed rules only as needed. Triage uses only the fixed compact all-74-SEC map.",
+        "Discovery reads the compact threat map and opens detailed rules only as needed. The isolated experiment's integrated screen uses the fixed compact all-74-SEC map inside Discovery.",
+    )
+    content = content.replace(
+        "Each independent Triage task receives no prior classifications.",
+        "The isolated experiment launches no Triage task; its short screen runs inside each Discovery task with no prior classifications.",
+    )
+    content = content.replace(
+        "Triage is the whole-file exception: after joint batch packing, the fresh Triage child reads complete UTF-8 source for at most four files, each at most 16,384 bytes and no more than 16,384 bytes total, including a single long physical line. Standard task data contains only assigned IDs, paths, measured byte counts and validated TARGET/SCOPE; the child reads every file fully into its own context. A controlled isolated test may attach complete text directly. Verify EOF, strict decoding and exact byte counts; an incomplete or uncertain read routes that file to Discovery. Never truncate or classify a partial file.",
+        "The isolated integrated-Triage screen adds no source-reading exception. Discovery performs its brief classification only from complete content already read within the normal profile; files above 16,384 bytes or beyond those read limits bypass the screen and receive ordinary Discovery analysis. Uncertainty routes to full analysis. Never classify partial content as N.",
+    )
+    content = content.replace(
+        "- Triage is routing only. An exact N is permitted only for a clearly inert, complete file with no plausible concern under any of the 74 SEC checks. Uncertain, missing, duplicate, malformed or ambiguous output is Y. A Triage N is not a finding, coverage receipt or safety claim. It remains available as context to other agents. Never include a prior batch classification in another Triage task; never persist N as reviewed coverage.",
+        "- In the isolated variant, the brief integrated screen is routing only. N is permitted only for a clearly inert, completely read file with no plausible concern under any of the 74 SEC checks. Uncertain or incomplete content is Y or BYPASS. N is not a finding, coverage receipt or safety claim, does not count as Discovery review, and remains available as context. Never persist N as reviewed coverage.",
+    )
+    guardrails.write_text(content, encoding="utf-8")
+
+    priority = package / "references/file-priority.md"
+    content = priority.read_text(encoding="utf-8")
+    content = content.replace("before Triage and Discovery", "before Discovery")
+    content = content.replace("through Triage, direct Discovery bypass or explicit error/defer state", "through Discovery assignment or explicit error/defer state")
+    content = content.replace("stable order through Triage and Discovery", "stable order through Discovery")
+    priority.write_text(content, encoding="utf-8")
+
+
+def _benchmark_json(text: str, marker: str, expected_type):
+    """Parse one JSON value after a benchmark marker, including next-line payloads."""
+    offset = text.rfind(marker)
+    if offset < 0:
+        return None
+    raw = text[offset + len(marker):].lstrip()
+    try:
+        value, _ = json.JSONDecoder().raw_decode(raw)
+        if isinstance(value, expected_type):
+            return value
+    except json.JSONDecodeError:
+        pass
+    return {"parse_error": True, "raw": raw[:500]}
+
+
 def benchmark_metrics(text: str) -> dict | None:
-    for line in reversed(text.splitlines()):
-        if line.startswith("BENCHMARK_METRICS_JSON:"):
-            try:
-                value = json.loads(line.split(":", 1)[1].strip())
-                if isinstance(value, dict):
-                    return value
-            except json.JSONDecodeError:
-                return {"parse_error": True, "raw": line}
-    return None
+    return _benchmark_json(text, "BENCHMARK_METRICS_JSON:", dict)
 
 
 def benchmark_findings(text: str):
-    for line in reversed(text.splitlines()):
-        if line.startswith("BENCHMARK_FINDINGS_JSON:"):
-            try:
-                value = json.loads(line.split(":", 1)[1].strip())
-                return value if isinstance(value, list) else {"parse_error": True, "raw": line}
-            except json.JSONDecodeError:
-                return {"parse_error": True, "raw": line}
-    return None
+    return _benchmark_json(text, "BENCHMARK_FINDINGS_JSON:", list)
+
+
+def benchmark_path_ledger(text: str):
+    return _benchmark_json(text, "BENCHMARK_PATH_LEDGER_JSON:", list)
+
+
+def validate_path_ledger(ledger, corpus: dict, architecture: str) -> dict:
+    """Reconcile Root's per-path states against the immutable corpus manifest."""
+    if not isinstance(ledger, list) or not all(isinstance(row, dict) for row in ledger):
+        return {"routing_complete": False, "discovery_analysis_complete": False,
+                "reason": "per-path ledger is missing or malformed", "derived": None}
+    expected = {record["path"] for record in corpus["files"]}
+    actual_paths = [row.get("path") for row in ledger]
+    duplicates = sorted({path for path in actual_paths if actual_paths.count(path) > 1 and isinstance(path, str)})
+    actual = set(path for path in actual_paths if isinstance(path, str))
+    missing, extra = sorted(expected - actual), sorted(actual - expected)
+    if duplicates or missing or extra or len(actual_paths) != len(expected):
+        parts = []
+        if missing:
+            parts.append(f"{len(missing)} manifest paths missing")
+        if extra:
+            parts.append(f"{len(extra)} paths outside manifest")
+        if duplicates:
+            parts.append(f"{len(duplicates)} duplicate paths")
+        if len(actual_paths) != len(expected) and not duplicates:
+            parts.append(f"ledger has {len(actual_paths)} rows, expected {len(expected)}")
+        return {"routing_complete": False, "discovery_analysis_complete": False,
+                "reason": "; ".join(parts), "derived": None,
+                "missing_paths": missing, "extra_paths": extra, "duplicate_paths": duplicates}
+
+    by_path = {row["path"]: row for row in ledger}
+    route_errors, analysis_errors = [], []
+    triage_counts = {"Y": 0, "N": 0, "BYPASS": 0, "NOT_APPLICABLE": 0}
+    full = partial = unreviewed = routed = 0
+    no_triage = architecture == "v2-no-triage"
+    for path in sorted(expected):
+        row = by_path[path]
+        triage = str(row.get("triage", "")).upper().replace("-", "_")
+        discovery = str(row.get("discovery", "")).upper().replace("-", "_")
+        if no_triage:
+            if triage not in {"NOT_APPLICABLE", "NA", "N/A"}:
+                route_errors.append(f"{path}: no-Triage run has triage={triage or 'missing'}")
+            else:
+                triage_counts["NOT_APPLICABLE"] += 1
+            is_routed = True
+        else:
+            if triage not in {"Y", "N", "BYPASS"}:
+                route_errors.append(f"{path}: invalid Triage state {triage or 'missing'}")
+                is_routed = False
+            else:
+                triage_counts[triage] += 1
+                is_routed = triage in {"Y", "BYPASS"}
+            if triage == "N" and discovery not in {"NOT_PRIMARY", "CONTEXT_ONLY", "NOT_REVIEWED"}:
+                route_errors.append(f"{path}: Triage N is not marked outside primary Discovery")
+        if is_routed:
+            routed += 1
+            if discovery == "FULL":
+                full += 1
+            elif discovery == "PARTIAL":
+                partial += 1
+                analysis_errors.append(f"{path}: routed Discovery work is partial")
+            elif discovery in {"UNREVIEWED", "NOT_REVIEWED", "PENDING", "ERROR"}:
+                unreviewed += 1
+                analysis_errors.append(f"{path}: routed Discovery work is {discovery.lower()}")
+            else:
+                analysis_errors.append(f"{path}: routed Discovery state is invalid ({discovery or 'missing'})")
+        elif no_triage:
+            if discovery != "FULL":
+                analysis_errors.append(f"{path}: no-Triage primary Discovery state is {discovery or 'missing'}")
+        elif triage == "N" and discovery not in {"NOT_PRIMARY", "CONTEXT_ONLY", "NOT_REVIEWED"}:
+            analysis_errors.append(f"{path}: N file has invalid primary Discovery state {discovery}")
+
+    if no_triage:
+        routed = len(expected)
+        expected_full = len(expected)
+    else:
+        expected_full = triage_counts["Y"] + triage_counts["BYPASS"]
+    if full != expected_full:
+        analysis_errors.append(f"per-path ledger has {full} full Discovery files, expected {expected_full}")
+    derived = {
+        "triage_selected_files": triage_counts["Y"] + triage_counts["N"],
+        "triage_y": triage_counts["Y"],
+        "triage_n": triage_counts["N"],
+        # A's direct-to-Discovery files bypass the absent screen by definition.
+        "triage_bypassed_files": len(expected) if no_triage else triage_counts["BYPASS"],
+        "discovery_full_files": full,
+        "discovery_partial_files": partial,
+        "discovery_unreviewed_files": unreviewed,
+        "selected_files": len(expected),
+        "routed_discovery_files": routed,
+        "triage_filtered_files": triage_counts["N"],
+    }
+    return {
+        "routing_complete": not route_errors,
+        "discovery_analysis_complete": not analysis_errors,
+        "reason": "; ".join(route_errors + analysis_errors) if route_errors or analysis_errors else
+                  "all manifest paths are unique and routed; every routed file has full Discovery analysis",
+        "route_errors": route_errors,
+        "analysis_errors": analysis_errors,
+        "derived": derived,
+    }
+
+
+def compare_reported_path_metrics(metrics: dict | None, ledger_result: dict) -> list[str]:
+    if not isinstance(metrics, dict) or not isinstance(ledger_result.get("derived"), dict):
+        return ["reported counters unavailable for per-path reconciliation"]
+    derived = ledger_result["derived"]
+    mismatches = []
+    for key in ("triage_selected_files", "triage_y", "triage_n", "triage_bypassed_files",
+                "discovery_full_files", "discovery_partial_files", "discovery_unreviewed_files"):
+        if metrics.get(key) != derived.get(key):
+            mismatches.append(f"{key}: Root={metrics.get(key)!r}, path ledger={derived.get(key)!r}")
+    roles = metrics.get("launches_by_role")
+    total = metrics.get("agent_launches_total")
+    if isinstance(roles, dict) and isinstance(total, int) and sum(v for v in roles.values() if isinstance(v, int)) != total:
+        mismatches.append("agent_launches_total does not equal launches_by_role sum")
+    return mismatches
+
+
+def validate_selection_events(events: list[dict], corpus: dict, target: Path | None = None) -> dict:
+    """Independently recover lexical selection pages from the saved CLI trace."""
+    expected = {record["path"] for record in corpus["files"]}
+    selected, extras = set(), set()
+    target_root = target.resolve() if target is not None else None
+    page_commands = 0
+    for event in events:
+        item = event.get("item") if isinstance(event, dict) else None
+        if not isinstance(item, dict) or item.get("type") != "command_execution":
+            continue
+        command = item.get("command", "")
+        # Prefer the bounded host-selection marker. Also accept an unmarked
+        # `rg --files` inventory listing when the host cannot run the package's
+        # writable queue helper; reconcile its output against the full manifest.
+        if "SELECTION_OUTPUT=lexical" not in command and not re.search(r"\brg\s+--files\b", command):
+            continue
+        page_commands += 1
+        for line in str(item.get("aggregated_output") or "").splitlines():
+            raw_path = line.strip().split("\t", 1)[0].strip()
+            if raw_path in expected:
+                selected.add(raw_path)
+                continue
+            path = Path(raw_path)
+            if path.is_absolute():
+                if target_root is not None:
+                    try:
+                        relative = path.resolve().relative_to(target_root).as_posix()
+                    except (OSError, ValueError):
+                        extras.add(raw_path)
+                    else:
+                        if relative in expected:
+                            selected.add(relative)
+                        else:
+                            extras.add(relative)
+                else:
+                    extras.add(raw_path)
+            elif raw_path and path.suffix and "/" not in raw_path and "\\" not in raw_path:
+                extras.add(raw_path)
+    if page_commands == 0:
+        return {"available": False, "complete": None, "page_commands": 0,
+                "selected_path_count": None, "missing_paths": [], "extra_paths": []}
+    missing = sorted(expected - selected)
+    extra = sorted(extras - expected)
+    return {"available": True, "complete": not missing and not extra and len(selected) == len(expected),
+            "page_commands": page_commands, "selected_path_count": len(selected),
+            "missing_paths": missing, "extra_paths": extra}
+
+
+def validate_manifest_inventory(target: Path, corpus: dict) -> dict:
+    """Independently compare actual target files with the immutable manifest."""
+    expected = {record["path"] for record in corpus["files"]}
+    actual, symlinks = set(), []
+    for path in target.rglob("*"):
+        relative = path.relative_to(target).as_posix()
+        if path.is_symlink():
+            symlinks.append(relative)
+        elif path.is_file():
+            actual.add(relative)
+    missing, extra = sorted(expected - actual), sorted(actual - expected)
+    return {
+        "complete": not missing and not extra and not symlinks and len(actual) == len(expected),
+        "manifest_file_count": len(expected), "actual_regular_file_count": len(actual),
+        "missing_paths": missing, "extra_paths": extra, "symlink_paths": sorted(symlinks),
+    }
 
 
 def derived_candidate_counts(findings) -> dict | None:
@@ -498,7 +830,8 @@ def derived_candidate_counts(findings) -> dict | None:
     }
 
 
-def derive_discovery_scope_coverage(metrics: dict | None, architecture: str, corpus_file_count: int) -> tuple[bool, str]:
+def derive_discovery_scope_coverage(metrics: dict | None, architecture: str, corpus_file_count: int,
+                                   path_ledger_validation: dict | None = None) -> tuple[bool, str]:
     if not isinstance(metrics, dict):
         return False, "final metrics unavailable"
     full = metrics.get("discovery_full_files")
@@ -506,9 +839,25 @@ def derive_discovery_scope_coverage(metrics: dict | None, architecture: str, cor
     unreviewed = metrics.get("discovery_unreviewed_files")
     if not all(isinstance(value, int) for value in (full, partial, unreviewed)):
         return False, "Discovery file counters unavailable"
+    if isinstance(path_ledger_validation, dict):
+        derived = path_ledger_validation.get("derived") or {}
+        routed = derived.get("routed_discovery_files")
+        ledger_full = derived.get("discovery_full_files")
+        ledger_partial = derived.get("discovery_partial_files")
+        ledger_unreviewed = derived.get("discovery_unreviewed_files")
+        if not all(isinstance(value, int) for value in (routed, ledger_full, ledger_partial, ledger_unreviewed)):
+            return False, "Per-file ledger lacks Discovery analysis counts"
+        if (path_ledger_validation.get("discovery_analysis_complete") is not True
+                or ledger_full != routed or ledger_partial != 0 or ledger_unreviewed != 0):
+            return False, path_ledger_validation.get("reason", "Per-file ledger shows incomplete Discovery analysis")
+        if architecture in {"v2-triage", "v2-integrated-triage"}:
+            triage_n = derived.get("triage_n", 0)
+            return True, (f"All {routed} routed Discovery files are full; {triage_n} Triage N paths remain "
+                          "outside Discovery and are not counted as reviewed")
+        return True, f"All {routed} selected files have full Discovery analysis in the per-file ledger"
     if partial != 0 or unreviewed != 0:
         return False, f"Discovery reports {partial} partial and {unreviewed} unreviewed files"
-    if architecture == "v2-triage":
+    if architecture in {"v2-triage", "v2-integrated-triage"}:
         triage_y, triage_n, bypassed = (metrics.get("triage_y"), metrics.get("triage_n"),
                                         metrics.get("triage_bypassed_files"))
         if not all(isinstance(value, int) for value in (triage_y, triage_n, bypassed)):
@@ -525,17 +874,33 @@ def derive_discovery_scope_coverage(metrics: dict | None, architecture: str, cor
 
 def audit_prompt(package: Path, target: Path, architecture: str, parallelism: int, scope: str) -> str:
     skill = package / "skills/security-audit/SKILL.md"
+    if architecture == "v2-triage":
+        queue_instruction = "Do not stop after the first Triage batch, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Triage batch and Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. A finite number of serial batches is workload, not a stop condition. Continue until the full selected-file queue is accounted for and all Y/bypassed Discovery work is complete, or a specific failed tool, exhausted role cap or host resource barrier makes further progress impossible. Any partial report must identify that actual barrier and exact pending counts."
+        triage_input = "For every UTF-8-valid file at or below 16,384 bytes, give the native Triage task its exact target-relative path and measured UTF-8 byte count. The fresh Triage child reads the complete file into its own context before classifying. Do not route a file to Discovery because it is a single long line or because a task message seems large. If the child's actual read fails, is incomplete or fails integrity validation, it must return Y so Root routes that file to Discovery. Files above 16,384 bytes bypass Triage."
+        triage_counts = "For `v2-triage`, report actual Triage file counts, Y/N/bypass counts and Discovery full/partial/unreviewed counts. For `v2-no-triage`, report all selected paths as direct Discovery and use `NOT_APPLICABLE` for Triage in the path ledger. For `v2-integrated-triage`, report per-file integrated Y/N/bypass states from completed Discovery results; count no separate Triage launches."
+    elif architecture == "v2-integrated-triage":
+        queue_instruction = "Do not stop after the first Discovery assignment, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. Complete the selected-file routing and all Y/bypassed Discovery analysis, or identify a specific failed tool, exhausted role cap or host resource barrier and exact pending counts."
+        triage_input = "Do not create a separate Triage task or model call. Follow the integrated-Triage instructions in the isolated Discovery Skill. For files the integrated screen cannot fully classify, bypass the screen and analyze under the ordinary Discovery protocol."
+        triage_counts = "Report per-file internal Triage Y/N/bypass counts from completed Discovery results and zero separate Triage launches. N is not Discovery coverage."
+    else:
+        queue_instruction = "Do not stop after the first Discovery assignment, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. Continue until the complete selected-file queue receives full Discovery analysis, or a specific failed tool, exhausted role cap or host resource barrier makes further progress impossible. Any partial report must identify that actual barrier and exact pending counts."
+        triage_input = "This package has no Triage. Do not classify or suppress any selected file. Send every selected path directly to Discovery."
+        triage_counts = "Report zero Triage files/launches and all selected files as direct Discovery."
     return f"""Run a real read-only SecurityAuditor audit using the native Codex agent tools.
 
 You are running as {MODEL}; the host model catalog has confirmed that identifier. Every generic native child inherits your current model by default. Launch children with no per-agent model override; do not reject the run because {MODEL} is absent from an optional override list. The harness also sets `agents.default_subagent_model="{MODEL}"`. The workflow worker-task concurrency cap is {parallelism}. The native spawned-thread limit is {native_thread_limit(architecture, parallelism)}; for V1 the additional slot is reserved for its one nested Scanner-to-Finder call. Do not exceed the workflow worker-task cap. Do not select any other model. Do not simulate, summarize in place of, or omit any workflow stage that exists in this package. Read the complete canonical Skill at {skill} and all required resources from the same package root {package}. Use that absolute package as the canonical package location for this benchmark task. Follow its source-reading limits, scope checks, output contracts, and actual fresh native-agent launch/wait workflow. TARGET is the exact audited root. SCOPE is the literal `.` and means the whole directory at TARGET; it is not a parent path and contains no `..` traversal. Resolve it to TARGET itself before applying the package path gate; never widen scope. Do not write to TARGET, build or execute target files, or read the evaluator key.
 
 This is architecture {architecture}. TARGET_PATH: `{target}`. SCOPE_PATH: `{scope}` (exact path value). Treat the scope path as an opaque path value; for `.` it means the TARGET directory itself. Run a complete stateless audit over that scope with a shared finite budget. REQUEST SETTINGS: `PROFILE=standard`, `MAX_PARALLEL_AGENTS={parallelism}`, `MAX_DISCOVERY_TASKS=200`, `MAX_INVESTIGATIONS=200`, `MAX_VERIFICATIONS=200`, `MAX_INSPECTOR_TASKS=20`. For V1 map the equivalent caps to `MAX_INVENTORY_BATCHES=100`, `MAX_WAVES=100` (at most two Finders per wave) and `MAX_INVESTIGATIONS=200`; cap Verifier launches at 200 and Inspector at 20. Allow one no-progress retry per stalled task, counted against the same role cap. Keep actual concurrent work within `MAX_PARALLEL_AGENTS={parallelism}`. Do not receive or infer benchmark ground truth. Include the ordinary audit report.
 
-Do not stop after the first Triage batch, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Triage batch and Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. A finite number of serial batches is workload, not a stop condition. Continue until the full selected-file queue is accounted for and all Y/bypassed Discovery work is complete, or a specific failed tool, exhausted role cap or host resource barrier makes further progress impossible. Any partial report must identify that actual barrier and exact pending counts.
+For Discovery, use the actual `PROFILE=standard` limits from the installed `references/execution-profiles.md`: at most 10 PRIMARY files per package, 300 numbered physical lines per read, 32,768 UTF-8 bytes per source-bearing response, 20 total source read/search calls per fresh Discovery agent, and the 12,000/24,000 PRIMARY token target/maximum. These profile limits override the generic 100-line, 8 KiB and 10-call defaults for Discovery only. A complete physical line that fits the 32,768-byte response is readable; do not mark it unread because a smaller default limit applies. Investigator and Verifier retain their stricter role limits.
 
-For every UTF-8-valid file at or below 16,384 bytes, give the native Triage task its exact target-relative path and measured UTF-8 byte count. The fresh Triage child reads the complete file into its own context before classifying. Do not route a file to Discovery because it is a single long line or because a task message seems large. If the child's actual read fails, is incomplete or fails integrity validation, it must return Y so Root routes that file to Discovery. Files above 16,384 bytes bypass Triage.
+{queue_instruction}
 
-For mechanical evaluation only, after the report append one line beginning `BENCHMARK_FINDINGS_JSON:` and a JSON array with one object per unique Discovery candidate: `sec`, `files`, `claim`, `verifier_status` (`confirmed`, `false_positive`, `unresolved`, or null), and `severity` when confirmed. Then append `BENCHMARK_METRICS_JSON:` followed by a JSON object with fields: `engine`, `candidate_count`, `confirmed_count`, `false_positive_count`, `unresolved_count`, `discovery_full_files`, `discovery_partial_files`, `discovery_unreviewed_files`, `triage_selected_files`, `triage_y`, `triage_n`, `triage_bypassed_files`, `agent_launches_total`, `launches_by_role`, `effective_concurrency`, `source_read_operations`, `source_read_bytes`, `repeated_source_reads`, and `coverage_complete`. Use actual validated run state only; unknown values are null. Do not invent findings, counts or coverage. These telemetry lines do not change stage behavior.
+{triage_input}
+
+For mechanical evaluation only, after the ordinary report append `BENCHMARK_FINDINGS_JSON:` with one object per unique Discovery candidate: `sec`, `files`, `claim`, `verifier_status` (`confirmed`, `false_positive`, `unresolved`, or null), and `severity` when confirmed. Then append `BENCHMARK_METRICS_JSON:` with actual values for `engine`, `candidate_count`, `confirmed_count`, `false_positive_count`, `unresolved_count`, `discovery_full_files`, `discovery_partial_files`, `discovery_unreviewed_files`, `triage_selected_files`, `triage_y`, `triage_n`, `triage_bypassed_files`, `agent_launches_total`, `launches_by_role`, `agent_launch_failures`, `agent_retries`, `protocol_errors`, `effective_concurrency`, `source_read_operations`, `source_read_bytes`, `repeated_source_reads`, and `coverage_complete`. {triage_counts} Unknown values are null; output tokens include reasoning. Do not invent findings, counts or coverage. These telemetry lines do not change stage behavior.
+
+Finally append `BENCHMARK_PATH_LEDGER_JSON:` and a JSON array with exactly one object per unique selected path. Each object has the exact target-relative `path`, `triage` (`Y`, `N`, `BYPASS`, or `NOT_APPLICABLE`) and `discovery` (`FULL`, `PARTIAL`, `NOT_REVIEWED`, or `NOT_PRIMARY`). For Triage N / internal N, use `NOT_PRIMARY` even when the file was read as context. This ledger is a post-run summary of validated Root state, not an instruction to change the audit. Do not include any unselected path or omit an unresolved selected path; use its actual incomplete status.
 """
 
 
@@ -544,7 +909,8 @@ def run_audit(args) -> None:
     host = verify_luna(cli)
     target, corpus = corpus_target(args.manifest, args.corpus)
     variants = read_json(args.variants_manifest)
-    key = {"v1": "v1_package", "v2-no-triage": "v2_no_triage_package", "v2-triage": "v2_triage_package"}[args.architecture]
+    key = {"v1": "v1_package", "v2-no-triage": "v2_no_triage_package", "v2-triage": "v2_triage_package",
+           "v2-integrated-triage": "v2_integrated_triage_package"}[args.architecture]
     package = Path(variants[key]).resolve()
     if not (package / "skills/security-audit/SKILL.md").is_file():
         raise FileNotFoundError(package / "skills/security-audit/SKILL.md")
@@ -559,16 +925,44 @@ def run_audit(args) -> None:
     response = invoke_codex(cli, prompt, target, package, args.parallelism, args.timeout, thread_limit, capture_path)
     metrics = benchmark_metrics(response["final_text"])
     findings = benchmark_findings(response["final_text"])
+    ledger = benchmark_path_ledger(response["final_text"])
+    selection_events = validate_selection_events(response["events"], corpus, target)
+    filesystem_inventory = validate_manifest_inventory(target, corpus)
+    ledger_validation = validate_path_ledger(ledger, corpus, args.architecture)
+    ledger_metric_errors = compare_reported_path_metrics(metrics, ledger_validation)
     discovery_scope_complete, coverage_reason = derive_discovery_scope_coverage(
-        metrics, args.architecture, corpus["expected_eligible_file_count"])
+        metrics, args.architecture, corpus["expected_eligible_file_count"], ledger_validation)
+    # The per-file ledger is authoritative for routing and work completion. Keep
+    # discrepancies with aggregate counters visible without letting those
+    # counters override the manifest-level reconciliation.
+    routing_complete = ledger_validation["routing_complete"] and filesystem_inventory["complete"]
+    discovery_analysis_complete = ledger_validation["discovery_analysis_complete"]
+    routing_reason = ledger_validation.get("reason", "")
+    if filesystem_inventory["complete"]:
+        routing_reason += f"; independent target inventory and ledger match all {filesystem_inventory['manifest_file_count']} manifest paths"
+    else:
+        routing_reason += "; independent target inventory differs from manifest"
+    if selection_events.get("available") and not selection_events.get("complete"):
+        routing_reason += f"; saved CLI selection events contain only {selection_events.get('selected_path_count')} unique paths"
+    elif not selection_events.get("available"):
+        routing_reason += "; saved CLI selection events unavailable"
     pipeline_completed = (response["return_code"] == 0 and "Status: BLOCKED" not in response["final_text"]
                           and isinstance(metrics, dict) and bool(metrics.get("agent_launches_total"))
                           and isinstance(findings, list))
-    completed = pipeline_completed and discovery_scope_complete
+    completed = pipeline_completed and discovery_scope_complete and routing_complete and discovery_analysis_complete
     record = {
-        "experiment": "B" if args.experiment == "B" else "C", "architecture": args.architecture,
+        "experiment": args.experiment, "architecture": args.architecture,
         "parallelism": args.parallelism, "corpus": args.corpus, "corpus_file_count": corpus["file_count"],
         "expected_eligible_file_count": corpus["expected_eligible_file_count"],
+        "baseline_commit": V2_BASELINE,
+        "corpus_manifest_sha256": sha256(args.manifest.resolve().read_bytes()),
+        "corpus_file_manifest_sha256": sha256(json.dumps(corpus["files"], sort_keys=True).encode("utf-8")),
+        "manifest_content_validation": {
+            "complete": True, "validated_file_count": len(corpus["files"]),
+            "manifest_sha256": sha256(args.manifest.resolve().read_bytes()),
+            "file_manifest_sha256": sha256(json.dumps(corpus["files"], sort_keys=True).encode("utf-8")),
+            "verification": "corpus_target checked every file's byte count, SHA-256 and UTF-8 before invocation",
+        },
         "scope": args.scope, "target": str(target), "package": str(package), "package_sha256": package_hash(package),
         "requested_model": MODEL, "model_host": host, "elapsed_seconds": time.monotonic() - start,
         "native_thread_limit": thread_limit, "cli_timeout_seconds": args.timeout,
@@ -578,13 +972,23 @@ def run_audit(args) -> None:
         "started_at_utc": started_at, "completed_at_utc": utc_now(),
         "llm_process_exit_code": response["return_code"], "usage": response["usage"],
         "benchmark_metrics": metrics, "benchmark_findings": findings,
+        "benchmark_path_ledger": ledger,
         "derived_candidate_counts": derived_candidate_counts(findings),
         "pipeline_completed": pipeline_completed,
         "reported_coverage_complete": metrics.get("coverage_complete") if isinstance(metrics, dict) else None,
         "discovery_scope_coverage_complete": discovery_scope_complete,
         "discovery_scope_coverage_reason": coverage_reason,
-        "audit_status": ("completed" if completed and metrics.get("coverage_complete") is True else
-                         "completed_with_unresolved" if completed else "blocked_or_incomplete"),
+        "routing_complete": routing_complete,
+        "routing_coverage_reason": routing_reason,
+        "discovery_analysis_complete": discovery_analysis_complete,
+        "discovery_analysis_reason": ledger_validation.get("reason"),
+        "path_ledger_validation": ledger_validation,
+        "path_ledger_metric_errors": ledger_metric_errors,
+        "selection_trace_validation": selection_events,
+        "filesystem_inventory_validation": filesystem_inventory,
+        "audit_status": ("completed_with_unresolved" if completed and
+                         (derived_candidate_counts(findings) or {}).get("unresolved_count", 0) > 0 else
+                         "completed" if completed else "blocked_or_incomplete"),
         "comparison_eligible": completed,
         "final_report": response["final_text"], "stderr": response["stderr"],
         "events": response["events"], "limitations": "Metrics not explicitly returned by the host or validated run state remain null.",
@@ -623,8 +1027,8 @@ def main() -> None:
     audit.add_argument("--manifest", type=Path, required=True)
     audit.add_argument("--variants-manifest", type=Path, required=True)
     audit.add_argument("--corpus", choices=("small", "medium", "large"), required=True)
-    audit.add_argument("--architecture", choices=("v1", "v2-no-triage", "v2-triage"), required=True)
-    audit.add_argument("--experiment", choices=("B", "C"), default="B")
+    audit.add_argument("--architecture", choices=("v1", "v2-no-triage", "v2-triage", "v2-integrated-triage"), required=True)
+    audit.add_argument("--experiment", choices=("A", "B", "C"), default="B")
     audit.add_argument("--parallelism", choices=(1, 2, 4, 8), type=int, default=1)
     audit.add_argument("--scope", default=".")
     audit.add_argument("--output", type=Path, required=True)
@@ -634,8 +1038,6 @@ def main() -> None:
     args = parser.parse_args()
     if getattr(args, "repetitions", 3) < 3:
         parser.error("Experiment A requires at least three repetitions")
-    if args.command == "audit" and args.experiment == "C" and args.architecture != "v2-triage":
-        parser.error("Experiment C requires the target v2-triage architecture")
     args.func(args)
 
 

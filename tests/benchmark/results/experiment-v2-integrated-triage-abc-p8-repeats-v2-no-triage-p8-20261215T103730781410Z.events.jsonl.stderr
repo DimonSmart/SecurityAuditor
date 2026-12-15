@@ -1,0 +1,132 @@
+Reading additional input from stdin...
+2026-12-15T10:37:30.974849Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T10:37:30.978215Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T10:39:32.289961Z ERROR codex_core::tools::router: error=agent_name must use only lowercase letters, digits, and underscores
+2026-12-15T10:40:25.168163Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T10:40:29.070650Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:38.614495Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:39.847276Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:43.857685Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:44.055569Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T10:40:47.732179Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:52.414072Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:40:52.511469Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:01.952485Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:10.330131Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:17.155389Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:36.331323Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:44.807193Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:46.185836Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:52.558185Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:53.886802Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:41:54.448232Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:42:15.492832Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:42:33.464338Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:42:40.120536Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:42:59.882157Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:12.756363Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:28.745651Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:35.031055Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:44.031589Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:45.699953Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700213Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700284Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700324Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700347Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700356Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.700516Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:45.855612Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:50.252855Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:50.732967Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:50.733434Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:50.733459Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.064299Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.271795Z  WARN codex_analytics::client: clearing analytics product attribution: queue is unavailable
+2026-12-15T10:43:51.273957Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.274311Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.274328Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.274529Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.274864Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.274897Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.280499Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.348358Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.411248Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:51.435649Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:56.743784Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:59.328224Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:43:59.328698Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:59.328828Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:59.328838Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:43:59.328858Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:03.668772Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:03.847784Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:03.848133Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.101593Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.152701Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.153888Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.159374Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.201872Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.206701Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.206753Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.207212Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.207233Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.616320Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.617711Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.668599Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.668668Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.669062Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:04.669082Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:08.798144Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:08.798684Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:08.798711Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:08.932394Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.336588Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.428030Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.512806Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.885014Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.922966Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.923472Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.925626Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:09.925644Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.150609Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.153993Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.169574Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.218313Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.218390Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.218923Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:10.218945Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.206545Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.230360Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.230419Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.230885Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.230908Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.406511Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:11.519331Z  WARN codex_analytics::client: dropping analytics events: queue is full
+2026-12-15T10:44:14.005686Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:44:30.287930Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-40d70927-1806-42e4-b141-8d4c090ae52d") missing_context="thread_connection"
+2026-12-15T10:44:31.678804Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:44:32.254428Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-efcaf6a7-1237-4d7e-8f52-a55985cceef4") missing_context="thread_connection"
+2026-12-15T10:44:35.317708Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-0b236c4e-fe8a-4c33-ba5f-4ac030125f76") missing_context="thread_connection"
+2026-12-15T10:44:35.963781Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-1862246d-85cf-49f3-b88a-80b90eb738c0") missing_context="thread_connection"
+2026-12-15T10:44:37.553074Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing item started notification thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 turn_id=01a27947-66ff-7d60-afb4-80cb8f7218ed item_id="call_2d14a357aa634a48a9adc9d5faad9e64"
+2026-12-15T10:44:37.553669Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-ff9bc117-771f-4895-b8f9-09bff7871004") missing_context="thread_connection"
+2026-12-15T10:44:39.111802Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-6384d6ad-8e79-4285-99ae-41d817b40686") missing_context="thread_connection"
+2026-12-15T10:44:42.052466Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:44:42.887286Z  WARN codex_analytics::reducer: dropping tool item analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=Some("exec-ac12c523-3383-444a-90ea-e7b50f8fb188") missing_context="thread_connection"
+2026-12-15T10:44:45.098627Z  WARN codex_analytics::reducer: dropping turn analytics event: missing analytics context thread_id=01a2794d-2f42-7950-9712-64ce73e369d1 turn_id=Some("01a2794d-2f6a-7f33-9760-8fcacbf1a341") review_id=None item_id=None missing_context="thread_connection"
+2026-12-15T10:44:50.885457Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:45:18.563114Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:45:20.125494Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T10:45:26.813479Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:45:29.244373Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T10:45:36.148290Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:46:10.504490Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:46:18.066093Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:46:54.768721Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:47:26.234518Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:47:27.646909Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T10:47:33.140956Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:47:37.428142Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:47:49.113242Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:48:05.299774Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9
+2026-12-15T10:49:41.480360Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a27947-61b6-7803-bd03-a54aa6bf2be9 error=invalid thread-store request: no rollout found for thread id 01a27947-61b6-7803-bd03-a54aa6bf2be9

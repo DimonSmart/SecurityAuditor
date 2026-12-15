@@ -9,6 +9,10 @@ import evaluate_results
 
 
 class HarnessTests(unittest.TestCase):
+    def test_variant_source_is_the_requested_declarative_v2_commit(self):
+        self.assertEqual(harness.V2_BASELINE, "920c91ad32f791205f6c712f60e73185d006272d")
+        self.assertEqual(harness.V1_BASELINE, "c4f5fa1ea7bd4f0f284ea3ed31c89bca7d54d8b4")
+
     def test_batch_byte_limits_are_inclusive_and_joint(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
@@ -152,6 +156,19 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(usage["output_tokens"], 20)
         self.assertEqual(usage["reasoning_tokens"], 7)
 
+    def test_benchmark_payload_parser_accepts_json_on_the_line_after_marker(self):
+        response = """BENCHMARK_FINDINGS_JSON:
+[]
+BENCHMARK_METRICS_JSON:
+{"coverage_complete":false,"candidate_count":0}
+BENCHMARK_PATH_LEDGER_JSON:
+[]"""
+        self.assertEqual(harness.benchmark_findings(response), [])
+        self.assertEqual(harness.benchmark_metrics(response), {
+            "coverage_complete": False, "candidate_count": 0,
+        })
+        self.assertEqual(harness.benchmark_path_ledger(response), [])
+
     def test_candidate_counts_are_derived_from_returned_findings(self):
         findings = [
             {"verifier_status": "confirmed"},
@@ -231,6 +248,22 @@ class HarnessTests(unittest.TestCase):
         }, "v2-triage", 250)
         self.assertTrue(covered)
 
+    def test_ledger_keeps_triage_n_out_of_discovery_unreviewed_count(self):
+        covered, reason = harness.derive_discovery_scope_coverage({
+            "triage_y": 17, "triage_n": 232, "triage_bypassed_files": 1,
+            "discovery_full_files": 18, "discovery_partial_files": 0,
+            "discovery_unreviewed_files": 232,
+        }, "v2-integrated-triage", 250, {
+            "discovery_analysis_complete": True,
+            "derived": {
+                "triage_n": 232, "routed_discovery_files": 18,
+                "discovery_full_files": 18, "discovery_partial_files": 0,
+                "discovery_unreviewed_files": 0,
+            },
+        })
+        self.assertTrue(covered)
+        self.assertIn("232 Triage N paths remain outside Discovery", reason)
+
     def test_missing_selected_file_makes_triage_coverage_incomplete(self):
         covered, reason = harness.derive_discovery_scope_coverage({
             "triage_y": 26, "triage_n": 222, "triage_bypassed_files": 1,
@@ -239,6 +272,108 @@ class HarnessTests(unittest.TestCase):
         }, "v2-triage", 250)
         self.assertFalse(covered)
         self.assertIn("do not account for the selected corpus", reason)
+
+    def test_integrated_triage_path_ledger_separates_routing_from_discovery(self):
+        corpus = {"files": [{"path": "Neutral.cs"}, {"path": "Risky.cs"}, {"path": "Large.cs"}]}
+        ledger = [
+            {"path": "Neutral.cs", "triage": "N", "discovery": "NOT_PRIMARY"},
+            {"path": "Risky.cs", "triage": "Y", "discovery": "FULL"},
+            {"path": "Large.cs", "triage": "BYPASS", "discovery": "FULL"},
+        ]
+        result = harness.validate_path_ledger(ledger, corpus, "v2-integrated-triage")
+        self.assertTrue(result["routing_complete"])
+        self.assertTrue(result["discovery_analysis_complete"])
+        self.assertEqual(result["derived"]["triage_filtered_files"], 1)
+        self.assertEqual(result["derived"]["discovery_full_files"], 2)
+        self.assertEqual(result["derived"]["routed_discovery_files"], 2)
+
+        metrics = {
+            **result["derived"], "coverage_complete": False,
+            "agent_launches_total": 1, "launches_by_role": {"discovery": 1},
+        }
+        self.assertEqual(harness.compare_reported_path_metrics(metrics, result), [])
+
+    def test_path_ledger_rejects_missing_duplicate_and_out_of_manifest_paths(self):
+        corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
+        ledger = [
+            {"path": "A.cs", "triage": "Y", "discovery": "FULL"},
+            {"path": "A.cs", "triage": "Y", "discovery": "FULL"},
+            {"path": "Outside.cs", "triage": "Y", "discovery": "FULL"},
+        ]
+        result = harness.validate_path_ledger(ledger, corpus, "v2-integrated-triage")
+        self.assertFalse(result["routing_complete"])
+        self.assertIn("B.cs", result["missing_paths"])
+        self.assertIn("Outside.cs", result["extra_paths"])
+        self.assertIn("A.cs", result["duplicate_paths"])
+
+    def test_selection_trace_reconciles_lexical_pages_against_manifest(self):
+        corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
+        events = [{"item": {"type": "command_execution", "command": "SELECTION_OUTPUT=lexical AFTER=",
+                            "aggregated_output": "A.cs\nB.cs\n"}}]
+        result = harness.validate_selection_events(events, corpus)
+        self.assertTrue(result["available"])
+        self.assertTrue(result["complete"])
+
+        events[0]["item"]["aggregated_output"] = "/tmp/audit/A.cs\n/tmp/audit/B.cs\n"
+        result = harness.validate_selection_events(events, corpus, Path("/tmp/audit"))
+        self.assertTrue(result["complete"])
+        events[0]["item"]["aggregated_output"] += "/tmp/elsewhere/A.cs\n"
+        result = harness.validate_selection_events(events, corpus, Path("/tmp/audit"))
+        self.assertFalse(result["complete"])
+        self.assertIn("/tmp/elsewhere/A.cs", result["extra_paths"])
+
+        events[0]["item"]["aggregated_output"] = "A.cs\nOutside.cs\n"
+        result = harness.validate_selection_events(events, corpus)
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["missing_paths"], ["B.cs"])
+        self.assertEqual(result["extra_paths"], ["Outside.cs"])
+
+        events = [{"item": {"type": "command_execution", "command": "rg --files --hidden",
+                            "aggregated_output": "A.cs\nB.cs\n"}}]
+        result = harness.validate_selection_events(events, corpus)
+        self.assertTrue(result["available"])
+        self.assertTrue(result["complete"])
+
+    def test_target_inventory_matches_full_manifest_independently_of_root_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "A.cs").write_text("a", encoding="utf-8")
+            (target / "B.cs").write_text("b", encoding="utf-8")
+            corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
+            result = harness.validate_manifest_inventory(target, corpus)
+            self.assertTrue(result["complete"])
+            self.assertEqual(result["actual_regular_file_count"], 2)
+            (target / "Outside.cs").write_text("x", encoding="utf-8")
+            result = harness.validate_manifest_inventory(target, corpus)
+            self.assertFalse(result["complete"])
+            self.assertEqual(result["extra_paths"], ["Outside.cs"])
+    def test_integrated_triage_prompt_forbids_separate_triage_launch(self):
+        prompt = harness.audit_prompt(Path("/integrated-package"), Path("/target"),
+                                      "v2-integrated-triage", 8, ".")
+        self.assertIn("Do not create a separate Triage task or model call", prompt)
+        self.assertIn("internal Triage", prompt)
+        self.assertIn("BENCHMARK_PATH_LEDGER_JSON", prompt)
+
+    def test_integrated_variant_preserves_investigator_and_verifier_instructions(self):
+        source = harness.ROOT / "dist/codex/plugins/security-auditor"
+        if not (source / "skills/security-audit/SKILL.md").is_file():
+            self.skipTest("Build Codex package before checking isolated integrated variant")
+        preserved = [
+            "references/source-reading.md",
+            "skills/security-internal-investigator/SKILL.md",
+            "skills/security-internal-verifier/SKILL.md",
+            "schemas/investigation.lines.md",
+            "schemas/verification.lines.md",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp) / "security-auditor"
+            import shutil
+            shutil.copytree(source, package)
+            original = {name: (package / name).read_bytes() for name in preserved}
+            harness.prepare_integrated_triage_package(package)
+            self.assertEqual(original, {name: (package / name).read_bytes() for name in preserved})
+            discovery = (package / "skills/security-internal-discovery/SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("shared references remain byte-identical for Investigator and Verifier", discovery)
 
 
 if __name__ == "__main__":

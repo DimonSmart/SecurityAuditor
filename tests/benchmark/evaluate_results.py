@@ -83,18 +83,24 @@ def score_audit(record: dict, key: dict) -> dict:
     true_confirmed = sum(i in matched_candidates and matched_candidates[i] in expected for i in confirmed_indices)
     false_confirmed = len(confirmed_indices) - true_confirmed
     metrics = record.get("benchmark_metrics") or {}
-    coverage_complete = metrics.get("coverage_complete") is True
     discovery_complete, coverage_reason = harness_coverage(record)
+    full_files = metrics.get("discovery_full_files")
+    partial_files = metrics.get("discovery_partial_files")
+    unreviewed_files = metrics.get("discovery_unreviewed_files")
+    expected_files = record.get("corpus_file_count")
+    coverage_complete = (isinstance(expected_files, int) and full_files == expected_files
+                         and partial_files == 0 and unreviewed_files == 0)
+    routing_complete = record.get("routing_complete", True)
+    discovery_analysis_complete = record.get("discovery_analysis_complete", discovery_complete)
     pipeline_complete = record.get("pipeline_completed")
     if pipeline_complete is None:
         pipeline_complete = (record.get("llm_process_exit_code") == 0
                              and "Status: BLOCKED" not in str(record.get("final_report", ""))
                              and bool(metrics.get("agent_launches_total")))
-    complete = bool(pipeline_complete and discovery_complete)
+    complete = bool(pipeline_complete and discovery_complete and routing_complete and discovery_analysis_complete)
     return {
         "comparison_eligible": complete,
-        "score_status": ("scored" if complete and metrics.get("coverage_complete") is True else
-                         "completed_with_unresolved" if complete else record.get("audit_status", "incomplete")),
+        "score_status": ("scored" if complete else record.get("audit_status", "incomplete")),
         "architecture": record.get("architecture"),
         "parallelism": record.get("parallelism"),
         "elapsed_seconds": record.get("elapsed_seconds"),
@@ -112,9 +118,12 @@ def score_audit(record: dict, key: dict) -> dict:
         "agent_launches_total": metrics.get("agent_launches_total"),
         "effective_concurrency": metrics.get("effective_concurrency"),
         "coverage_complete": coverage_complete,
+        "whole_scope_discovery_complete": coverage_complete,
         "reported_coverage_complete": metrics.get("coverage_complete"),
         "discovery_scope_coverage_complete": discovery_complete,
         "discovery_scope_coverage_reason": coverage_reason,
+        "routing_complete": routing_complete,
+        "discovery_analysis_complete": discovery_analysis_complete,
         "source_read_operations": metrics.get("source_read_operations"),
         "source_read_bytes": metrics.get("source_read_bytes"),
         "repeated_source_reads": metrics.get("repeated_source_reads"),
@@ -140,6 +149,11 @@ def pairwise_speedups(eligible: dict[str, dict]) -> dict[str, float | None]:
     with_triage = eligible.get("v2-triage", {}).get("elapsed_seconds")
     if no_triage and with_triage:
         paired["no_triage_over_triage_speedup"] = no_triage / with_triage
+    integrated = eligible.get("v2-integrated-triage", {}).get("elapsed_seconds")
+    if no_triage and integrated:
+        paired["integrated_over_no_triage_speedup"] = no_triage / integrated
+    if with_triage and integrated:
+        paired["integrated_over_separate_triage_speedup"] = with_triage / integrated
     v1 = eligible.get("v1", {}).get("elapsed_seconds")
     if v1:
         for name, value in (("v2-no-triage", no_triage), ("v2-triage", with_triage)):
@@ -199,7 +213,11 @@ def main() -> None:
     key = json.loads(key_data)
     audits = load_jsonl(RESULTS / "experiment-b-medium.jsonl")
     audits += load_jsonl(RESULTS / "experiment-c-medium.jsonl")
+    architecture_audits = load_jsonl(RESULTS / "experiment-v2-integrated-triage-abc-p8.jsonl")
+    audits += architecture_audits
     scores = [score_audit(row, key) for row in audits]
+    repeat_audits = load_jsonl(RESULTS / "experiment-v2-integrated-triage-abc-p8-repeats.jsonl")
+    repeat_scores = [score_audit(row, key) for row in repeat_audits]
     eligible = {row.get("architecture"): score_audit(row, key)
                 for row in audits if row.get("experiment") == "B"
                 and score_audit(row, key).get("comparison_eligible") is True}
@@ -236,8 +254,38 @@ def main() -> None:
         "triage_a_small_final_v2": per_variant,
         "full_audits": scores,
         "paired_experiment_b_speedups": paired,
+        "v2_three_architecture_comparison": {
+            "scope": "Only the new A/B/C Medium p8 runs are compared here.",
+            "runs": [
+                {**score_audit(row, key), "experiment": row.get("experiment"),
+                 "baseline_commit": row.get("baseline_commit"),
+                 "manifest_content_validation": row.get("manifest_content_validation"),
+                 "filesystem_inventory_validation": row.get("filesystem_inventory_validation"),
+                 "path_ledger_validation": row.get("path_ledger_validation")}
+                for row in architecture_audits
+            ],
+            "speedups": pairwise_speedups({
+                row.get("architecture"): score_audit(row, key)
+                for row in architecture_audits
+                if score_audit(row, key).get("comparison_eligible") is True
+            }),
+        },
+        "v2_repeat_runs": [
+            {**score, "experiment": audit.get("experiment"),
+             "baseline_commit": audit.get("baseline_commit"),
+             "package_sha256": audit.get("package_sha256"),
+             "corpus_manifest_sha256": audit.get("corpus_manifest_sha256"),
+             "manifest_content_validation": audit.get("manifest_content_validation"),
+             "path_ledger_validation": audit.get("path_ledger_validation"),
+             "filesystem_inventory_validation": audit.get("filesystem_inventory_validation")}
+            for audit, score in zip(repeat_audits, repeat_scores)
+        ],
         "experiment_c_concurrency": concurrency_summary(audits, scores),
-        "scoring_method": "Mechanical file-basename/SEC and narrow claim keyword mapping against evaluator labels; only coverage-complete, comparison-eligible runs receive recall/precision or speedup scores.",
+        "scoring_method": (
+            "Mechanical file-basename/SEC and narrow claim keyword mapping against evaluator labels; "
+            "scores require manifest-complete routing and full Discovery analysis of every routed Y/bypass file. "
+            "Whole-scope Discovery coverage is reported separately so Triage N is never counted as reviewed."
+        ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

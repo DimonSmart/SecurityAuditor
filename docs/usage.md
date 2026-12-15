@@ -16,7 +16,18 @@ $security-scanner GOAL=hypothesis HYPOTHESIS="..."
 
 In Claude Code, use the same arguments with `/security-auditor:security-scanner`. `security-audit` is the canonical Skill; `security-scanner` is its public alias. With no TARGET, use the current workspace. SCOPE defaults to `.` and never expands beyond the authorized target.
 
-Every standard audit runs the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. V2 is the only audit algorithm. Every selected file goes directly to bounded Discovery.
+Every standard audit runs the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. V2 is the only standard audit algorithm. Every selected file goes directly to bounded Discovery.
+
+## Fast Scan (Autonomous Scan)
+
+```text
+$security-fast-scan
+$security-fast-scan TARGET="/path/to/project" SCOPE=src
+```
+
+In Claude Code, use `/security-auditor:security-fast-scan` with the same target and scope. No native subagent capability is required. The current model chooses what source to inspect and how to investigate findings from the supplied security checklist. Fast Scan is stateless, returns its report in the session, and does not accept orchestrated MODE, GOAL, SCAN_MODE, OUTPUT or budget options. It neither reads nor writes history or SEC completion receipts.
+
+The report contains source-supported findings, severity, CWE where applicable, actual file/line evidence, impact and remediation, and discloses inspected areas and limits. It is explicitly not independently verified or exhaustive. The same read-only and authorized-scope boundaries apply.
 
 ## Goals and options
 

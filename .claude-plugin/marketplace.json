@@ -7,8 +7,8 @@
     {
       "name": "security-auditor",
       "source": "./plugins/security-auditor",
-      "description": "Declarative multi-agent security review",
-      "version": "0.14.4"
+      "description": "Declarative orchestrated security review and autonomous Fast Scan",
+      "version": "0.14.5"
     }
   ]
 }

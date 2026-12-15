@@ -16,8 +16,8 @@ $marker = Join-Path $InstallRoot '.security-auditor-owned.json'
 $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
-$dirs = @('.codex-plugin','skills','rules','schemas','roles','references')
-$roles = @('inventory-coordinator','inventory','map','scheduler','file-scanner','authentication','injection','xss','files','network','configuration','mobile','ai','privacy','resilience','investigator','verifier','inspector')
+$dirs = @('.codex-plugin','skills','rules','schemas','references')
+$roles = @('discovery','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -56,17 +56,14 @@ function Assert-Package([string]$path) {
     }
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
-    foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','skills/security-fast-scan/SKILL.md','references/root-guardrails.md','references/source-locations.md',
-        'references/root-full-workflow.md','references/run-coordination.md','references/file-priority.md','references/scheduler-plan.md',
-        'references/root-history-workflow.md','references/root-inventory-workflow.md','references/file-scanner-evidence.md',
-        'references/platform-delegation.md','references/source-reading.md',
+    foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
+        'references/root-v2-workflow.md','references/execution-profiles.md','rules/discovery-threat-map.md','schemas/discovery-results.lines.md',
+        'references/file-priority.md','references/root-history-workflow.md','references/platform-delegation.md','references/source-reading.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md','rules/file-priority-signals.md','rules/file-eligibility.md',
-        'schemas/surface-inventory.lines.md','schemas/inventory-coordinator-results.lines.md','schemas/finder-results.lines.md','schemas/file-scanner-results.lines.md','schemas/threat-model.lines.md',
-        'schemas/investigation.lines.md','schemas/verification.lines.md',
-        'roles/01-authentication.md','roles/10-resilience.md','roles/verifier.md')) {
+        'schemas/investigation.lines.md','schemas/verification.lines.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $path $file) -PathType Leaf)) { throw "Missing package asset $file" }
     }
-    foreach ($publicSkill in @('security-audit','security-scanner','security-fast-scan')) {
+    foreach ($publicSkill in @('security-audit','security-scanner')) {
         $skillText = Get-Content -LiteralPath (Join-Path $path "skills/$publicSkill/SKILL.md") -Raw
         if (-not ($skillText -match "(?m)^name: $publicSkill\r?$")) { throw "Invalid public Skill $publicSkill" }
     }
@@ -78,21 +75,7 @@ function Assert-Package([string]$path) {
             -not ($content -match '(?m)^description:') -or
             -not ($content -match '(?m)^# security-internal-')) { throw "Incomplete internal Skill $role" }
     }
-    $inventoryProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/surface-inventory.lines.md') -Raw
-    $coordinatorProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/inventory-coordinator-results.lines.md') -Raw
-    foreach ($token in @('STATUS partial','USED_BATCHES','ENTRIES','HTTP_ENTRIES','BOUNDARIES','SURFACE Snnnn','PENDING','LIMIT')) {
-        if (-not $coordinatorProtocol.Contains($token)) { throw "Invalid Inventory Coordinator line protocol: missing $token" }
-    }
-    $finderProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/finder-results.lines.md') -Raw
-    $locationProtocol = Get-Content -LiteralPath (Join-Path $path 'references/source-locations.md') -Raw
-    foreach ($token in @('F<TAB>','E<TAB>','B<TAB>','FOR=','END','MORE<TAB>')) {
-        if (-not $inventoryProtocol.Contains($token)) { throw "Invalid Inventory line protocol: missing $token" }
-    }
-    $fileScannerProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/file-scanner-results.lines.md') -Raw
-    foreach ($token in @('CHECK SEC-XXX COMPLETE','OUTCOME','USED FINDERS','END complete')) {
-        if (-not $fileScannerProtocol.Contains($token)) { throw "Invalid File Scanner line protocol: missing $token" }
-    }
-    foreach ($name in @('threat-model','investigation','verification')) {
+    foreach ($name in @('investigation','verification')) {
         $protocol = Get-Content -LiteralPath (Join-Path $path "schemas/$name.lines.md") -Raw
         if (-not ($protocol.Contains('STATUS') -or $protocol.Contains('NO_PRIORITIES'))) {
             throw "Invalid $name line protocol"
@@ -289,7 +272,7 @@ try {
     if ($movedOld) { Remove-Item -LiteralPath $backup -Recurse -Force }
     Write-Output "Verified Codex installation: $pluginId"
     Write-Output "Marketplace: $InstallRoot"
-    Write-Output 'Restart Codex or open a new session to use $security-scanner (or $security-audit) and $security-fast-scan.'
+    Write-Output 'Restart Codex or open a new session to use $security-scanner (or $security-audit).'
     Warn-OldRoles
 } catch {
     $reason = $_.Exception.Message

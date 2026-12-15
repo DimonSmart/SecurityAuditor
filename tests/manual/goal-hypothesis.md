@@ -1,27 +1,21 @@
-# GOAL=hypothesis isolation — native Codex manual acceptance (NOT RUN)
+# Native regression: focused hypothesis isolation
 
-Use an authorized **read-only external** ASP.NET Core target with `Program.cs` calling `AddControllers()` and `MapControllers()`, and a controller with two reachable endpoints: `GET /api/files/read` calling `File.ReadAllText(path)` and `DELETE /api/files/delete` calling `File.Delete(path)`. Use the real installed plugin, native generic subagents, actual returned handles and flat protocol records. Do not execute the target, fake role results or mark tests PASS from these instructions.
+Use an authorized read-only target with two independently reachable file operations, one `GET` that reads a caller-provided path and one `DELETE` that deletes a caller-provided path. Use the installed V2 plugin, `gpt-6-luna`, actual generic native agents and returned handles. Never execute the target or fabricate stage results.
 
-Run these two commands with the same target, scope and small-model/budget setup:
+Run separate fresh sessions with identical scope and finite budgets:
 
 ```text
-$security-scanner MODE=full SCAN_MODE=FullScan GOAL=hypothesis HYPOTHESIS="GET endpoint reads a file at the user-provided path without directory containment" MAX_WAVES=8 MAX_INVESTIGATIONS=4
-$security-scanner MODE=full SCAN_MODE=FullScan GOAL=hypothesis HYPOTHESIS="DELETE endpoint deletes a file at the user-provided path without directory containment" MAX_WAVES=8 MAX_INVESTIGATIONS=4
+$security-scanner TARGET=<fixture> SCOPE=src GOAL=hypothesis HYPOTHESIS="GET endpoint reads a user path without directory containment"
+$security-scanner TARGET=<fixture> SCOPE=src GOAL=hypothesis HYPOTHESIS="DELETE endpoint deletes a user path without directory containment"
 ```
 
 ## Required observations
 
-1. **Exact handoff:** Inspect Root → Scheduler → File Scanner assignment and File Scanner → Finder assignment. Scanner must receive `GOAL=hypothesis` plus unchanged `HYPOTHESIS` (and TYPE when given); Finder must receive `goal_mode=hypothesis` and unchanged `vulnerability_focus`. Investigator and Verifier, when spawned, receive the same bounded claim. No invented hypothesis_location.
-2. **Read only:** In the GET-focused run, Finder may read the DELETE method as CONTEXT but must not emit independent delete FINDING/REVIEW; Scanner must not spawn a delete Investigator/Verifier or emit delete OUTCOME or `SURFACE ... verified`. Deletion spends no investigation slots. An unrelated DELETE Surface may remain Inventory-only; forwarding a hint is not evidence of review.
-3. **Reverse isolation:** In the DELETE-focused run, the GET read flow must not produce its own FINDING/REVIEW/OUTCOME or investigator work.
-4. **Two checks, one cause:** SEC-031 and SEC-032 may both be assigned to the focused input flow; multiple records for the same cause must be deduplicated. Match requested flow before candidate handoff, not just the SEC ID.
-5. **Negative goal:** Without controller registration, only positive inspected route/caller evidence can refute the *requested* reachability hypothesis; an absent finding, partial inventory or incomplete source cannot produce refuted. No unrelated candidate can settle the goal.
-6. **Missing focus:** When a focused File Scanner receives a missing or corrupted HYPOTHESIS/TYPE in its assignment, no Finder is spawned, the result is blocked and Root must not mark findings, Surface states or full-file progress; when `FOCUS` acknowledgment is missing/wrong under an otherwise focused run, Root rejects it. This is a manual delegated-protocol fault-injection check, not a fabricated audit result.
-7. **No whole-SEC credit:** For both focused runs Scanner must emit `FOCUS hypothesis` and only `CHECK ... PARTIAL` plus `LIMIT ... goal-limited`; an independently confirmed focused outcome may coexist. `reviewed-files.txt` remains empty after FullScan reset, even if FINDING history has terminal in-goal review entries. No full-SEC CONTINUE credit.
-8. **Unfocused and count unchanged:** Compare an ordinary `MODE=full` and `GOAL=count COUNT=1` run on the same fixture. Neither gets FOCUS or vulnerability_focus; both remain eligible to investigate GET and DELETE until the first independent confirmation in the count run. No artificial type filter, no change to Finder or investigation budgets.
-9. **Subtype filter:** For `GOAL=type TYPE="SQL Injection"` on an appropriate fixture, only that subtype is considered even within a broader canonical SEC group; expect `FOCUS type`, not broad SEC completion or a whole-SEC history receipt.
-10. **Surface attribution:** A focused read investigation may promote the GET Surface only when a genuine Finder REVIEW + candidate-to-entry association and native Investigator/Verifier evidence exist. Unrelated surfaces must not be promoted by a context read or an out-of-scope finding.
-11. **Focused missing DONE/ASSESSED regression:** On the same GET-read fixture, observe a genuine focused Finder returning just two source-backed FINDING blocks (SEC-031, SEC-032) and an authentic REVIEW S0002 but no DONE or ASSESSED. File Scanner must accept the in-goal candidate/REVIEW on their own provenance/numbered-source evidence and pursue a fresh Investigator and independent Verifier. If those pass their proof gates, emit FOCUS hypothesis, supported OUTCOME confirmed and SURFACE S0002 verified, CHECK SEC-031/032 PARTIAL, a goal-limited LIMIT for each, and END partial. No DELETE investigation and no reviewed-files.txt receipt. Do not count the same read root cause twice.
-12. **Negative gates preserved:** Repeat with a missing native Finder result, invalid source coordinate, unobserved caller/guard or out-of-SCOPE evidence. Candidate and verification must not be credited without valid material proof even in focused mode. In contrast, comprehensive GOAL=none|count must still require DONE/ASSESSED before granting any whole-file SEC COMPLETE and reviewed-files.txt history.
+1. Root preserves the exact hypothesis through Discovery, Investigator and independent Verifier. Only the requested flow advances; the other endpoint may be context when in scope but does not produce an independent candidate or investigation.
+2. A claim is confirmed only when the independent Verifier observes the full relevant actor/input/guard/sink/impact chain. A fixed path or positive containment check is a negative control.
+3. Missing route evidence, unreadable callers, invalid anchors and out-of-scope dependencies remain unknown. They cannot establish reachability, counterevidence or confirmation.
+4. Repeated SEC labels for one root cause are deduplicated. A candidate from a partial Discovery result may be investigated, but partial work does not become whole-file coverage.
+5. A missing or malformed focus is rejected before unrelated delegation. A focused result cannot create a whole-file Discovery receipt.
+6. `GOAL=count` remains unfocused and stop-only. It does not get the hypothesis filter or change candidate selection.
 
-Record the actual plugin version, TARGET/SCOPE, model, goal, child handles, FINDING/REVIEW and Scanner records, stop reason, budgets, available traces and history before/after. The plan is NOT a claim that native acceptance has run.
+Record TARGET/SCOPE, model, role Skills and handles, exact focus, candidate and verifier outcomes, coverage and unresolved work. Mark unavailable host traces as unavailable; do not infer success from a narrative alone.

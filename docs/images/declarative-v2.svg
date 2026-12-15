@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="470" viewBox="0 0 1240 470" role="img" aria-labelledby="title desc">
+  <title id="title">SecurityAuditor V2 native audit pipeline</title>
+  <desc id="desc">File Selection leads directly to Universal Discovery, Investigator, and an independent Verifier. Inspector is an exceptional focused check. Up to eight native agents run concurrently when supported.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#526b82"/></marker>
+    <style>
+      .label { font: 600 18px system-ui, sans-serif; fill: #18324a; text-anchor: middle; }
+      .sub { font: 13px system-ui, sans-serif; fill: #36556f; text-anchor: middle; }
+      .flow { stroke: #526b82; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1240" height="470" rx="18" fill="#f4f7fa"/>
+  <text x="620" y="46" text-anchor="middle" style="font:700 25px system-ui,sans-serif;fill:#18324a">SecurityAuditor V2 — one standard pipeline</text>
+  <g stroke="#8ea5b8" stroke-width="1.5">
+    <rect x="35" y="125" width="190" height="106" rx="12" fill="#ffffff"/>
+    <rect x="275" y="125" width="270" height="106" rx="12" fill="#dcecf6"/>
+    <rect x="595" y="125" width="220" height="106" rx="12" fill="#ffffff"/>
+    <rect x="865" y="125" width="340" height="106" rx="12" fill="#e3f2e7"/>
+    <rect x="635" y="310" width="205" height="70" rx="11" fill="#fff7de"/>
+    <rect x="900" y="310" width="250" height="70" rx="11" fill="#ffffff"/>
+  </g>
+  <g class="flow">
+    <path d="M225 178H265"/><path d="M545 178H585"/><path d="M815 178H855"/>
+    <path d="M705 231V300"/>
+  </g>
+  <g class="label">
+    <text x="130" y="163">File Selection</text>
+    <text x="410" y="163">Universal Discovery</text>
+    <text x="705" y="163">Investigator</text>
+    <text x="1035" y="163">Independent Verifier</text>
+    <text x="737" y="340">Inspector</text>
+    <text x="1025" y="340">Up to 8 native agents</text>
+  </g>
+  <g class="sub">
+    <text x="130" y="190">Deterministic order · scope</text><text x="130" y="208">all eligible files retained</text>
+    <text x="410" y="190">Each selected file goes directly</text><text x="410" y="208">candidate analysis · primary coverage</text>
+    <text x="705" y="190">Independent source trace</text><text x="705" y="208">actor · input · guard · impact</text>
+    <text x="1035" y="190">Fresh context · own evidence</text><text x="1035" y="208">confirm · false positive · unresolved</text>
+    <text x="737" y="365">One specific evidence gap</text>
+    <text x="1025" y="365">When host and model support it</text>
+  </g>
+  <text x="620" y="428" text-anchor="middle" style="font:14px system-ui,sans-serif;fill:#36556f">Fresh native agent tasks · read-only target · incomplete evidence stays unresolved</text>
+</svg>

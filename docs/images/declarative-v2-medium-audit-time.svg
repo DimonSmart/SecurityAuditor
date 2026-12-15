@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="450.0" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="700">Historical Experiment B · Medium corpus · Full audit time</text>
+<line x1="80" y1="348.0" x2="872" y2="348.0" stroke="#d7dee8"/>
+<text x="68" y="352.0" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">0.0</text>
+<line x1="80" y1="290.8" x2="872" y2="290.8" stroke="#d7dee8"/>
+<text x="68" y="294.8" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">745.0</text>
+<line x1="80" y1="233.6" x2="872" y2="233.6" stroke="#d7dee8"/>
+<text x="68" y="237.6" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">1490.0</text>
+<line x1="80" y1="176.4" x2="872" y2="176.4" stroke="#d7dee8"/>
+<text x="68" y="180.4" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">2235.0</text>
+<line x1="80" y1="119.2" x2="872" y2="119.2" stroke="#d7dee8"/>
+<text x="68" y="123.2" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">2980.0</text>
+<line x1="80" y1="62.0" x2="872" y2="62.0" stroke="#d7dee8"/>
+<text x="68" y="66.0" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">3725.0</text>
+<text x="20" y="205.0" transform="rotate(-90 20 205.0)" text-anchor="middle" font-family="Arial,sans-serif" font-size="14">Seconds</text>
+<rect x="242.0" y="219.5" width="72.0" height="128.5" rx="4" fill="#7c3aed"/>
+<text x="278.0" y="211.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">1673.9</text>
+<text x="278.0" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">v2-no-triage</text>
+<rect x="638.0" y="62.1" width="72.0" height="285.9" rx="4" fill="#7c3aed"/>
+<text x="674.0" y="54.1" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">3723.4</text>
+<text x="674.0" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">v2-triage</text>
+<text x="450.0" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Mean across completed, eligible runs only</text>
+</svg>

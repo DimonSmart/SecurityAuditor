@@ -8,11 +8,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GROUPS = ("skills", "roles", "references", "rules", "schemas")
-ROLE_NAMES = ("ai authentication configuration file-scanner files injection inspector "
-              "inventory-coordinator inventory investigator map mobile network privacy "
-              "resilience scheduler verifier xss").split()
-SKILLS = {"security-audit", "security-scanner", "security-fast-scan"} | {"security-internal-" + r for r in ROLE_NAMES}
+GROUPS = ("skills", "references", "rules", "schemas")
+ROLE_NAMES = "discovery inspector investigator verifier".split()
+SKILLS = {"security-audit", "security-scanner"} | {"security-internal-" + r for r in ROLE_NAMES}
 TOKEN = re.compile(r"\{\{[A-Z_]+\}\}")
 HOST_ONLY = re.compile(r"\b(?:Codex|Claude Code|fork_turns|sandbox_permissions|require_escalated|spawn_agent|wait_agent)\b", re.I)
 
@@ -102,6 +100,15 @@ def validate(platform, destination, version):
     for rel in ("rules/security-code-audit-checklist.md", "rules/sec-to-cwe.md"):
         ids = set(re.findall(r"\bSEC-\d{3}\b", read(plugin / rel)))
         check(ids == {f"SEC-{i:03d}" for i in range(1,75)}, f"SEC mismatch: {rel}")
+    canonical = read(plugin / "rules/security-code-audit-checklist.md")
+    threat_map = read(plugin / "rules/discovery-threat-map.md")
+    titles = re.findall(r"(?m)^- \[ \] \*\*(SEC-\d{3} — .+?)\*\*", canonical)
+    mapped = re.findall(r"(?m)^- (SEC-\d{3} — .+)$", threat_map)
+    check(len(titles) == 74 and mapped == titles, "Discovery threat map drift")
+    for rel in ("references/root-v2-workflow.md", "references/execution-profiles.md",
+                "references/root-history-workflow.md", "schemas/discovery-results.lines.md",
+                "schemas/investigation.lines.md", "schemas/verification.lines.md"):
+        check((plugin / rel).is_file(), f"Missing V2 resource: {rel}")
     manifest_path = plugin / (".codex-plugin" if platform == "codex" else ".claude-plugin") / "plugin.json"
     market_path = destination / (".agents/plugins" if platform == "codex" else ".claude-plugin") / "marketplace.json"
     manifest = json.loads(read(manifest_path))

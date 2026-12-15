@@ -1,0 +1,6 @@
+Reading additional input from stdin...
+2026-12-15T03:56:24.683471Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T03:56:24.706428Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T03:58:38.350006Z  WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem backend=seatbelt reason=operation_not_permitted path=unknown
+2026-12-15T03:59:25.107211Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a277d8-28c2-7e11-858e-cc994f478792 error=invalid thread-store request: no rollout found for thread id 01a277d8-28c2-7e11-858e-cc994f478792
+2026-12-15T04:29:32.508432Z  WARN codex_core::responses_retry: stream disconnected - retrying sampling request (1/5 in 205ms)... turn_id=01a277d8-2c82-7a40-b9a2-5afdf35e96b4 retries=1 max_retries=5 sampling_error=stream disconnected before completion: idle timeout waiting for websocket

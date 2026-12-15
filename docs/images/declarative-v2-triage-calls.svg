@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="450.0" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="700">Experiment A · Small corpus · LLM requests</text>
+<line x1="80" y1="348.0" x2="872" y2="348.0" stroke="#d7dee8"/>
+<text x="68" y="352.0" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">0.0</text>
+<line x1="80" y1="290.8" x2="872" y2="290.8" stroke="#d7dee8"/>
+<text x="68" y="294.8" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">6.0</text>
+<line x1="80" y1="233.6" x2="872" y2="233.6" stroke="#d7dee8"/>
+<text x="68" y="237.6" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">12.0</text>
+<line x1="80" y1="176.4" x2="872" y2="176.4" stroke="#d7dee8"/>
+<text x="68" y="180.4" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">18.0</text>
+<line x1="80" y1="119.2" x2="872" y2="119.2" stroke="#d7dee8"/>
+<text x="68" y="123.2" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">24.0</text>
+<line x1="80" y1="62.0" x2="872" y2="62.0" stroke="#d7dee8"/>
+<text x="68" y="66.0" text-anchor="end" font-family="Arial,sans-serif" font-size="12" fill="#475569">30.0</text>
+<text x="20" y="205.0" transform="rotate(-90 20 205.0)" text-anchor="middle" font-family="Arial,sans-serif" font-size="14">Requests per run</text>
+<rect x="101.5" y="71.5" width="70.1" height="276.5" rx="4" fill="#0f766e"/>
+<text x="136.6" y="63.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">29.0</text>
+<text x="136.6" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A1</text>
+<rect x="214.6" y="281.3" width="70.1" height="66.7" rx="4" fill="#0f766e"/>
+<text x="249.7" y="273.3" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">7.0</text>
+<text x="249.7" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A2</text>
+<rect x="327.8" y="252.7" width="70.1" height="95.3" rx="4" fill="#0f766e"/>
+<text x="362.9" y="244.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">10.0</text>
+<text x="362.9" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A3</text>
+<rect x="440.9" y="271.7" width="70.1" height="76.3" rx="4" fill="#0f766e"/>
+<text x="476.0" y="263.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">8.0</text>
+<text x="476.0" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A4</text>
+<rect x="554.1" y="271.7" width="70.1" height="76.3" rx="4" fill="#0f766e"/>
+<text x="589.1" y="263.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">8.0</text>
+<text x="589.1" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A5</text>
+<rect x="667.2" y="290.8" width="70.1" height="57.2" rx="4" fill="#0f766e"/>
+<text x="702.3" y="282.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">6.0</text>
+<text x="702.3" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A6</text>
+<rect x="780.4" y="309.9" width="70.1" height="38.1" rx="4" fill="#0f766e"/>
+<text x="815.4" y="301.9" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#1e293b">4.0</text>
+<text x="815.4" y="372" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700">A7</text>
+<text x="450.0" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Mean across completed, eligible runs only</text>
+</svg>

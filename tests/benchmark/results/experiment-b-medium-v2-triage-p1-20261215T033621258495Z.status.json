@@ -1,0 +1,13 @@
+{
+  "run_id": "20261215T033621258495Z",
+  "experiment": "B",
+  "architecture": "v2-triage",
+  "corpus": "medium",
+  "requested_model": "gpt-6-luna",
+  "status": "aborted_before_completion",
+  "reason": "During startup, File Selection used a source-code-only extension filter and omitted eligible appsettings.json. The run was interrupted to fix the product workflow's lexical fallback before collecting benchmark results.",
+  "comparison_eligible": false,
+  "metrics": null,
+  "stream_capture_path": "experiment-b-medium-v2-triage-p1-20261215T033621258495Z.events.jsonl",
+  "stderr_capture_path": "experiment-b-medium-v2-triage-p1-20261215T033621258495Z.events.jsonl.stderr"
+}

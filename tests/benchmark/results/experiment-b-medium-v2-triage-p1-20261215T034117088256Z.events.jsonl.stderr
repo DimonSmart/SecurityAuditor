@@ -1,0 +1,7 @@
+Reading additional input from stdin...
+2026-12-15T03:41:17.286519Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T03:41:17.290114Z  WARN codex_rollout::list: state db discrepancy during find_thread_path_by_id_str_in_subdir: falling_back
+2026-12-15T03:43:07.448906Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a277ca-5038-7b91-b789-445285366ae6 error=invalid thread-store request: no rollout found for thread id 01a277ca-5038-7b91-b789-445285366ae6
+2026-12-15T03:43:59.893389Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a277ca-5038-7b91-b789-445285366ae6 error=invalid thread-store request: no rollout found for thread id 01a277ca-5038-7b91-b789-445285366ae6
+2026-12-15T03:44:31.147473Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a277ca-5038-7b91-b789-445285366ae6 error=invalid thread-store request: no rollout found for thread id 01a277ca-5038-7b91-b789-445285366ae6
+2026-12-15T03:45:06.983482Z  WARN codex_core::hook_runtime: failed to resolve parent transcript path for subagent hook parent_thread_id=01a277ca-5038-7b91-b789-445285366ae6 error=invalid thread-store request: no rollout found for thread id 01a277ca-5038-7b91-b789-445285366ae6

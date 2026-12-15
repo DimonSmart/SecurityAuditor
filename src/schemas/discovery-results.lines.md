@@ -1,6 +1,6 @@
-# Discovery results (fast only)
+# Universal Discovery results
 
-Input is a fresh native assignment: MODE=fast, TASK_ID, ROLE_SKILL, TARGET, SCOPE, PROFILE, effective read limits, GOAL, exact TYPE/HYPOTHESIS when required, one or more PRIMARY relative/path:start-end (physical inclusive intervals), optional HINT category and CONTEXT path/range. Paths with spaces are literal: parse a coordinate from its final colon and numeric suffix; for ENTRY/BOUNDARY use the delimiter " | ". Never pass full source. Empty files are handled by Root metadata, not fake numbered ranges.
+Input is a fresh native assignment: TASK_ID, ROLE_SKILL, TARGET, SCOPE, PROFILE, effective read limits, GOAL, exact TYPE/HYPOTHESIS when required, one or more PRIMARY relative/path:start-end (physical inclusive intervals), optional HINT category and CONTEXT path/range. Paths with spaces are literal: parse a coordinate from its final colon and numeric suffix; for ENTRY/BOUNDARY use the delimiter " | ". Never pass full source when bounded numbered reads are required. Empty files are handled by Root metadata, not fake numbered ranges.
 
 Output is plain UTF-8 lines, no fences. Example grammar (not evidence):
 

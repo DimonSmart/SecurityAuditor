@@ -4,7 +4,6 @@ Navigation index only; canonical definitions are in `rules/security-code-audit-c
 
 ## 1. Аутентификация и авторизация
 
-Specialist reference: `roles/01-authentication.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-001 — Обход аутентификации.
 - SEC-002 — Проверка токенов.
@@ -22,7 +21,6 @@ Specialist reference: `roles/01-authentication.md`. In fast candidate review use
 
 ## 2. Входные данные и инъекции
 
-Specialist reference: `roles/02-injection.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-014 — Серверная валидация.
 - SEC-015 — Инъекции в запросы.
@@ -35,7 +33,6 @@ Specialist reference: `roles/02-injection.md`. In fast candidate review use rele
 
 ## 3. XSS и отображаемое содержимое
 
-Specialist reference: `roles/03-xss.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-022 — Stored и reflected XSS.
 - SEC-023 — DOM-based XSS.
@@ -47,7 +44,6 @@ Specialist reference: `roles/03-xss.md`. In fast candidate review use relevant d
 
 ## 4. Файлы и файловая система
 
-Specialist reference: `roles/04-files.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-029 — Неограниченная загрузка файлов.
 - SEC-030 — Доверие к метаданным файлов.
@@ -59,7 +55,6 @@ Specialist reference: `roles/04-files.md`. In fast candidate review use relevant
 
 ## 5. URL, сеть, токены и соединения
 
-Specialist reference: `roles/05-network.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-036 — Server-Side Request Forgery (SSRF).
 - SEC-037 — Обход сетевых ограничений.
@@ -71,7 +66,6 @@ Specialist reference: `roles/05-network.md`. In fast candidate review use releva
 
 ## 6. Конфигурация и защита приложения
 
-Specialist reference: `roles/06-configuration.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-043 — Секреты в коде и конфигурации.
 - SEC-044 — Несогласованность окружений.
@@ -84,7 +78,6 @@ Specialist reference: `roles/06-configuration.md`. In fast candidate review use 
 
 ## 7. Мобильные приложения и WebView
 
-Specialist reference: `roles/07-mobile.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-051 — Источник сообщений WebView.
 - SEC-052 — Навигация WebView.
@@ -97,7 +90,6 @@ Specialist reference: `roles/07-mobile.md`. In fast candidate review use relevan
 
 ## 8. AI, LLM и агентские инструменты
 
-Specialist reference: `roles/08-ai.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-059 — Prompt Injection.
 - SEC-060 — Разделение доверенных инструкций и данных.
@@ -108,7 +100,6 @@ Specialist reference: `roles/08-ai.md`. In fast candidate review use relevant do
 
 ## 9. Журналирование, ошибки и конфиденциальность
 
-Specialist reference: `roles/09-privacy.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-065 — Утечки через журналы.
 - SEC-066 — Избыточная диагностика.
@@ -118,7 +109,6 @@ Specialist reference: `roles/09-privacy.md`. In fast candidate review use releva
 
 ## 10. Устойчивость к ошибкам и исчерпанию ресурсов
 
-Specialist reference: `roles/10-resilience.md`. In fast candidate review use relevant domain knowledge only, not the Finder's task/output/coverage instructions.
 
 - SEC-070 — Неограниченный объём операций.
 - SEC-071 — Отсутствие ограничения частоты.

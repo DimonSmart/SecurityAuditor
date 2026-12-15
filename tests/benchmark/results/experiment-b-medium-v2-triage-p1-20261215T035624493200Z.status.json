@@ -1,0 +1,13 @@
+{
+  "run_id": "20261215T035624493200Z",
+  "experiment": "B",
+  "architecture": "v2-triage",
+  "corpus": "medium",
+  "requested_model": "gpt-6-luna",
+  "status": "aborted_stalled_handoff",
+  "reason": "Root read the complete 16,383-byte file, then made no further native task call for over 30 minutes while preparing a manual full-text handoff. The run was interrupted to move the full-file read into the fresh Triage child's own context, preserving full text and avoiding parent-to-child source copying.",
+  "comparison_eligible": false,
+  "metrics": null,
+  "stream_capture_path": "experiment-b-medium-v2-triage-p1-20261215T035624493200Z.events.jsonl",
+  "stderr_capture_path": "experiment-b-medium-v2-triage-p1-20261215T035624493200Z.events.jsonl.stderr"
+}

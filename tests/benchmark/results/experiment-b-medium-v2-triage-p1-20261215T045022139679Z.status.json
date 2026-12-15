@@ -1,0 +1,20 @@
+{
+  "experiment": "B",
+  "architecture": "v2-triage",
+  "parallelism": 1,
+  "corpus": "medium",
+  "corpus_file_count": 250,
+  "requested_model": "gpt-6-luna",
+  "host_model_catalog_confirmed": true,
+  "package": "/private/tmp/SecurityAuditorV2VariantsFinal21/v2-triage/plugins/security-auditor",
+  "started_at_utc": "2026-12-15T04:50:22.139679Z",
+  "status": "aborted_before_role_execution",
+  "comparison_eligible": false,
+  "reason": "Stopped after discovering contradictory installed instructions: source-reading and the V2 workflow used path-based full-file reads inside the fresh Triage child, while root-guardrails and architecture documentation still instructed Root to copy complete source text into task data. A corrected package was built before retrying. The retained stream contains no Triage classification or final audit report.",
+  "elapsed_seconds": null,
+  "usage": null,
+  "benchmark_metrics": null,
+  "agent_launches_by_role": null,
+  "stream_capture_path": "tests/benchmark/results/experiment-b-medium-v2-triage-p1-20261215T045022139679Z.events.jsonl",
+  "stderr_capture_path": "tests/benchmark/results/experiment-b-medium-v2-triage-p1-20261215T045022139679Z.events.jsonl.stderr"
+}

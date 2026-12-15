@@ -8,10 +8,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GROUPS = ("skills", "roles", "references", "rules", "schemas")
-ROLE_NAMES = ("ai authentication configuration discovery file-scanner files injection inspector "
-              "inventory-coordinator inventory investigator map mobile network privacy "
-              "resilience scheduler verifier xss").split()
+GROUPS = ("skills", "references", "rules", "schemas")
+ROLE_NAMES = "discovery triage inspector investigator verifier".split()
 SKILLS = {"security-audit", "security-scanner"} | {"security-internal-" + r for r in ROLE_NAMES}
 TOKEN = re.compile(r"\{\{[A-Z_]+\}\}")
 HOST_ONLY = re.compile(r"\b(?:Codex|Claude Code|fork_turns|sandbox_permissions|require_escalated|spawn_agent|wait_agent)\b", re.I)
@@ -107,9 +105,16 @@ def validate(platform, destination, version):
     titles = re.findall(r"(?m)^- \[ \] \*\*(SEC-\d{3} — .+?)\*\*", canonical)
     mapped = re.findall(r"(?m)^- (SEC-\d{3} — .+)$", threat_map)
     check(len(titles) == 74 and mapped == titles, "Discovery threat map drift")
-    for rel in ("references/root-fast-workflow.md", "references/execution-profiles.md",
-                "references/fast-candidates-history.md", "schemas/discovery-results.lines.md"):
-        check((plugin / rel).is_file(), f"Missing fast resource: {rel}")
+    triage_map = read(plugin / "rules/security-triage-sec-map.md")
+    triage_ids = re.findall(r"(?m)^- (SEC-\d{3}) — .+$", triage_map)
+    check(triage_ids == [f"SEC-{i:03d}" for i in range(1,75)], "Triage SEC map must contain all 74 checks once, in order")
+    for rel in ("references/root-v2-workflow.md", "references/execution-profiles.md",
+                "references/root-history-workflow.md", "schemas/discovery-results.lines.md",
+                "schemas/triage-results.lines.md", "rules/security-triage-sec-map.md"):
+        check((plugin / rel).is_file(), f"Missing V2 resource: {rel}")
+    workflow = read(plugin / "references/root-v2-workflow.md")
+    for setting in ("TRIAGE_MAX_FILES=4", "TRIAGE_MAX_BATCH_BYTES=16384", "TRIAGE_MAX_FILE_BYTES=16384"):
+        check(setting in workflow, f"Missing internal Triage default: {setting}")
     manifest_path = plugin / (".codex-plugin" if platform == "codex" else ".claude-plugin") / "plugin.json"
     market_path = destination / (".agents/plugins" if platform == "codex" else ".claude-plugin") / "marketplace.json"
     manifest = json.loads(read(manifest_path))

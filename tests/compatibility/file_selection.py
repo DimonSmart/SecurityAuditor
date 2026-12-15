@@ -83,11 +83,8 @@ def exercise(package, sandbox):
         assert base == sorted(base, key=lambda r: (-int(r[1]), r[2]))
 
     verify_set([".", "ignored.cs"], production)
-    assert invoke(score) == [f"READY content_priority {len(production)}"]
+    assert invoke(score, str(package), str(run)) == [f"READY content_priority {len(production)}"]
     queue = rows("content.tsv")
-    categories = [line.split("\t") for line in (run/"categories.tsv").read_text(encoding="utf-8").splitlines()]
-    assert all(len(row) == 2 and row[0] in production and row[1] for row in categories)
-    assert len({tuple(row) for row in categories}) == len(categories)
     expected = {"package.json": "15", "appsettings.json": "10", "Два слова.cs": "10"}
     assert len(queue) == len(production)
     assert {p: (s, t) for s, t, p in queue} == {
@@ -108,6 +105,11 @@ def exercise(package, sandbox):
     verify_set(["tests/unit.cs"], [], "false")
     verify_set(["a.spec.ts"], ["a.spec.ts"], "auto")
     verify_set(["many", "many/p01.go"], [p for p in production if p.startswith("many/")])
+    extract_first_bash_block = r'''set -o pipefail
+awk 'BEGIN {copy=0; seen=0} /^```bash$/ {if (!seen) {copy=1; seen=1; next}} copy && /^```$/ {exit} copy {print}' "$PACKAGE/references/file-priority.md" |
+  bash -s -- "$@"'''
+    lexical_first_page = invoke(extract_first_bash_block, ".", SELECTION_OUTPUT="lexical", PAGE_SIZE="25", AFTER="")
+    assert lexical_first_page == sorted(production)[:25]
     invoke(select, "../outside", success=False)
     invoke(select, "linked", success=False)
     invoke(select, "linked/outside.cs", success=False)
@@ -119,11 +121,11 @@ def exercise(package, sandbox):
     (broken/"rules").mkdir(parents=True)
     (broken/"rules/file-priority-signals.md").write_text(
         "```tsv\nRISK-001\t5\tfiles\tProcess\nRISK-002\t1\tfiles\t([\n```\n", encoding="utf-8")
-    invoke(score, PACKAGE=str(broken), success=False)
+    invoke(score, str(broken), str(run), PACKAGE=str(broken), success=False)
     assert not (run/"content.tsv").exists()
     assert len(rows("base.tsv")) == len(production) and all(r[0] == "0" for r in rows("base.tsv"))
     # No deadline executable on PATH. The already committed base is still usable.
-    invoke("PATH=/nonexistent\n"+score, success=False)
+    invoke("PATH=/nonexistent\n"+score, str(package), str(run), success=False)
     first = invoke(lexical_page, BASE_FILE=str(run/"base.tsv"))
     assert first == sorted(production)[:25]
     (run/"base.tsv").unlink()

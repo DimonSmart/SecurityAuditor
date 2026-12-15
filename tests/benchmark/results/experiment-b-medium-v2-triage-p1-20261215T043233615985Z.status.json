@@ -1,0 +1,13 @@
+{
+  "run_id": "20261215T043233615985Z",
+  "experiment": "B",
+  "architecture": "v2-triage",
+  "corpus": "medium",
+  "requested_model": "gpt-6-luna",
+  "status": "aborted_before_triage",
+  "reason": "A stale sentence in the installed source-reading reference still required Root to pass complete text despite the updated path-based Triage protocol. The active root had not launched a Triage task; this run was stopped and the conflicting normative text was aligned before rebuilding.",
+  "comparison_eligible": false,
+  "metrics": null,
+  "stream_capture_path": "experiment-b-medium-v2-triage-p1-20261215T043233615985Z.events.jsonl",
+  "stderr_capture_path": "experiment-b-medium-v2-triage-p1-20261215T043233615985Z.events.jsonl.stderr"
+}

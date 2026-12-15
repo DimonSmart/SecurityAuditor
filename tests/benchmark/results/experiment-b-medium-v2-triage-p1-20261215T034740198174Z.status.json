@@ -1,0 +1,13 @@
+{
+  "run_id": "20261215T034740198174Z",
+  "experiment": "B",
+  "architecture": "v2-triage",
+  "corpus": "medium",
+  "requested_model": "gpt-6-luna",
+  "status": "aborted_before_completion",
+  "reason": "The host returned a complete 16,383-byte file, but Root planned to bypass it because of an untested concern that the native task launcher might truncate the prompt. This diagnostic run was interrupted to require an actual handoff attempt; the corrected instructions fail open only on observed rejection, truncation or integrity mismatch.",
+  "comparison_eligible": false,
+  "metrics": null,
+  "stream_capture_path": "experiment-b-medium-v2-triage-p1-20261215T034740198174Z.events.jsonl",
+  "stderr_capture_path": "experiment-b-medium-v2-triage-p1-20261215T034740198174Z.events.jsonl.stderr"
+}

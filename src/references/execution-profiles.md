@@ -1,6 +1,6 @@
-# Fast execution profiles
+# Universal Discovery profiles
 
-Only MODE=fast. Choose explicit PROFILE=small|standard|large, otherwise standard if known host/model limits permit; conservatively use small if unknown. All limits apply jointly, and host limits can only lower them.
+Universal Discovery profiles. Choose explicit PROFILE=small|standard|large, otherwise standard if known host/model limits permit; conservatively use small if unknown. All limits apply jointly, and host limits can only lower them.
 
 | Profile | PRIMARY target tokens | PRIMARY max tokens | Files | Lines/read | UTF-8 bytes/response | Read+search calls | Initial concurrency |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

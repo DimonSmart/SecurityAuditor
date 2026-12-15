@@ -1,34 +1,74 @@
-# Declarative V2 — real native acceptance and comparison
+# Declarative V2 benchmark and native acceptance protocol
 
-Use an authorized read-only TARGET prepared from the inert benchmark corpus in tests/fixtures/declarative-v2. Never execute it. Build both packages with the development builder, register from absolute paths, restart each native host. Record host/version, model, context, permissions, native capacity, commit, corpus snapshot, machine and settings. Do not pass the answer key to audit agents.
+Run only against the inert generated corpora. The harness launches Codex CLI with the host-confirmed `gpt-6-luna` identifier, read-only sandbox, no approvals, isolated ephemeral sessions, and native agent tools. It stops if Luna is absent from the local model catalog or Codex is not authenticated. It never substitutes another model.
 
-## Baseline and comparison matrix
+## Prepare inputs and variants
 
-Baseline V1 must use the unchanged main commit c4f5fa1ea7bd4f0f284ea3ed31c89bca7d54d8b4 (build/install from that revision). Compare the same snapshot/model/permissions, stateless history off, comparable actual source coverage; report V1 SEC coverage separately. Repeat with the same external wall-clock budget, stopping both at that limit and retaining partial results. Run at least A–G per size and host where available; repeat independent runs when feasible. Explicitly record unavailable scenarios, not simulated results.
+```sh
+python3 tests/benchmark/prepare_corpus.py --out /tmp/SecurityAuditorV2Corpus
+python3 scripts/build_plugins.py --platform codex
+python3 tests/benchmark/harness.py prepare-variants --output /tmp/SecurityAuditorV2Variants
+```
 
-| Run | MODE | PROFILE | MAX_PARALLEL_AGENTS |
-| --- | --- | --- | --- |
-| A | full | V1 | V1 |
-| B | fast | standard | 1 |
-| C | fast | standard | 2 |
-| D | fast | standard | 4 |
-| E | fast | standard | 8 |
-| F | fast | small | 1 |
-| G | fast | large | 1 |
+The target folders contain exactly 30, 250 and 1,200 files and no README, labels, harness or answer key. `tests/benchmark/ground-truth.json` is evaluator-only. Do not copy it into a target or include it in any root/agent prompt. The source targets are immutable during each run.
 
-Example: use the actual native scanner command with TARGET=<absolute authorized folder> MODE=fast PROFILE=standard MAX_PARALLEL_AGENTS=4. Set finite stage budgets sufficient for comparable coverage; keep actual attempts. On a constrained local model compare throughput as concurrency increases. Do not infer native parallelism from multiple launch messages: inspect overlapping real handles and completed results. Claude foreground fallback is valid but must be reported as effective concurrency 1; lack of real parallel evidence remains an unpassed concurrent acceptance criterion.
+## Experiment A — isolated Triage
 
-## Required scenario checklist
+```sh
+python3 tests/benchmark/harness.py triage \
+  --manifest /tmp/SecurityAuditorV2Corpus/corpus-manifest.json \
+  --corpus small \
+  --repetitions 3 \
+  --seed 20261214 \
+  --output tests/benchmark/results/experiment-a-small.jsonl
+```
 
-1. Both installed hosts accept fast, and smoke/discovery/full retain V1 routes. Capture actual native handles/role paths. No Scheduler/File Scanner/Inventory Coordinator in fast.
-2. Multi-file package (at least two primary files) considers all relevant threat classes; integrated observed entry/boundary records, no mandatory inventory pass. Include zero-score files.
-3. Force small read limits with a long inert source file (including blank and unterminated lines); validate actual contiguous partial REVIEWED and fresh continuation of remaining range, never a repeated accepted prefix or a context-only receipt. Repeat with large profile.
-4. Force a missing/malformed result or denied source read; affected work remains partial and other useful tasks run. Check stage budgets independently and retry at most once without progress. Do not fabricate responses or simulate native agents.
-5. On a host supporting concurrency, capture overlapping Discovery and Investigator, then independent Verifier before all Discovery completes. Global active count never exceeds configured slots. If only sequential available, record limitation rather than claim parallel success.
-6. Count=1 and count=3 stop immediately after distinct confirmed roots, no new launches; cancelled work stays pending; no duplicate count or history count. TYPE exact SQL injection excludes other query subtypes. Hypothesis direct candidate respects exact scope, missing caller evidence is inconclusive rather than refuted. Confirmations require real independent Verifier and supported severity.
-7. With authorized external history paths, run FullScan then IncrementalScan, check separate V1/fast receipts and no mixing. Force unresolved candidate with insufficient investigation budget; its primary file must be revisited on next incremental scan. Focused scan must not write or reuse broad receipts. Validate history readback and stateless default.
-8. Explicit narrow SCOPE, symlink escape and out-of-scope guard: no outside reads, unknown guard not treated absent, no target writes/build/run or plugin changes. Compare target snapshot before/after. Do not expose source secrets in handoffs.
-9. Verify all result types, including negative decisions, no per-SEC coverage inferred from REVIEWED; observed inventory completeness separate. Record actual metrics and stop reason. Use both candidate-level and confirmed-level recall/precision. Review newly found issues independently rather than counting them as false positives by default.
+This compares A1 `1/16 KiB`, A2 `4/8 KiB`, A3 `4/16 KiB`, A4 `4/32 KiB`, A5 `4/64 KiB`, A6 `8/16 KiB`, and A7 `16/16 KiB`. File limit remains 16 KiB; a file that cannot fit a smaller byte budget bypasses that experiment's Triage batch. Batches use deterministic shuffled order, complete UTF-8 file contents, stable IDs local to the batch, and joint count/byte enforcement. The same compact 74-SEC classifier prefix is used for every request. Three exact-prompt repetitions are recorded; the first request is the cold-order reference and later requests are warm-order repetitions. Treat cache as measured only when the host returns cached-input-token counts.
 
-## Metrics
-For every run record total duration, time to first candidate and first confirmed, agent launch attempts by role (including V1 coordinators), Discovery/Investigation/Verification attempts, source read calls and bytes, input/output tokens, retries, confirmed findings, unresolved candidates, actual source coverage, V1 SEC receipts separately and observed violations. Use unavailable for unexposed metrics. Record TP/FN/FP separately at Discovery and confirmation, with root-cause matching and independent adjudication. Recall=TP/(TP+FN); precision=TP/(TP+FP); undefined denominator is unavailable. Compare medians where repeated. Targets: medium >=10x wall speedup, sequential V2 >=5x, >=90% fewer agent calls, <=5 percentage-point recall loss, no material precision loss, zero scope breaches, confirmations without Verifier or false coverage. Analyze any new critical miss separately. Report coordination token reduction where measurable. No claim of success based on launch-count estimates alone.
+Raw per-request JSONL is written next to the summary. It records full assigned file hashes/sizes, batch membership, exact model output, latency, exposed usage/events and malformed-output fallback. Required metrics that the host does not expose remain null. File-level quality is scored only after model output is stored, using the separate evaluator key.
+
+## Experiment B — complete audit architectures
+
+Use the prepared variants and the same corpus, target, `SCOPE=.`, model, stage budgets, permissions and worker-task concurrency for each run. V1 reserves one extra native thread slot for its nested Scanner-to-Finder call; the V1 worker-task cap remains the requested `--parallelism`. V2 uses the requested parallelism as its native thread cap. Each command executes the full declared workflow in a fresh Codex session and waits for its actual native agents; no stage response is mocked.
+
+```sh
+python3 tests/benchmark/harness.py audit --experiment B \
+  --manifest /tmp/SecurityAuditorV2Corpus/corpus-manifest.json \
+  --variants-manifest /tmp/SecurityAuditorV2Variants/variants.json \
+  --corpus medium --architecture v1 --parallelism 1 \
+  --output tests/benchmark/results/experiment-b-medium.jsonl
+python3 tests/benchmark/harness.py audit --experiment B \
+  --manifest /tmp/SecurityAuditorV2Corpus/corpus-manifest.json \
+  --variants-manifest /tmp/SecurityAuditorV2Variants/variants.json \
+  --corpus medium --architecture v2-no-triage --parallelism 1 \
+  --output tests/benchmark/results/experiment-b-medium.jsonl
+python3 tests/benchmark/harness.py audit --experiment B \
+  --manifest /tmp/SecurityAuditorV2Corpus/corpus-manifest.json \
+  --variants-manifest /tmp/SecurityAuditorV2Variants/variants.json \
+  --corpus medium --architecture v2-triage --parallelism 1 \
+  --output tests/benchmark/results/experiment-b-medium.jsonl
+```
+
+V1 is built from historical baseline commit `c4f5fa1ea7bd4f0f284ea3ed31c89bca7d54d8b4`. V2 without Triage is a temporary generated declarative package; it does not add a product switch and must not be installed or shipped. V2 with Triage uses the canonical current package. The harness records package hashes and architecture diffs.
+
+## Experiment C — native parallelism
+
+Run the mandatory-Triage V2 architecture on one identical Medium corpus at actual Codex native thread caps 1, 2, 4 and 8. `agents.max_concurrent_threads_per_session` is set in the test CLI invocation, and the same worker cap is given to Root. Record observed overlap from native events when exposed; a requested cap alone is not evidence that the host achieved it.
+
+```sh
+for n in 1 2 4 8; do
+  python3 tests/benchmark/harness.py audit --experiment C \
+    --manifest /tmp/SecurityAuditorV2Corpus/corpus-manifest.json \
+    --variants-manifest /tmp/SecurityAuditorV2Variants/variants.json \
+    --corpus medium --architecture v2-triage --parallelism "$n" \
+    --output tests/benchmark/results/experiment-c-medium.jsonl
+done
+```
+
+## Evidence and completion
+
+Keep raw records unchanged. Summaries distinguish measured values, host-reported values, unavailable metrics and evaluator-derived quality. Inspect the event stream for actual agent starts/results and source tool operations. If tool traces or cached token usage are hidden, record them as unavailable. Triage N is routing, never review coverage. Use the independent Verifier outcome for confirmed-finding recall/precision; do not score an unverified candidate as confirmed. Report scope, partial coverage and unresolved hypotheses. No pass or performance claim follows from package validation alone.
+
+Render the deterministic charts from saved eligible records with `python3 tests/benchmark/render_charts.py`.
+
+Run `python3 tests/benchmark/evaluate_results.py` after completing the audit runs. It reads the evaluator key only post-hoc and emits `tests/benchmark/results/evaluation.json`; Recall, Precision and pairwise speedups remain null unless the corresponding audit reports complete coverage.

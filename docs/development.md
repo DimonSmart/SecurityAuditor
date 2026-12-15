@@ -24,15 +24,15 @@ python3 scripts/build_plugins.py
 python3 tests/compatibility/file_selection.py
 ```
 
-Packages are generated under `dist/<platform>/`; deterministic ZIPs are in `dist/`. The builder validates both host adapters, the complete canonical threat map and all 74 Triage SEC IDs. The compatibility script exercises installed mechanical file-selection commands on inert fixtures. These checks do not prove native agent quality or parallelism.
+Packages are generated under `dist/<platform>/`; deterministic ZIPs are in `dist/`. The builder validates both host adapters, the canonical 74-check threat map, and the installed role set. The compatibility script exercises installed mechanical file-selection commands on inert fixtures. These checks do not prove native agent quality or parallelism.
 
 ## Native experiments
 
 The test harness is allowed by ENG-0003 because it is a development-only external launcher and collector. It must invoke the native SecurityAuditor workflow and generic agent tools; it must never simulate internal stage results or replace product orchestration. The target stays read-only and is never built or executed.
 
-The harness prepares exact 30/250/1200-file targets, runs the Triage variants and full-pipeline architectures, records raw native events/metrics, and computes summaries only from exposed evidence. Every tested SecurityAuditor LLM call must use the host-confirmed `gpt-6-luna`; do not silently substitute another model. Null means the host did not expose a metric. The ground-truth file is evaluator-only and stays outside targets and agent prompts.
+Historical harness records preserve the prior A/B/C architecture comparisons and raw native events. Do not repeat that comparison matrix for this release. Current acceptance audits launch the production V2 package directly; all tested SecurityAuditor LLM calls must use the host-confirmed `gpt-6-luna`, and the default concurrency is up to eight when supported. Null means the host did not expose a metric. The ground-truth file is evaluator-only and stays outside targets and agent prompts.
 
-See [the reproducible protocol](../tests/manual/declarative-v2.md) and [benchmark results](declarative-v2-benchmark-results.md). Static package checks and a listed plugin do not count as completed experiments.
+See [native acceptance](../tests/manual/declarative-v2.md) and the [historical architecture results](declarative-v2-integrated-triage-experiment.md). Static package checks and a listed plugin do not count as a completed end-to-end audit.
 
 ## CI and distribution
 

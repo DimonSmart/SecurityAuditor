@@ -1,6 +1,6 @@
 # Native regression: focused hypothesis isolation
 
-Use an authorized read-only target with two independently reachable file operations, one `GET` that reads a caller-provided path and one `DELETE` that deletes a caller-provided path. Use the installed V2 plugin, Luna when conducting benchmark acceptance, actual generic native agents and returned handles. Never execute the target or fabricate stage results.
+Use an authorized read-only target with two independently reachable file operations, one `GET` that reads a caller-provided path and one `DELETE` that deletes a caller-provided path. Use the installed V2 plugin, `gpt-6-luna`, actual generic native agents and returned handles. Never execute the target or fabricate stage results.
 
 Run separate fresh sessions with identical scope and finite budgets:
 

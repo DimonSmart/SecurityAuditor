@@ -29,12 +29,12 @@ opened.
 | Document | Role | Area | Notes |
 | --- | --- | --- | --- |
 | IDD-0001 | Spec | Audit purpose and modes | Cross-cutting entry points and outcomes |
-| IDD-0002 | Spec | Agent coordination and small LLMs | Fresh generic role agents, full-text Triage batches, independent result validation |
+| IDD-0002 | Spec | Agent coordination and small LLMs | Fresh generic role agents, bounded Discovery, independent result validation |
 | IDD-0003 | Spec | Finding evidence and verification | Candidate lifecycle and confirmed results |
 | IDD-0004 | Spec | Target and artifact safety | Read-only target and report handling boundaries |
 | IDD-0005 | Spec | Scan history | User-controlled history reset and IncrementalScan reuse of whole-file Discovery receipts |
 | IDD-0006 | Spec | Surface observations and trust boundaries | Scoped entry-point observations inside Universal Discovery |
 | IDD-0008 | Spec | Autonomous complete audit | Fixed file priority, continuation after local limits/errors, truthful completeness |
-| IDD-0009 | ADR | Declarative V2 with mandatory Triage | Sole standard pipeline; V1 retained only as historical benchmark baseline |
+| IDD-0009 | ADR | Approved V2 architecture | Direct Universal Discovery; sole standard pipeline; benchmark results retained as historical rationale |
 
 - [IDD-0007: Portable plugin packaging](IDD-0007.spec-portable-plugin-packaging.md)

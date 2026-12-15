@@ -1,6 +1,6 @@
 # File selection and order
 
-Use the installed `rules/file-eligibility.md` before systematic enumeration and `references/source-reading.md` before any TARGET operation. Prepare the base order once before Triage and Discovery using this fixed mechanical pass. The validated base survives a content-search failure or a lost content queue. Each strategy has its own cursor. Every selected in-scope file remains represented through Triage, direct Discovery bypass or explicit error/defer state.
+Use the installed `rules/file-eligibility.md` before systematic enumeration and `references/source-reading.md` before any TARGET operation. Prepare the base order once before Discovery using this fixed mechanical pass. The validated base survives a content-search failure or a lost content queue. Each strategy has its own cursor. Every selected in-scope file remains represented through Discovery or an explicit error/defer state.
 
 ## Inputs and boundaries
 
@@ -205,7 +205,7 @@ ORDER content_priority uses content.tsv; ORDER file_type_priority uses base.tsv.
 awk -F '\t' -v after="$QUEUE_AFTER" -v size="$PAGE_SIZE" 'NR > after && NR <= after+size {print NR "\t" $0}' "$QUEUE_FILE"
 ```
 
-Root reads the validated ordered pages once and preserves their stable order through Triage and Discovery. If content scoring fails, use the intact base order; if the base is unavailable, re-enumerate bounded lexical pages. The V2 workflow does not use a Scheduler plan or per-file SEC cursor.
+Root reads the validated ordered pages once and preserves their stable order through Discovery. If content scoring fails, use the intact base order; if the base is unavailable, re-enumerate bounded lexical pages. The V2 workflow does not use a Scheduler plan or per-file SEC cursor.
 
 When the base is intact but content ordering is unavailable, read a bounded lexical page directly from the validated base:
 

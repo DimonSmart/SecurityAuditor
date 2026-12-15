@@ -1,4 +1,4 @@
-"""Mechanical tests for benchmark input packing and fail-open result parsing."""
+"""Archived checks for historical harness parsers plus current package invariants."""
 import tempfile
 import re
 import unittest
@@ -72,33 +72,24 @@ class HarnessTests(unittest.TestCase):
         self.assertIn('"--enable", "multi_agent"', source)
         self.assertIn("agents.default_subagent_model", source)
 
-    def test_audit_prompt_uses_luna_inheritance_and_literal_target_scope(self):
+    def test_archived_no_triage_audit_prompt_uses_luna_and_direct_discovery(self):
         from pathlib import Path
-        prompt = harness.audit_prompt(Path("/pkg"), Path("/target"), "v2-triage", 1, ".")
+        prompt = harness.audit_prompt(Path("/pkg"), Path("/target"), "v2-no-triage", 8, ".")
         self.assertIn("You are running as gpt-6-luna", prompt)
         self.assertIn("Every generic native child inherits your current model by default", prompt)
         self.assertIn("SCOPE is the literal `.` and means the whole directory at TARGET", prompt)
         self.assertIn("SCOPE_PATH: `.` (exact path value)", prompt)
         self.assertNotIn("SCOPE is ..", prompt)
-        self.assertIn("native spawned-thread limit is 1", prompt)
+        self.assertIn("native spawned-thread limit is 8", prompt)
         self.assertIn("never widen scope", prompt)
-        self.assertIn("Do not stop after the first Triage batch", prompt)
-        self.assertIn("The fresh Triage child reads the complete file into its own context", prompt)
-        self.assertIn("Do not route a file to Discovery because it is a single long line", prompt)
+        self.assertIn("This package has no Triage. Do not classify or suppress any selected file", prompt)
+        self.assertIn("Send every selected path directly to Discovery", prompt)
         workflow = (harness.ROOT / "src/references/root-v2-workflow.md").read_text(encoding="utf-8")
-        self.assertIn("When no native task is active but selected paths remain pending", workflow)
-        self.assertIn("Do not bypass a file at or below 16,384 bytes", workflow)
-        triage_skill = (harness.ROOT / "src/skills/security-internal-triage/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("Triage itself reads the complete assigned file into its context", triage_skill)
         source_reading = (harness.ROOT / "src/references/source-reading.md").read_text(encoding="utf-8")
         root_guardrails = (harness.ROOT / "src/references/root-guardrails.md").read_text(encoding="utf-8")
         architecture = (harness.ROOT / "docs/architecture.md").read_text(encoding="utf-8")
-        self.assertIn("the Triage child reads the files", source_reading)
-        self.assertIn("the fresh Triage child reads complete UTF-8 source", root_guardrails)
-        self.assertIn("the Triage child reads each complete file into its own context", architecture)
         for document in (source_reading, root_guardrails, architecture):
-            self.assertNotIn("Root may read complete UTF-8 source text", document)
-            self.assertNotIn("Root reads the complete batch", document)
+            self.assertNotIn("triage", document.lower())
 
     def test_file_selection_fallback_retains_config_files(self):
         eligibility = (harness.ROOT / "src/rules/file-eligibility.md").read_text(encoding="utf-8")
@@ -113,9 +104,9 @@ class HarnessTests(unittest.TestCase):
         workflow = (harness.ROOT / "src/references/root-v2-workflow.md").read_text(encoding="utf-8")
         self.assertIn("SELECTION_OUTPUT=lexical", priority)
         self.assertIn("Never substitute a source-language-only extension filter", priority)
-        self.assertIn("eligible JSON/YAML/TOML/XML/INI/environment files", workflow)
+        self.assertIn("eligible manifests and configuration must remain selected", workflow)
         self.assertIn("run the actual eligibility block in `references/file-priority.md` verbatim", workflow)
-        self.assertIn("Do not write an approximate Python one-liner", workflow)
+        self.assertIn("Do not replace the policy with an ad hoc source-code extension filter", workflow)
         blocks = re.findall(r"^```(?:bash|sh)\n(.*?)^```$", priority, re.MULTILINE | re.DOTALL)
         self.assertIn("python_source=$(printf", blocks[0])
         self.assertNotRegex(blocks[0], r"<<<|<<\\s")
@@ -127,16 +118,15 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(harness.native_thread_limit("v2-triage", 1), 1)
         self.assertEqual(harness.native_thread_limit("v2-no-triage", 8), 8)
 
-    def test_triage_prompt_prefix_is_variant_independent(self):
+    def test_built_product_excludes_archived_triage_assets(self):
         package = harness.ROOT / "dist/codex/plugins/security-auditor"
-        if not (package / "skills/security-internal-triage/SKILL.md").is_file():
-            self.skipTest("Build Codex package before checking installed Triage prompt")
-        prefix = harness.fixed_triage_prompt(package)
-        self.assertEqual(harness.sha256(prefix.encode()), harness.sha256(harness.fixed_triage_prompt(package).encode()))
-        mapping = (package / "rules/security-triage-sec-map.md").read_text(encoding="utf-8")
-        self.assertEqual(len([line for line in mapping.splitlines() if line.startswith("- SEC-")]), 74)
-        self.assertIn("Mandatory Y for security controls and settings", prefix)
-        self.assertIn("Mandatory Y for side-effecting tools", prefix)
+        if not (package / "skills/security-audit/SKILL.md").is_file():
+            self.skipTest("Build the product package before checking installed resources")
+        self.assertFalse((package / "skills/security-internal-triage/SKILL.md").exists())
+        self.assertFalse((package / "schemas/triage-results.lines.md").exists())
+        self.assertFalse((package / "rules/security-triage-sec-map.md").exists())
+        self.assertFalse(any("TRIAGE_MAX_" in path.read_text(encoding="utf-8")
+                             for path in package.rglob("*.md")))
 
     def test_usage_parser_reads_reasoning_output_tokens(self):
         import json
@@ -293,6 +283,37 @@ BENCHMARK_PATH_LEDGER_JSON:
         }
         self.assertEqual(harness.compare_reported_path_metrics(metrics, result), [])
 
+    def test_no_triage_ledger_marks_triage_not_applicable(self):
+        corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
+        ledger = [
+            {"path": "A.cs", "triage": "NOT_APPLICABLE", "discovery": "FULL"},
+            {"path": "B.cs", "triage": "N/A", "discovery": "FULL"},
+        ]
+        result = harness.validate_path_ledger(ledger, corpus, "v2-no-triage")
+        self.assertTrue(result["routing_complete"])
+        self.assertTrue(result["discovery_analysis_complete"])
+        self.assertEqual(result["derived"]["triage_bypassed_files"], 0)
+        self.assertEqual(result["derived"]["discovery_full_files"], 2)
+
+    def test_unresolved_candidate_cannot_keep_full_primary_receipt(self):
+        corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
+        findings = [
+            {"files": ["A.cs"], "verifier_status": "unresolved"},
+            {"files": ["B.cs"], "verifier_status": None},
+        ]
+        full_ledger = [
+            {"path": "A.cs", "triage": "NOT_APPLICABLE", "discovery": "FULL"},
+            {"path": "B.cs", "triage": "NOT_APPLICABLE", "discovery": "PARTIAL"},
+        ]
+        result = harness.validate_candidate_coverage(findings, full_ledger, corpus)
+        self.assertFalse(result["consistent"])
+        self.assertEqual(result["full_receipt_conflicts"], ["A.cs"])
+        self.assertEqual(result["unresolved_origin_paths"], ["A.cs", "B.cs"])
+
+        full_ledger[0]["discovery"] = "PARTIAL"
+        result = harness.validate_candidate_coverage(findings, full_ledger, corpus)
+        self.assertTrue(result["consistent"])
+
     def test_path_ledger_rejects_missing_duplicate_and_out_of_manifest_paths(self):
         corpus = {"files": [{"path": "A.cs"}, {"path": "B.cs"}]}
         ledger = [
@@ -334,6 +355,20 @@ BENCHMARK_PATH_LEDGER_JSON:
         self.assertTrue(result["available"])
         self.assertTrue(result["complete"])
 
+        events = [{"item": {"type": "command_execution",
+                             "command": "cat /pkg/SKILL.md && rg --files /pkg",
+                             "aggregated_output": "skills/security-audit/SKILL.md\n"}}]
+        result = harness.validate_selection_events(events, corpus, Path("/tmp/audit"))
+        self.assertFalse(result["available"])
+
+        audit_target = Path("/tmp/audit").resolve()
+        events = [{"item": {"type": "command_execution",
+                             "command": f"rg --files {audit_target}",
+                             "aggregated_output": "A.cs\nB.cs\n"}}]
+        result = harness.validate_selection_events(events, corpus, audit_target)
+        self.assertTrue(result["available"])
+        self.assertTrue(result["complete"])
+
     def test_target_inventory_matches_full_manifest_independently_of_root_ledger(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
@@ -354,26 +389,23 @@ BENCHMARK_PATH_LEDGER_JSON:
         self.assertIn("internal Triage", prompt)
         self.assertIn("BENCHMARK_PATH_LEDGER_JSON", prompt)
 
-    def test_integrated_variant_preserves_investigator_and_verifier_instructions(self):
-        source = harness.ROOT / "dist/codex/plugins/security-auditor"
-        if not (source / "skills/security-audit/SKILL.md").is_file():
-            self.skipTest("Build Codex package before checking isolated integrated variant")
-        preserved = [
-            "references/source-reading.md",
-            "skills/security-internal-investigator/SKILL.md",
-            "skills/security-internal-verifier/SKILL.md",
-            "schemas/investigation.lines.md",
-            "schemas/verification.lines.md",
-        ]
-        with tempfile.TemporaryDirectory() as tmp:
-            package = Path(tmp) / "security-auditor"
-            import shutil
-            shutil.copytree(source, package)
-            original = {name: (package / name).read_bytes() for name in preserved}
-            harness.prepare_integrated_triage_package(package)
-            self.assertEqual(original, {name: (package / name).read_bytes() for name in preserved})
-            discovery = (package / "skills/security-internal-discovery/SKILL.md").read_text(encoding="utf-8")
-            self.assertIn("shared references remain byte-identical for Investigator and Verifier", discovery)
+    def test_current_product_has_one_v2_pipeline_and_no_triage_assets(self):
+        source = harness.ROOT / "src"
+        skills = {path.parent.name for path in (source / "skills").glob("*/SKILL.md")}
+        self.assertEqual(skills, {
+            "security-audit", "security-scanner", "security-internal-discovery",
+            "security-internal-investigator", "security-internal-verifier", "security-internal-inspector",
+        })
+        text = "\n".join(path.read_text(encoding="utf-8") for path in source.rglob("*.md"))
+        self.assertNotIn("security-internal-triage", text)
+        self.assertNotIn("TRIAGE_MAX_", text)
+        self.assertTrue((source / "skills/security-internal-investigator/SKILL.md").is_file())
+        self.assertTrue((source / "skills/security-internal-verifier/SKILL.md").is_file())
+        root_workflow = (source / "references/root-v2-workflow.md").read_text(encoding="utf-8")
+        self.assertIn("Do not count an originating PRIMARY file as `FULL` while any candidate from it is unresolved", root_workflow)
+        discovery = (source / "skills/security-internal-discovery/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("map the hypothesis to the rule that defines the violated security property", discovery)
+        self.assertIn("compare their canonical definitions before choosing the best-fitting SEC identity", discovery)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 # Bounded read-only source tools
 
-Load this installed reference before any TARGET path operation. It applies to Root metadata and every source-reading child. Triage gets complete assigned source text into its own fresh context under the whole-file limits. In the standard native workflow Root supplies IDs, paths and validated byte counts and the Triage child reads the files; a controlled isolated test may attach complete source text directly. These are host-native tool recipes, not scripts to install or execute from TARGET. Child results remain bound to real native handles; parents do not need internal child transcripts.
+Load this installed reference before any TARGET path operation. It applies to Root metadata and every source-reading child. These are host-native tool recipes, not scripts to install or execute from TARGET. Child results remain bound to real native handles; parents do not need internal child transcripts.
 
-Universal Discovery uses the effective limits in `references/execution-profiles.md` instead of the 100-line/8 KiB/10-call constants below. Triage uses its separate fixed whole-file byte limits. Root uses reliable physical metadata for every accepted primary interval.
+Universal Discovery uses the effective limits in `references/execution-profiles.md` instead of the 100-line/8 KiB/10-call constants below. Root uses reliable physical metadata for every accepted primary interval.
 
 ## Check the path before the operation
 
@@ -19,15 +19,9 @@ PRIMARY_FILE, CONTEXT, callers, global policy, Program.cs, startup and configura
 
 Only eligible primary files earn systematic review. Excluded files may supply specific bounded context after the same SCOPE/path/ignore checks; context never creates a completion receipt. Read `rules/file-eligibility.md` for systematic selection.
 
-## Triage size and encoding preflight
-
-After the path gate, determine raw file bytes with a metadata-only operation such as `wc -c < "$path"`. Strictly validate UTF-8 without displaying file contents, for example `iconv -f UTF-8 -t UTF-8 < "$path" > /dev/null`; if the host lacks a reliable strict validator or reports an error, bypass Triage and route the file to Discovery. Do not treat replacement-decoded text as valid input. The metadata pass is allowed before source display and never writes to the target.
-
-Use the measured raw bytes for deterministic joint batch packing. After the batch is fixed, Root passes the assigned IDs, exact TARGET-relative paths, byte counts and validated TARGET/SCOPE to a fresh native Triage child. In the standard workflow Triage reads each assigned file with a complete read-only full-file operation, with no line numbering, slicing, sampling or ellipsis, so the complete source text is present in the Triage context without a large parent-to-child copy. A controlled isolated test may supply the same complete text directly. A file read may be up to 16,384 bytes even when one physical line exceeds the ordinary 8 KiB response bound. The child confirms EOF, strict UTF-8 decoding and the exact UTF-8 byte count before classification; line length or task-payload size alone is not a bypass reason. If the child's actual read is truncated, rejected or fails integrity checks, it returns Y for the affected file and Root routes that file to Discovery. Do not enforce the raw-byte cap using rendered-output estimates.
-
 ## Mechanical priority exception
 
-Before Triage, Root performs the fixed host-tool pass in
+Before Discovery, Root performs the fixed host-tool pass in
 `references/file-priority.md`. The path gate and read-only boundary still apply.
 Aggregate searches may inspect more than 40 matches or 25 paths internally, but
 emit only strategy/count status to Root and at most 25 path/score rows per Root
@@ -53,7 +47,7 @@ Discovery and other source-reading roles use physical EOF to validate their assi
 
 ## Shared local operation limits
 
-There is no general source-byte budget option. Security Triage alone has the fixed cumulative byte limits defined in `references/root-v2-workflow.md` and `rules/security-triage-sec-map.md`.
+There is no general cumulative source-byte budget option. Each delegated source review follows its effective profile and the per-call limits below.
 
 For source work use these limits:
 
@@ -62,10 +56,10 @@ For source work use these limits:
 | File enumeration result | 25 paths per call |
 | Source search | 40 matches per call |
 | Source read | 100 numbered physical lines per call |
-| Source-bearing tool response | 8 KiB rendered UTF-8 per ordinary call; full-file Triage read may reach the joint 16 KiB raw-source batch cap |
+| Source-bearing tool response | 8 KiB rendered UTF-8 |
 | Source read + search calls by one fresh terminal source-reading agent | 10 total |
 
-The 10-call allowance applies to all primary and in-SCOPE CONTEXT/dependency reads within one fresh terminal source-reading agent. A source read/search invocation consumes one call even when denied, truncated or otherwise unusable. Filename-only enumeration, file size/physical-line metadata and reads of installed SecurityAuditor instructions do **not** consume the 10 source calls. Triage is a whole-file exception to the ordinary 100-line, 8 KiB response and 10-call limits: after deterministic joint batch packing, the fresh Triage child reads at most four assigned UTF-8 files and 16,384 source bytes total, with every file at most 16,384 bytes. The complete file text enters that child's context before it classifies. A whole-file Triage read may contain one physical line longer than 8 KiB. Confirm output integrity and exact UTF-8 byte counts; if the host truncates or cannot validate the complete text, route that file to Discovery as Y.
+The 10-call allowance applies to all primary and in-SCOPE CONTEXT/dependency reads within one fresh terminal source-reading agent. A source read/search invocation consumes one call even when denied, truncated or otherwise unusable. Filename-only enumeration, file size/physical-line metadata and reads of installed SecurityAuditor instructions do **not** consume the 10 source calls.
 
 The 8 KiB limit is per response, not cumulative. Number prefixes, separators and newlines count toward rendered output. Prefer a smaller slice/search when the host cannot guarantee the response size. Never use output-token truncation as the enforcement mechanism: an actually truncated response is incomplete and earns no coverage beyond source lines that are definitely present and validated.
 
@@ -79,7 +73,7 @@ if ([Text.Encoding]::UTF8.GetByteCount($rendered) -gt 8192) { throw 'Reduce the 
 [Console]::Write($rendered)
 ```
 
-A failed metadata/preflight calculation does not itself display source. If an ordinary source line cannot fit one 8 KiB response, report that exact unread line/limitation rather than advancing a cursor past it. Search snippets obey both the 40-match and 8 KiB limits; if their rendered size cannot be bounded, switch to a smaller search or numbered source slice. The whole-file Triage handoff described above is the only long-line exception.
+A failed metadata/preflight calculation does not itself display source. If an ordinary source line cannot fit one 8 KiB response, report that exact unread line/limitation rather than advancing a cursor past it. Search snippets obey both the 40-match and 8 KiB limits; if their rendered size cannot be bounded, switch to a smaller search or numbered source slice.
 
 ## Exhaustion and continuation
 
@@ -89,6 +83,6 @@ Only actually read and accounted primary lines advance source coverage. CONTEXT 
 
 ## Result caps and completion
 
-Triage reads every assigned file from first byte to physical EOF into its own task context. If any part is unreadable, omitted, truncated or cannot be decoded as UTF-8, that file is Y and routes to Discovery; no partial content is classified N. Other source readers keep accepted primary intervals only for numbered lines they definitely read and accounted for. Completion requires contiguous coverage through physical EOF, not merely currently planned slices or nonblank lines. A known unread suffix remains partial. Candidate decisions cannot fill uninspected source. Every child's source references, including evidence inside WHY/comments, must remain in SCOPE.
+Source readers keep accepted primary intervals only for numbered lines they definitely read and accounted for. Completion requires contiguous coverage through physical EOF, not merely currently planned slices or nonblank lines. A known unread suffix remains partial. Candidate decisions cannot fill uninspected source. Every child's source references, including evidence inside WHY/comments, must remain in SCOPE.
 
 A tool's path/match/line/response cap is never proof that no additional results exist. When a result is truncated or a page/range is unfinished, preserve an explicit continuation rather than silently treating it as complete.

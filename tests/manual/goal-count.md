@@ -7,7 +7,7 @@ $security-scanner TARGET=<fixture> SCOPE=src
 $security-scanner TARGET=<fixture> SCOPE=src GOAL=count COUNT=10
 ```
 
-Both runs use the same deterministic file selection, mandatory Triage, Universal Discovery and evidence gates. COUNT is not passed to Discovery as a candidate quota or type filter. Because LLM scheduling is nondeterministic, compare assignments, validated evidence and stop reasons rather than literal traces.
+Both runs use the same deterministic file selection, Universal Discovery and evidence gates. COUNT is not passed to Discovery as a candidate quota or type filter. Because LLM scheduling is nondeterministic, compare assignments, validated evidence and stop reasons rather than literal traces.
 
 ## Count as an early stop
 
@@ -21,4 +21,4 @@ Use a scope that cannot reach a confirmation within its explicitly supplied fini
 
 `GOAL=type TYPE=...` and `GOAL=hypothesis HYPOTHESIS=...` retain their exact hard filter through Discovery, Investigator and Verifier. `GOAL=count` does not inherit either filter. Focused work does not certify full-file or whole-project coverage.
 
-Record TARGET/SCOPE, engine V2, model, native role handles, supported budgets, confirmations, stop reason, Discovery coverage and unavailable telemetry. Triage N is not coverage.
+Record TARGET/SCOPE, engine V2, model, native role handles, supported budgets, confirmations, stop reason, Discovery coverage and unavailable telemetry.

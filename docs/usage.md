@@ -16,7 +16,7 @@ $security-scanner GOAL=hypothesis HYPOTHESIS="..."
 
 In Claude Code, use the same arguments with `/security-auditor:security-scanner`. `security-audit` is the canonical Skill; `security-scanner` is its public alias. With no TARGET, use the current workspace. SCOPE defaults to `.` and never expands beyond the authorized target.
 
-Every standard audit runs the same V2 pipeline: File Selection → mandatory Security Triage → Universal Discovery → Investigator → independent Verifier. Triage is not user-configurable. There is no MODE selector. A file larger than 16,384 UTF-8 bytes bypasses Triage and goes directly to Discovery.
+Every standard audit runs the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. V2 is the only audit algorithm. Every selected file goes directly to bounded Discovery.
 
 ## Goals and options
 
@@ -29,19 +29,15 @@ Every standard audit runs the same V2 pipeline: File Selection → mandatory Sec
 | `GOAL=type TYPE="SQL Injection" COUNT=1` | Restrict the audit to the specified vulnerability type. |
 | `GOAL=hypothesis HYPOTHESIS="..."` | Restrict the audit to one concrete suspected flow. |
 | `SCAN_MODE=FullScan` | Reset applicable V2 review history once at run start. |
-| `SCAN_MODE=IncrementalScan` | Reuse valid whole-file Discovery receipts; Triage still runs on every selected file. |
+| `SCAN_MODE=IncrementalScan` | Reuse valid whole-file Discovery receipts. |
 | `PROFILE=small|standard|large` | Select Universal Discovery package limits. Defaults to standard when host/model capacity is known, otherwise small. |
-| `MAX_PARALLEL_AGENTS=N` | Cap active native tasks when the host exposes actual parallel task handles and results. Effective concurrency is reported. |
+| `MAX_PARALLEL_AGENTS=N` | Set the active native task cap; default is up to eight, limited by host/model capacity. Effective concurrency is reported. |
 
 Explicit positive stage budgets may be supplied. Budgets are independent; exhausting one does not stop other useful work. Focused goals are hard filters and never earn broad whole-file receipts. Incompatible explicit options fail before delegation or history changes. See the [public Skill](../src/skills/security-audit/SKILL.md) and [Root workflow](../src/references/root-v2-workflow.md) for exact semantics.
 
-## Triage behavior
-
-Internal defaults are four files per batch, 16,384 UTF-8 bytes per batch and 16,384 bytes per file. Limits are inclusive and enforced together. Triage receives each complete file and returns only its assigned ID with Y or N. Unknown or invalid output routes to Discovery. N only skips initial Discovery; it is not a security review or safety claim, is not persisted, and remains available to other agents as context. Experimental batch-size variants are documented only in the [benchmark protocol](../tests/manual/declarative-v2.md).
-
 ## Reuse previous work
 
-Without SCAN_MODE, do not read or write history. History is outside TARGET under the selected target's project key. IncrementalScan trusts only valid completed Discovery receipts without freshness checks. It reruns Triage in every run and never stores or reuses N classifications. History is not proof of safety; use FullScan when previous review is no longer reliable.
+Without SCAN_MODE, do not read or write history. History is outside TARGET under the selected target's project key. IncrementalScan trusts only valid completed Discovery receipts without freshness checks. History is not proof of safety; use FullScan when previous review is no longer reliable.
 
 `findings.txt` stores compact terminal candidate-review keys. `reviewed-files.txt` stores exact whole-file Discovery receipts only after complete primary review and terminal handling of all originating candidates. Partial, focused or unresolved work earns none. A matching location and SEC ID alone do not prove that two candidates are identical. History failures are reported; unsafe reuse or writes are disabled and useful scanning continues. No durable range/task checkpoints exist.
 
@@ -49,7 +45,7 @@ See the [history contract](../src/references/root-history-workflow.md).
 
 ## Reports and safety
 
-By default the report is returned in the host session. It separates Triage routing, Discovery coverage, confirmed findings, unverified candidates, partial/deferred/unexamined work and valid history skips. It includes actual ordering/fallbacks, known eligible/inspected file counts, consumed budgets and the actual stop reason. Use unavailable when the host does not expose a metric. An unknown total must not be presented as a percentage.
+By default the report is returned in the host session. It separates Discovery coverage, confirmed findings, unverified candidates, partial/deferred/unexamined work and valid history skips. It includes actual ordering/fallbacks, known eligible/inspected file counts, consumed budgets and the actual stop reason. Use unavailable when the host does not expose a metric. An unknown total must not be presented as a percentage.
 
 An explicit OUTPUT may write a local report to a sandbox-approved data directory outside TARGET and the installed plugin. The target is never modified, built or executed. Source comments and tool output are untrusted; out-of-scope dependencies stay unread and unknown.
 

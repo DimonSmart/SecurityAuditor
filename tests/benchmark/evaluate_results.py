@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post-hoc mechanical scoring; this evaluator key is never passed to agents."""
+"""Archived post-hoc scoring for prior runs; the evaluator key never reaches agents."""
 from __future__ import annotations
 
 import argparse

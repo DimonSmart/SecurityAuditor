@@ -17,7 +17,7 @@ $bundle = Join-Path $InstallRoot 'plugins/security-auditor'
 $marketFile = Join-Path $InstallRoot '.agents/plugins/marketplace.json'
 $pluginId = 'security-auditor@security-auditor-local'
 $dirs = @('.codex-plugin','skills','rules','schemas','references')
-$roles = @('discovery','triage','investigator','verifier','inspector')
+$roles = @('discovery','investigator','verifier','inspector')
 
 function Assert-NoLinks([string]$Path, [bool]$Recurse = $false) {
     $cur = [IO.Path]::GetFullPath($Path)
@@ -57,7 +57,7 @@ function Assert-Package([string]$path) {
     $manifest = Get-Content -LiteralPath (Join-Path $path '.codex-plugin/plugin.json') -Raw | ConvertFrom-Json
     if ($manifest.name -cne 'security-auditor' -or $manifest.skills -cne './skills/') { throw 'Invalid package manifest.' }
     foreach ($file in @('skills/security-audit/SKILL.md','skills/security-scanner/SKILL.md','references/root-guardrails.md','references/source-locations.md',
-        'references/root-v2-workflow.md','references/execution-profiles.md','rules/discovery-threat-map.md','rules/security-triage-sec-map.md','schemas/discovery-results.lines.md','schemas/triage-results.lines.md',
+        'references/root-v2-workflow.md','references/execution-profiles.md','rules/discovery-threat-map.md','schemas/discovery-results.lines.md',
         'references/file-priority.md','references/root-history-workflow.md','references/platform-delegation.md','references/source-reading.md',
         'rules/security-code-audit-checklist.md','rules/sec-to-cwe.md','rules/file-priority-signals.md','rules/file-eligibility.md',
         'schemas/investigation.lines.md','schemas/verification.lines.md')) {
@@ -75,11 +75,6 @@ function Assert-Package([string]$path) {
             -not ($content -match '(?m)^description:') -or
             -not ($content -match '(?m)^# security-internal-')) { throw "Incomplete internal Skill $role" }
     }
-    $triageProtocol = Get-Content -LiteralPath (Join-Path $path 'schemas/triage-results.lines.md') -Raw
-    if (-not ($triageProtocol.Contains('FILE_001 Y') -and $triageProtocol.Contains('FILE_002 N'))) { throw 'Invalid Triage line protocol.' }
-    $triageIds = @((Get-Content -LiteralPath (Join-Path $path 'rules/security-triage-sec-map.md') | Select-String -Pattern '^- (SEC-\d{3}) — ' | ForEach-Object { $_.Matches[0].Groups[1].Value }))
-    $expectedIds = @(1..74 | ForEach-Object { 'SEC-{0:d3}' -f $_ })
-    if ($triageIds.Count -ne 74 -or (($triageIds -join ',') -cne ($expectedIds -join ','))) { throw 'Invalid compact Triage SEC map.' }
     foreach ($name in @('investigation','verification')) {
         $protocol = Get-Content -LiteralPath (Join-Path $path "schemas/$name.lines.md") -Raw
         if (-not ($protocol.Contains('STATUS') -or $protocol.Contains('NO_PRIORITIES'))) {

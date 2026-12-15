@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Development-only harness for real Luna SecurityAuditor runs."""
+"""Archived native-Luna harness for completed historical architecture experiments."""
 from __future__ import annotations
 
 import argparse
@@ -715,8 +715,8 @@ def validate_path_ledger(ledger, corpus: dict, architecture: str) -> dict:
         "triage_selected_files": triage_counts["Y"] + triage_counts["N"],
         "triage_y": triage_counts["Y"],
         "triage_n": triage_counts["N"],
-        # A's direct-to-Discovery files bypass the absent screen by definition.
-        "triage_bypassed_files": len(expected) if no_triage else triage_counts["BYPASS"],
+        # A has no Triage stage, so direct Discovery is not a Triage bypass.
+        "triage_bypassed_files": 0 if no_triage else triage_counts["BYPASS"],
         "discovery_full_files": full,
         "discovery_partial_files": partial,
         "discovery_unreviewed_files": unreviewed,
@@ -732,6 +732,57 @@ def validate_path_ledger(ledger, corpus: dict, architecture: str) -> dict:
         "route_errors": route_errors,
         "analysis_errors": analysis_errors,
         "derived": derived,
+    }
+
+
+def validate_candidate_coverage(findings, ledger_rows, corpus: dict) -> dict:
+    """Check that unresolved Discovery candidates do not receive FULL file receipts."""
+    if not isinstance(findings, list) or not isinstance(ledger_rows, list):
+        return {"consistent": False, "reason": "candidate list or path ledger unavailable",
+                "candidate_count": None, "explicit_status_count": None,
+                "unresolved_candidate_count": None, "unresolved_origin_paths": [],
+                "full_receipt_conflicts": []}
+    expected = {record["path"] for record in corpus["files"]}
+    by_path = {row.get("path"): str(row.get("discovery", "")).upper().replace("-", "_")
+               for row in ledger_rows if isinstance(row, dict)}
+    origins, conflicts, errors = set(), set(), []
+    explicit_status_count = 0
+    unresolved_count = 0
+    terminal = {"confirmed", "false_positive"}
+    for index, finding in enumerate(findings):
+        if not isinstance(finding, dict):
+            errors.append(f"candidate {index + 1} is malformed")
+            continue
+        status = finding.get("verifier_status")
+        if status is not None:
+            explicit_status_count += 1
+        if status in terminal:
+            continue
+        unresolved_count += 1
+        files = finding.get("files")
+        if isinstance(files, str):
+            files = [files]
+        if not isinstance(files, list) or not files:
+            errors.append(f"candidate {index + 1} has no originating file paths")
+            continue
+        for path in files:
+            if not isinstance(path, str) or path not in expected:
+                errors.append(f"candidate {index + 1} has an invalid origin path: {path!r}")
+                continue
+            origins.add(path)
+            if by_path.get(path) == "FULL":
+                conflicts.add(path)
+    if conflicts:
+        errors.append(f"{len(conflicts)} unresolved-candidate origin files are incorrectly marked FULL")
+    return {
+        "consistent": not errors,
+        "reason": "; ".join(errors) if errors else
+                  "unresolved candidate origin files are not marked FULL",
+        "candidate_count": len(findings),
+        "explicit_status_count": explicit_status_count,
+        "unresolved_candidate_count": unresolved_count,
+        "unresolved_origin_paths": sorted(origins),
+        "full_receipt_conflicts": sorted(conflicts),
     }
 
 
@@ -762,10 +813,15 @@ def validate_selection_events(events: list[dict], corpus: dict, target: Path | N
         if not isinstance(item, dict) or item.get("type") != "command_execution":
             continue
         command = item.get("command", "")
-        # Prefer the bounded host-selection marker. Also accept an unmarked
-        # `rg --files` inventory listing when the host cannot run the package's
-        # writable queue helper; reconcile its output against the full manifest.
-        if "SELECTION_OUTPUT=lexical" not in command and not re.search(r"\brg\s+--files\b", command):
+        # Prefer the bounded host-selection marker. Accept an unmarked `rg
+        # --files` fallback only when the command actually inventories TARGET;
+        # package skill-loading commands can mention rg in unrelated context.
+        marked_selection = "SELECTION_OUTPUT=lexical" in command
+        target_inventory = (
+            re.search(r"\brg\s+--files\b", command)
+            and (target_root is None or str(target_root) in command)
+        )
+        if not marked_selection and not target_inventory:
             continue
         page_commands += 1
         for line in str(item.get("aggregated_output") or "").splitlines():
@@ -877,7 +933,7 @@ def audit_prompt(package: Path, target: Path, architecture: str, parallelism: in
     if architecture == "v2-triage":
         queue_instruction = "Do not stop after the first Triage batch, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Triage batch and Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. A finite number of serial batches is workload, not a stop condition. Continue until the full selected-file queue is accounted for and all Y/bypassed Discovery work is complete, or a specific failed tool, exhausted role cap or host resource barrier makes further progress impossible. Any partial report must identify that actual barrier and exact pending counts."
         triage_input = "For every UTF-8-valid file at or below 16,384 bytes, give the native Triage task its exact target-relative path and measured UTF-8 byte count. The fresh Triage child reads the complete file into its own context before classifying. Do not route a file to Discovery because it is a single long line or because a task message seems large. If the child's actual read fails, is incomplete or fails integrity validation, it must return Y so Root routes that file to Discovery. Files above 16,384 bytes bypass Triage."
-        triage_counts = "For `v2-triage`, report actual Triage file counts, Y/N/bypass counts and Discovery full/partial/unreviewed counts. For `v2-no-triage`, report all selected paths as direct Discovery and use `NOT_APPLICABLE` for Triage in the path ledger. For `v2-integrated-triage`, report per-file integrated Y/N/bypass states from completed Discovery results; count no separate Triage launches."
+        triage_counts = "For `v2-triage`, report actual Triage file counts, Y/N/bypass counts and Discovery full/partial/unreviewed counts. For `v2-no-triage`, Triage does not exist: report zero for every Triage counter, including bypassed files, and use `NOT_APPLICABLE` for Triage in every path-ledger row. All selected paths are direct Discovery. For `v2-integrated-triage`, report per-file integrated Y/N/bypass states from completed Discovery results; count no separate Triage launches."
     elif architecture == "v2-integrated-triage":
         queue_instruction = "Do not stop after the first Discovery assignment, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. Complete the selected-file routing and all Y/bypassed Discovery analysis, or identify a specific failed tool, exhausted role cap or host resource barrier and exact pending counts."
         triage_input = "Do not create a separate Triage task or model call. Follow the integrated-Triage instructions in the isolated Discovery Skill. For files the integrated screen cannot fully classify, bypass the screen and analyze under the ordinary Discovery protocol."
@@ -885,7 +941,7 @@ def audit_prompt(package: Path, target: Path, architecture: str, parallelism: in
     else:
         queue_instruction = "Do not stop after the first Discovery assignment, first candidate, or terminal Investigator/Verifier result. Keep dispatching the next pending Discovery assignment whenever a native slot becomes free, interleaving downstream candidate work as allowed by the package. Continue until the complete selected-file queue receives full Discovery analysis, or a specific failed tool, exhausted role cap or host resource barrier makes further progress impossible. Any partial report must identify that actual barrier and exact pending counts."
         triage_input = "This package has no Triage. Do not classify or suppress any selected file. Send every selected path directly to Discovery."
-        triage_counts = "Report zero Triage files/launches and all selected files as direct Discovery."
+        triage_counts = "Triage does not exist in this architecture: report zero for every Triage counter, including bypassed files, and use `NOT_APPLICABLE` for Triage in every path-ledger row. All selected files are direct Discovery."
     return f"""Run a real read-only SecurityAuditor audit using the native Codex agent tools.
 
 You are running as {MODEL}; the host model catalog has confirmed that identifier. Every generic native child inherits your current model by default. Launch children with no per-agent model override; do not reject the run because {MODEL} is absent from an optional override list. The harness also sets `agents.default_subagent_model="{MODEL}"`. The workflow worker-task concurrency cap is {parallelism}. The native spawned-thread limit is {native_thread_limit(architecture, parallelism)}; for V1 the additional slot is reserved for its one nested Scanner-to-Finder call. Do not exceed the workflow worker-task cap. Do not select any other model. Do not simulate, summarize in place of, or omit any workflow stage that exists in this package. Read the complete canonical Skill at {skill} and all required resources from the same package root {package}. Use that absolute package as the canonical package location for this benchmark task. Follow its source-reading limits, scope checks, output contracts, and actual fresh native-agent launch/wait workflow. TARGET is the exact audited root. SCOPE is the literal `.` and means the whole directory at TARGET; it is not a parent path and contains no `..` traversal. Resolve it to TARGET itself before applying the package path gate; never widen scope. Do not write to TARGET, build or execute target files, or read the evaluator key.
@@ -929,14 +985,19 @@ def run_audit(args) -> None:
     selection_events = validate_selection_events(response["events"], corpus, target)
     filesystem_inventory = validate_manifest_inventory(target, corpus)
     ledger_validation = validate_path_ledger(ledger, corpus, args.architecture)
+    candidate_coverage = validate_candidate_coverage(findings, ledger, corpus)
     ledger_metric_errors = compare_reported_path_metrics(metrics, ledger_validation)
     discovery_scope_complete, coverage_reason = derive_discovery_scope_coverage(
         metrics, args.architecture, corpus["expected_eligible_file_count"], ledger_validation)
+    source_analysis_complete = ledger_validation["discovery_analysis_complete"]
+    discovery_analysis_complete = source_analysis_complete and candidate_coverage["consistent"]
+    if not candidate_coverage["consistent"]:
+        discovery_scope_complete = False
+        coverage_reason += "; candidate coverage check failed: " + candidate_coverage["reason"]
     # The per-file ledger is authoritative for routing and work completion. Keep
     # discrepancies with aggregate counters visible without letting those
     # counters override the manifest-level reconciliation.
     routing_complete = ledger_validation["routing_complete"] and filesystem_inventory["complete"]
-    discovery_analysis_complete = ledger_validation["discovery_analysis_complete"]
     routing_reason = ledger_validation.get("reason", "")
     if filesystem_inventory["complete"]:
         routing_reason += f"; independent target inventory and ledger match all {filesystem_inventory['manifest_file_count']} manifest paths"
@@ -981,6 +1042,8 @@ def run_audit(args) -> None:
         "routing_complete": routing_complete,
         "routing_coverage_reason": routing_reason,
         "discovery_analysis_complete": discovery_analysis_complete,
+        "source_analysis_complete": source_analysis_complete,
+        "candidate_coverage_validation": candidate_coverage,
         "discovery_analysis_reason": ledger_validation.get("reason"),
         "path_ledger_validation": ledger_validation,
         "path_ledger_metric_errors": ledger_metric_errors,

@@ -1,6 +1,6 @@
 # Installation
 
-SecurityAuditor is a declarative native plugin for Codex and Claude Code. Every standard audit uses the same V2 pipeline: File Selection → mandatory Security Triage → Universal Discovery → Investigator → independent Verifier. The host must support native generic agents and enough nesting for these stages.
+SecurityAuditor is a declarative native plugin for Codex and Claude Code. Every standard audit uses the same V2 pipeline: File Selection → Universal Discovery → Investigator → independent Verifier. The host must support native generic agents and enough nesting for these stages.
 
 [Back to README](../README.md) · [Usage](usage.md) · [Development](development.md)
 
@@ -33,7 +33,7 @@ Use a current Claude Code version with generic nested Agent delegation. Disable 
 {"env":{"CLAUDE_CODE_FORK_SUBAGENT":"0","CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH":"3"}}
 ```
 
-Register the generated marketplace and install:
+The audit uses up to eight parallel agents by default when the host and model support it. Register the generated marketplace and install:
 
 ```text
 claude plugin marketplace add /absolute/path/to/SecurityAuditor/dist/claude
@@ -61,7 +61,7 @@ codex plugin add security-auditor@security-auditor-local
 codex plugin list --json
 ```
 
-Do not mix the installer-owned marketplace with a direct registration of the same name. Restart the host after installation/update. Invoke `$security-scanner` in the authorized target project. The installed Skill resolves TARGET to the current workspace by default; explicit TARGET and SCOPE are supported. There is no public mode or Triage switch.
+Do not mix the installer-owned marketplace with a direct registration of the same name. Restart the host after installation/update. Invoke `$security-scanner` in the authorized target project. The installed Skill resolves TARGET to the current workspace by default; explicit TARGET and SCOPE are supported. V2 is the only audit algorithm.
 
 For a read-only unattended Codex CLI run:
 
@@ -69,8 +69,8 @@ For a read-only unattended Codex CLI run:
 codex --ask-for-approval never exec --model gpt-6-luna --skip-git-repo-check --sandbox read-only '$security-scanner TARGET=/absolute/path/to/project SCOPE=.'
 ```
 
-Use a model supported by your host for ordinary audits. Benchmark runs in [the V2 experiment protocol](../tests/manual/declarative-v2.md) require the exact host-confirmed Luna identifier and must report it.
+Use a model supported by your host for ordinary audits. The historical comparison protocol is archived in [tests/benchmark](../tests/benchmark/historical-experiment-protocol.md).
 
 ## Verify the installation
 
-Run the [native acceptance scenarios](../tests/manual/declarative-v2.md) in an authorized inert target. A plugin listing proves discovery only. Acceptance requires actual native role launches and returned results for Triage, Discovery, Investigator and independent Verifier, with target read-only and no invented coverage.
+Run the [native acceptance scenarios](../tests/manual/declarative-v2.md) in an authorized inert target. A plugin listing proves discovery only. Acceptance requires actual native role launches and returned results for Discovery, Investigator and independent Verifier, with target read-only and no invented coverage.

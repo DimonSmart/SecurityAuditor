@@ -23,6 +23,6 @@ Invocation examples:
 {{HOST_SCANNER_COMMAND}} SCAN_MODE=IncrementalScan
 ```
 
-The audit algorithm and mandatory Triage stage are fixed; there is no public MODE or TRIAGE option.
+V2 is the only audit algorithm. There is no public algorithm selector.
 
 {{HOST_INVOCATION_HELP}}

@@ -10,4 +10,4 @@ The recipe should keep duplicate signal matches from double-counting, combine in
 
 ## Native V2 use
 
-Run the same installed V2 package on an inert authorized target. Confirm the accepted deterministic order is stable through batching and Discovery, every eligible file remains represented, and failures fall back once without silently dropping paths. Record the actual target count, selected order or fallback, target scope, host/model, and unavailable metadata. Triage N is not coverage; only accepted Universal Discovery results can advance source review.
+Run the same installed V2 package on an inert authorized target. Confirm the accepted deterministic order is stable through Discovery, every eligible file remains represented, and failures fall back once without silently dropping paths. Record the actual target count, selected order or fallback, target scope, host/model, and unavailable metadata. Only accepted Universal Discovery results can advance source review.

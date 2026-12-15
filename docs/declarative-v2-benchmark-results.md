@@ -1,5 +1,7 @@
 # SecurityAuditor Declarative V2 benchmark results
 
+> Historical benchmark record. The current approved product pipeline is Universal Discovery without Triage (architecture A); this report describes earlier experiments and is retained for decision rationale only.
+
 ## Environment and model
 
 - Date: 2026-12-14 to 2026-12-15 (final report after Experiments A, B and C).

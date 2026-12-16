@@ -393,7 +393,7 @@ BENCHMARK_PATH_LEDGER_JSON:
         source = harness.ROOT / "src"
         skills = {path.parent.name for path in (source / "skills").glob("*/SKILL.md")}
         self.assertEqual(skills, {
-            "security-audit", "security-scanner", "security-internal-discovery",
+            "security-audit", "security-scanner", "security-fast-scan", "security-internal-discovery",
             "security-internal-investigator", "security-internal-verifier", "security-internal-inspector",
         })
         text = "\n".join(path.read_text(encoding="utf-8") for path in source.rglob("*.md"))
